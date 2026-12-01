@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { TODAY_KEY, type TodayView } from "@/lib/today-view";
 
-/** การ์ตูนผ่านจอ วันละครั้ง: พอร์ตขึ้นแรง = จรวดพุ่ง 🚀 · ลงแรง = เมฆฝนตก ☔
+/** การ์ตูนแพะผ่านจอ วันละครั้ง: พอร์ตขึ้นแรง = แพะขี่จรวด 🚀 · ลงแรง = แพะกางร่มกลางฝน ☔
  * อ่าน % ทั้งพอร์ตจาก todayPlan:v1 (หน้า Watchlist/ปรับพอร์ตคำนวณให้) · ปิดเองถ้าเครื่องตั้งลดการเคลื่อนไหว */
 const UP = 2, DOWN = -2;
 type Mood = { kind: "up" | "down"; pct: number };
@@ -36,14 +36,14 @@ export default function MoodFx() {
       {mood.kind === "up" ? (
         <>
           {Array.from({ length: 14 }, (_, i) => <i key={i} className="mfx-star" style={{ left: `${(i * 37) % 100}%`, top: `${(i * 53) % 90}%`, animationDelay: `${(i % 7) * 0.15}s` }}>✦</i>)}
-          <div className="mfx-rocket"><span className="mfx-body">🚀</span><span className="mfx-trail" /></div>
+          <div className="mfx-rocket"><img className="mfx-body" src="/mascot/up.svg" alt="" width={150} height={128} /></div>
           <p className="mfx-msg">พอร์ต {pct} วันนี้<br /><small>ขึ้นยานไปดวงจันทร์! 🌕</small></p>
         </>
       ) : (
         <>
-          <div className="mfx-cloud">🌧️</div>
+          
           {Array.from({ length: 22 }, (_, i) => <i key={i} className="mfx-drop" style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i % 8) * 0.12}s` }} />)}
-          <div className="mfx-umbrella">☂️</div>
+          <img className="mfx-umbrella" src="/mascot/down.svg" alt="" width={150} height={128} />
           <p className="mfx-msg">พอร์ต {pct} วันนี้<br /><small>ฝนตกเดี๋ยวก็หยุด · ใจเย็น ถือตามแผน ☕</small></p>
         </>
       )}

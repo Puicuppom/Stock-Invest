@@ -1718,8 +1718,15 @@ function updateDayChange() {
     const el = document.getElementById('hero-day');
     if (!el) return;
     const { change, pct, known, open } = computeDayChange();
-    if (!(known > 0)) { el.hidden = true; return; }
+    const mascot = document.getElementById('hero-mascot');
+    if (!(known > 0)) { el.hidden = true; if (mascot) mascot.hidden = true; return; }
     const up = change >= 0;
+    // ตัวการ์ตูนตามอารมณ์พอร์ตวันนี้: ขึ้น ≥1% จรวด · ลง ≤−1% ร่มกันฝน · นิ่ง ๆ จิบกาแฟ
+    if (mascot) {
+        const mood = pct >= 1 ? 'up' : pct <= -1 ? 'down' : 'flat';
+        if (mascot.dataset.mood !== mood) { mascot.dataset.mood = mood; mascot.src = `/mascot/${mood}.svg`; }
+        mascot.hidden = false;
+    }
     const label = IS_FUND_PF ? 'NAV ล่าสุด' : open ? 'วันนี้' : 'ปิดล่าสุด';
     el.hidden = false;
     el.className = `hero-day ${up ? 'gain' : 'loss'}`;
@@ -4452,10 +4459,7 @@ function renderTodayCard() {
         const pfLine = it.pf ? `<p class="td-pf">พอร์ต ${tdEsc(it.pf.name)}${other ? ' (ไม่ใช่พอร์ตที่เปิดอยู่)' : ''}</p>` : '';
         detail = `<div class="td-detail tq-${k}-d"><p><b>${tdEsc(it.symbol)}</b> · ${tdEsc(it.why)}</p>${pfLine}${amt}${tr}<button type="button" class="td-go" onclick="todayTap('${tdEsc(it.id)}','${k}','${tdEsc(it.pf?.id || '')}')">${goLabel}</button></div>`;
     }
-    const dp = v.glance?.dayPct;
-    const mood = dp == null ? '' : dp >= 1 ? 'up' : dp <= -1 ? 'down' : 'flat';
     el.innerHTML = `
-        ${mood ? `<img class="td-mascot m-${mood}" src="/mascot/${mood}.svg" alt="" aria-hidden="true" width="84" height="72">` : ''}
         <div class="td-head">
             <span class="td-title">☀️ วันนี้ทำอะไรดี${acts ? `<i class="td-count" aria-label="${acts} เรื่องน่าทำ">${acts}</i>` : ''}</span>
             <small>${acts ? `${acts} เรื่องน่าทำ · แตะเพื่อดูรายละเอียด` : `✅ พอร์ตอยู่ในแผน · ไม่ต้องทำอะไร · ถือ ${v.hold} ตัว`}</small>

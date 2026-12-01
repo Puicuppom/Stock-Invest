@@ -2275,3 +2275,11 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .td-mascot { position: absolute; top: 2px; right: 6px; width: 84px; height: 72px; pointer-events: none; z-index: 0; }
 .td-card:has(.td-mascot) .td-head { padding-right: 92px !important; }
 .td-card > :not(.td-mascot) { position: relative; z-index: 1; }
+
+/* ตัวการ์ตูนในการ์ดมูลค่าพอร์ต (มุมขวาล่าง ใต้วงเป้า) */
+.hero { position: relative; }
+.hero-mascot { position: absolute; right: 10px; bottom: 58px; width: 96px; height: 82px; pointer-events: none; z-index: 0; }
+.hero-mascot[hidden] { display: none; }
+/* วางซ้ายของวงเป้า ไม่ทับตัวเลข */
+.hero-mascot { right: 86px !important; bottom: auto !important; top: 46px !important; width: 78px !important; height: 67px !important; }
+@media (max-width: 359px) { .hero-mascot { display: none !important; } }
