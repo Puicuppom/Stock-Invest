@@ -2171,7 +2171,12 @@ function extIco(session) {
 }
 
 function logoImg(asset) {
-    if (isCashAsset(asset) || IS_FUND_PF) return '';
+    // เงินสด: โลโก้สกุลเงิน ($ ดอลลาร์ · ฿ บาท)
+    if (isCashAsset(asset)) {
+        const thb = String(asset.name).toUpperCase() === 'THB';
+        return `<span class="cash-logo ${thb ? 'thb' : 'usd'}" aria-hidden="true">${thb ? '฿' : '$'}</span>`;
+    }
+    if (IS_FUND_PF) return '';
     const raw = String(asset.name || '').toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
     // DR ไทย (NVDA01.BK) → โลโก้หุ้นแม่
     const sym = (/^([A-Z]{1,8})\d{2}(\.BK)?$/.exec(raw) || [])[1] || raw;
