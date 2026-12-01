@@ -14,8 +14,25 @@ export const isCash = (a: Asset) => a.kind === "cash" || /^(USD|THB|CASH|เง�
 
 export type PortfolioTotal = { id: string; name: string; cur: "USD" | "THB"; invested: number; cost: number; cash: number; investedThb: number | null; costThb: number | null; cashThb: number | null; missing: string[];
   /** เงินลงทุนเพิ่ม (เติมเงินสด · บาท) ล่าสุด → ลงทุนแมนบันทึกเป็นรายการลงทุน */
-  deposits: Deposit[] };
+  deposits: Deposit[];
+  /** เคยบันทึกเติม/ถอนในพอร์ตนี้ (แม้ถอนคืนหมดแล้ว) → ลงทุนแมนจะเทียบและลบรายการที่ถูกถอนคืน */
+  hasLedger: boolean };
 export type PortfolioSummary = { at: number; usdThb: number | null; usdThbMid: number | null; fxMode: "dime" | "mid"; portfolios: PortfolioTotal[]; total: { investedThb: number; cashThb: number; costThb: number }; holdings: { symbol: string; market: "US" | "TH" }[] };
+
+/** รายการเติมเงินที่ยังเหลือจริง: การถอนหักล้างรายการเติมล่าสุดก่อน (เติมผิด/ถอนคืน → ไม่ถูกนับ) */
+export function effectiveDeposits(ledger: Deposit[]): Deposit[] {
+  const stack: Deposit[] = [];
+  for (const d of [...ledger].filter(x => x && x.id && Number.isFinite(x.thb) && x.thb !== 0).sort((a, b) => a.at - b.at)) {
+    if (d.thb > 0) { stack.push({ ...d }); continue; }
+    let w = -d.thb;
+    while (w > 0.004 && stack.length) {
+      const last = stack[stack.length - 1];
+      if (last.thb <= w + 0.004) { w -= last.thb; stack.pop(); }
+      else { last.thb = Math.round((last.thb - w) * 100) / 100; w = 0; }
+    }
+  }
+  return stack;
+}
 
 export async function loadPortfolios() {
   const c = cloudConfig();
@@ -29,7 +46,7 @@ export async function loadPortfolios() {
   const data = await readRows<PfData>(list.map(p => keyOf(p.id)));
   const byKey = new Map(data.map(r => [r.sync_key, r.data?.portfolio ?? []]));
   const depByKey = new Map(data.map(r => [r.sync_key, Array.isArray(r.data?.deposits) ? r.data!.deposits! : []]));
-  const pfs = list.map(p => ({ ...p, cur: (p.cur === "THB" ? "THB" : "USD") as "USD" | "THB", assets: (byKey.get(keyOf(p.id)) ?? []).filter(a => (a.shares ?? 0) > 0), deposits: (depByKey.get(keyOf(p.id)) ?? []).filter(d => d && d.id && d.thb > 0).slice(-50) }));
+  const pfs = list.map(p => ({ ...p, cur: (p.cur === "THB" ? "THB" : "USD") as "USD" | "THB", assets: (byKey.get(keyOf(p.id)) ?? []).filter(a => (a.shares ?? 0) > 0), deposits: effectiveDeposits(depByKey.get(keyOf(p.id)) ?? []).slice(-50), hasLedger: (depByKey.get(keyOf(p.id)) ?? []).length > 0 }));
   return { pfs, fx: indexRow?.data?.fx };
 }
 
@@ -69,7 +86,7 @@ export async function computeSummary(): Promise<PortfolioSummary> {
     }
     const toThb = p.cur === "THB" ? 1 : usdThb;
     const thb = (n: number) => (toThb ? Math.round(n * toThb * 100) / 100 : null);
-    return { id: p.id, name: p.name, cur: p.cur, invested, cost, cash, investedThb: thb(invested), costThb: thb(cost), cashThb: thb(cash), missing, deposits: p.deposits };
+    return { id: p.id, name: p.name, cur: p.cur, invested, cost, cash, investedThb: thb(invested), costThb: thb(cost), cashThb: thb(cash), missing, deposits: p.deposits, hasLedger: p.hasLedger };
   });
   const sum = (k: "investedThb" | "cashThb" | "costThb") => portfolios.reduce((s, p) => s + (p[k] ?? 0), 0);
   const holdings = usSymbols.map(s => ({ symbol: s.toUpperCase().replace(/\.BK$/i, ""), market: (/\.BK$/i.test(s) ? "TH" : "US") as "US" | "TH" }));
