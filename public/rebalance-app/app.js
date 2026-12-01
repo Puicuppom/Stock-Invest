@@ -1936,10 +1936,11 @@ function renderAssetSheetBody({ index, asset, cost, profit, profitPct, tradeSign
         <div class="asset-sheet-grid">
             ${myPortfolio.map((a, i) => ({ a, i })).filter(x => isCashAsset(x.a)).sort((x, y) => (isThbCash(y.a) ? 1 : 0) - (isThbCash(x.a) ? 1 : 0)).map(({ a, i }) => `
             <div class="asset-sheet-field">
-                <label>ยอด${isThbCash(a) ? 'บาท (฿)' : `ดอลลาร์ (${CUR_SIGN})`} · แก้ตัวเลขเฉย ๆ ไม่ส่งลงทุนแมน</label>
+                <label>${isThbCash(a) ? 'บาท (฿)' : `ดอลลาร์ (${CUR_SIGN})`}</label>
                 <input type="text" inputmode="decimal" value="${a.shares ? formatSharesInput(a.shares) : ''}" placeholder="0.00" autocomplete="off"
                     oninput="updateAsset(${i}, 'shares', this.value)">
             </div>`).join('')}
+            <p class="cash-fix-note">แก้ยอดตรงนี้ = แก้ตัวเลขเฉย ๆ ไม่ส่งลงทุนแมน</p>
             <div class="asset-sheet-field">
                 <label>เป้าเงินสดรวม (%)</label>
                 <input type="text" inputmode="decimal" value="${cashTargetTotal() ? formatInputVal(cashTargetTotal()) : ''}" placeholder="0.00" autocomplete="off"
