@@ -342,8 +342,19 @@ function recordDeposit(thb) {
 /* ยกเลิกรายการเติม (ใส่ผิด/ทดลอง) → ลงทุนแมนลบรายการนั้นตอน sync · เก็บเป็นรายการ "ยกเลิก" เพื่อไม่ให้เครื่องอื่นดึงกลับมา */
 function cancelDeposit(id) {
     if (!deposits.some(d => d.id === id) || deposits.some(d => d.cancel === id)) return;
+    const dep = liveDeposits().find(d => d.id === id);
     deposits.push({ id: 'c' + id, at: Date.now(), thb: 0, cancel: id });
     saveDeposits();
+    // เอาเงินที่เติมผิดออกจากเงินสดด้วย: หักบาทก่อน ที่แลกเป็นดอลลาร์ไปแล้วหักจากดอลลาร์ตามเรตตอนนี้
+    if (dep && dep.thb > 0) {
+        const thbCash = myPortfolio.find(isThbCash) || (IS_FUND_PF ? myPortfolio.find(isCashAsset) : null);
+        let left = dep.thb;
+        if (thbCash) { const take = Math.min(left, thbCash.shares || 0); thbCash.shares = Math.round(((thbCash.shares || 0) - take) * 100) / 100; left -= take; }
+        const usd = !IS_FUND_PF ? cashAssetUsd(false) : null, rate = fxRateNow();
+        if (left > 0.004 && usd && rate > 0) { const takeUsd = Math.min(left / rate, usd.shares || 0); usd.shares = Math.round(((usd.shares || 0) - takeUsd) * 100) / 100; }
+        syncAssetValues();
+        renderAndCalculate();
+    }
     persistPortfolio();
     flushCloudSave();
     if (assetSheetIndex != null) refreshAssetSheet();
@@ -1922,11 +1933,12 @@ function renderAssetSheetBody({ index, asset, cost, profit, profitPct, tradeSign
         return `
         ${renderGroupSelectHtml(index, asset)}
         <div class="asset-sheet-grid">
+            ${myPortfolio.map((a, i) => ({ a, i })).filter(x => isCashAsset(x.a)).sort((x, y) => (isThbCash(y.a) ? 1 : 0) - (isThbCash(x.a) ? 1 : 0)).map(({ a, i }) => `
             <div class="asset-sheet-field">
-                <label>จำนวนเงิน (${isThbCash(asset) ? '฿' : CUR_SIGN})</label>
-                <input type="text" inputmode="decimal" value="${asset.shares ? formatSharesInput(asset.shares) : ''}" placeholder="0.00" autocomplete="off"
-                    oninput="updateAsset(${index}, 'shares', this.value)">
-            </div>
+                <label>ยอด${isThbCash(a) ? 'บาท (฿)' : `ดอลลาร์ (${CUR_SIGN})`} · แก้ตัวเลขเฉย ๆ ไม่ส่งลงทุนแมน</label>
+                <input type="text" inputmode="decimal" value="${a.shares ? formatSharesInput(a.shares) : ''}" placeholder="0.00" autocomplete="off"
+                    oninput="updateAsset(${i}, 'shares', this.value)">
+            </div>`).join('')}
             <div class="asset-sheet-field">
                 <label>เป้าเงินสดรวม (%)</label>
                 <input type="text" inputmode="decimal" value="${cashTargetTotal() ? formatInputVal(cashTargetTotal()) : ''}" placeholder="0.00" autocomplete="off"
