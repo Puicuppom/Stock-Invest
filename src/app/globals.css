@@ -2383,3 +2383,7 @@ a.tg-tile, button.tg-tile { cursor: pointer; }
 .tq-pf { font-size: 10.5px; font-weight: 600; opacity: .8; padding-left: 2px; }
 .tq, .tg-tile, .td-go { line-height: 1.25 !important; }
 .td-quick { flex-wrap: wrap !important; overflow: visible !important; } /* เห็นครบทุกเรื่อง ไม่ต้องปัด */
+/* การ์ดวันนี้: ขนาดเท่ากันทุกหน้า (ไม่ให้สไตล์ปุ่มของแต่ละหน้ามาขยาย) */
+.td-card { line-height: 1.5 !important; }
+.td-card button, .td-card a { min-height: 0 !important; }
+.td-card .td-title { line-height: 1.5 !important; } .td-card .td-head small { line-height: 1.5 !important; }
