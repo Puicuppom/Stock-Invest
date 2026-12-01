@@ -3475,6 +3475,14 @@ function parseTradeNum(id) {
 
 function renderCashBox(index, asset) {
     const thb = isThbCash(asset), rate = fxRateNow();
+    // พอร์ตดอลลาร์ที่มีเงินบาท: เติม/ถอนเป็นบาทเท่านั้น · ดอลลาร์ได้จากการแลกเงิน/ขายหุ้น
+    if (!thb && !IS_FUND_PF && myPortfolio.some(isThbCash)) {
+        return `
+        <div class="trade-box">
+            <div class="trade-head">$ ดอลลาร์ · คงเหลือ <b>${cashAmt(asset)}</b>${rate > 0 ? ` <small class="muted">≈ ฿${fmt((asset.shares || 0) * rate, 0)}</small>` : ''}</div>
+            <p class="avg-note">ได้จากแลกเงินบาท หรือขายหุ้น · ซื้อหุ้นจะตัดจากยอดนี้</p>
+        </div>`;
+    }
     return `
         <div class="trade-box">
             <div class="trade-head">${isThbCash(asset) ? '฿ บาท' : '$ ดอลลาร์'} · คงเหลือ <b>${cashAmt(asset)}</b>${thb && rate > 0 ? ` <small class="muted">≈ $${fmt((asset.shares || 0) / rate, 2)}</small>` : ''}</div>
