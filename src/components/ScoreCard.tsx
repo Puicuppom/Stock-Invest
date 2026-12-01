@@ -15,7 +15,7 @@ export default function ScoreCard({ s }: { s: StockScore }) {
         <span className="sc-text">
           <small>คะแนนหุ้น</small>
           <b>{s.label}</b>
-          <em>{open ? "ซ่อนรายละเอียด" : `รวม ${s.parts.length} มุม · แตะดูที่มา`}</em>
+          <em>{open ? "ซ่อน" : "แตะดูที่มา"}</em>
         </span>
       </button>
       {open && (

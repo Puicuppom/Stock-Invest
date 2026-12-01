@@ -157,7 +157,7 @@ export default function SignalSummary(props: Props) {
     why: `${trend.label} · ${trend.reasons.join(" · ")}` });
   if (rsi != null) tiles.push({ id: "rsi", label: "RSI", value: rsi.toFixed(0), sub: rsiText, tone: rsiTone === "good" ? "good" : rsiTone === "bad" ? "bad" : "dim",
     why: "RSI 14 วัน · ต่ำกว่า 30 = ขายมากเกิน อาจเด้ง · สูงกว่า 70 = ซื้อมากเกิน อาจย่อ" });
-  if (upside != null && target != null) tiles.push({ id: "target", label: "เป้านักวิเคราะห์", value: `${upside >= 0 ? "+" : ""}${upside.toFixed(0)}%`, sub: `เป้า ${p2(target)}`, tone: upside >= 15 ? "good" : upside <= 0 ? "bad" : "mid",
+  if (upside != null && target != null) tiles.push({ id: "target", label: "เป้า", value: `${upside >= 0 ? "+" : ""}${upside.toFixed(0)}%`, sub: p2(target), tone: upside >= 15 ? "good" : upside <= 0 ? "bad" : "mid",
     why: `ราคาเป้าเฉลี่ยของนักวิเคราะห์ ${p2(target)} · ${upside >= 0 ? `ยังห่างอีก ${upside.toFixed(0)}%` : `ราคาเกินเป้าแล้ว ${Math.abs(upside).toFixed(0)}%`}` });
   const openTile = tiles.find(t => t.id === openSignalTag) ?? null;
   const toggle = (id: string) => { setOpenSignalTag(openSignalTag === id ? null : id); setOpenSignal(null); setOpenDip(null); };
@@ -230,9 +230,8 @@ export default function SignalSummary(props: Props) {
         return (
           <div className="hc" title="ทุนส่วนใหญ่ = ประมาณจากราคาและปริมาณซื้อขาย 2 ปี (แบบ Chip Distribution) ไม่ใช่ข้อมูลพอร์ตจริงของคนอื่น">
             <div className="hc-nums">
-              <div><small>ทุนส่วนใหญ่</small><b>{p2(holder.avg)}</b></div>
-              <div><small>ราคาตอนนี้</small><b>{p2(price)}</b></div>
-              <span className={`hc-pill ${vs <= 0 ? "up" : "down"}`}>ราคา{vs <= 0 ? "ต่ำกว่า" : "สูงกว่า"} {Math.abs(vs).toFixed(0)}%</span>
+              <div><small>ทุนคนส่วนใหญ่</small><b>{p2(holder.avg)}</b></div>
+              <span className={`hc-pill ${vs <= 0 ? "up" : "down"}`}>{Math.abs(vs) < 1 ? "ราคาใกล้ทุน" : `ราคา${vs <= 0 ? "ต่ำกว่า" : "สูงกว่า"} ${Math.abs(vs).toFixed(0)}%`}</span>
             </div>
             <div className="hc-bar" aria-hidden="true">
               <span className="hc-dot avg" style={{ left: `${at(holder.avg)}%` }}><em>ส่วนใหญ่</em></span>
@@ -244,7 +243,7 @@ export default function SignalSummary(props: Props) {
 
       <div className="ss-sr-block" id="ss-sr">
         <div className="ss-sr-bar">
-          <span className="ss-label">แนวรับ/แนวต้าน</span>
+          <span className="ss-label">แนวรับ/ต้าน</span>
           <div className="ss-sr-mode" role="group" aria-label="โหมดแนวรับแนวต้าน">
             <button type="button" className={srMode === "swing" ? "active" : ""} aria-pressed={srMode === "swing"} onClick={() => onModeChange("swing")} title="ถือยาว · จุดกลับตัว 6 เดือน">ถือยาว</button>
             <button type="button" className={srMode === "pivot" ? "active" : ""} aria-pressed={srMode === "pivot"} onClick={() => onModeChange("pivot")} title="เทรดสั้น · Pivot วันถัดไป">เทรดสั้น</button>
