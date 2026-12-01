@@ -4117,6 +4117,7 @@ function renderTodayCard() {
     const v = todayView;
     if (IS_FUND_PF || !v) { el.hidden = true; return; }
     const acts = v.buy.length + v.trim.length + v.review.length;
+    const quiet = !acts && !v.watch.length;
     const row = (it, kind) => {
         const tr = kind === 'buy' && Array.isArray(it.tranches) ? it.tranches : null;
         const amt = it.amount > 0 ? `<em>${kind === 'trim' ? 'ลด' : 'เติม'} ~${tdMoney(it.amount)}</em>` : '';
@@ -4127,14 +4128,14 @@ function renderTodayCard() {
     el.innerHTML = `
         <button type="button" class="td-head" onclick="toggleToday()" aria-expanded="${todayOpen}">
             <span class="td-title">☀️ วันนี้ทำอะไรดี</span>
-            <small>${acts ? acts + ' เรื่องน่าทำ' : 'ไม่มีอะไรต้องทำ'} · ${tdEsc(v.pfName)}</small>
-            <i class="td-caret${todayOpen ? ' up' : ''}" aria-hidden="true"></i>
+            <small>${quiet ? `✅ พอร์ตอยู่ในแผน · ถือ ${v.hold} ตัว` : `${acts ? acts + ' เรื่องน่าทำ' : 'ไม่มีอะไรต้องทำ'} · ${tdEsc(v.pfName)}`}</small>
+            ${quiet ? '' : `<i class="td-caret${todayOpen ? ' up' : ''}" aria-hidden="true"></i>`}
         </button>
-        ${todayOpen ? `<div class="td-body">
+        ${todayOpen && !quiet ? `<div class="td-body">
             ${group('🟢 ซื้อเพิ่ม', v.buy, 'buy')}
             ${group('🟠 ทยอยขาย', v.trim, 'trim')}
             ${group('🔍 ทบทวน', v.review, 'review')}
-            <p class="td-hold">⏸️ ถือไว้เฉย ๆ ${v.hold} ตัว${!acts ? ' · พอร์ตอยู่ในแผน ไม่ต้องทำอะไร 👍' : ''}</p>
+            <p class="td-hold">⏸️ ถือไว้เฉย ๆ ${v.hold} ตัว</p>
             ${group('👀 น่าจับตา (ยังไม่มีในพอร์ต)', v.watch, 'watch')}
             
         </div>` : ''}`;

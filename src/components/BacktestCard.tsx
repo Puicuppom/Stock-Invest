@@ -16,7 +16,7 @@ export default function BacktestCard({ r, fmt }: { r: BacktestResult; fmt: (n: n
     <details className="bt-card fold">
       <summary className="fold-head">
         <span className="fold-title">🧪 ย้อนหลัง 6 เดือน</span>
-        <span className={`fold-val tone-${best.key === "app" ? "good" : "mid"}`}>{best.key === "app" ? "แผนแอปชนะ" : `${best.label} ชนะ`}</span>
+        <span className={`fold-val tone-${best.key === "app" ? "good" : "mid"}`}>{best.key === "app" ? "แผนแอปชนะ" : `${best.key === "monthly" ? "รายเดือน" : "ซื้อทีเดียว"}ชนะ`}</span>
         <i className="fold-caret" aria-hidden="true" />
       </summary>
       <ul className="bt-bars">
