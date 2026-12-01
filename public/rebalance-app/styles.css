@@ -2065,7 +2065,8 @@ html:root { font-size: 16px; }
   /* ต้นทุน · เป้า · ซิงค์ → บรรทัดเดียว ไม่มีหัวข้อซ้อน */
   .rb2 .hero-stats { display: flex; align-items: baseline; gap: 14px; margin-top: 10px; padding-top: 8px; }
   .rb2 .hero-stats > div { flex-direction: row; align-items: baseline; gap: 5px; padding: 0; border: 0; }
-  .rb2 .hero-stats b { font-size: 13px; }
+  .rb2 .hero-stats b { font-size: 13px; overflow: visible; }
+  .rb2 .hero-stats > div:not(:last-child) { flex: none; }
   .rb2 .hero-stats > div:last-child { margin-left: auto; }
   .rb2 .hero-stats > div:last-child > span, .rb2 .hero-stats #btn-sync.synced em { display: none; }
   .rb2 .hero .pf-dots { margin-top: 6px; }
