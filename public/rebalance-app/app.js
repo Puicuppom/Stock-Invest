@@ -1724,7 +1724,7 @@ function updateDayChange() {
     // ตัวการ์ตูนตามอารมณ์พอร์ตวันนี้: ขึ้น ≥1% จรวด · ลง ≤−1% ร่มกันฝน · นิ่ง ๆ จิบกาแฟ
     if (mascot) {
         const mood = pct >= 1 ? 'up' : pct <= -1 ? 'down' : 'flat';
-        if (mascot.dataset.mood !== mood) { mascot.dataset.mood = mood; mascot.src = `/mascot/${mood}.svg`; }
+        if (mascot.dataset.mood !== mood) { mascot.dataset.mood = mood; mascot.src = `/mascot/${mood}.webp`; }
         const hero = mascot.closest('.hero'); if (hero) hero.dataset.mood = mood;
         mascot.hidden = false;
     }

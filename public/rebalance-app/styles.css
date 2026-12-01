@@ -2299,3 +2299,23 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .hero .hero-mascot { right: -20px !important; width: 66% !important; }
 .hero .hero-mascot { width: 54% !important; right: -12px !important; bottom: -4px !important; }
 .hero .hero-mascot { right: 62px !important; }
+
+/* แพะภาพจริง (webp โปร่งใส) · ขยับตามอารมณ์ */
+.hero .hero-mascot { aspect-ratio: auto !important; width: auto !important; height: 104% !important; max-height: none !important; right: 58px !important; bottom: -8px !important; top: auto !important;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%); mask-image: linear-gradient(90deg, transparent 0, #000 22%); filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); transform-origin: 50% 100%; }
+.hero[data-mood="up"] .hero-mascot { animation: hm-fly 2.2s ease-in-out infinite; filter: drop-shadow(0 0 18px rgba(251,146,60,.45)) drop-shadow(0 6px 14px rgba(0,0,0,.45)); }
+@keyframes hm-fly { 0%,100% { transform: translate(0,0) rotate(0); } 50% { transform: translate(4px,-7px) rotate(-1.5deg); } }
+.hero[data-mood="down"] .hero-mascot { animation: hm-sigh 3.2s ease-in-out infinite; }
+@keyframes hm-sigh { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(.985) translateY(1px); } }
+.hero[data-mood="flat"] .hero-mascot { animation: hm-chill 3.6s ease-in-out infinite; }
+@keyframes hm-chill { 0%,100% { transform: rotate(0); } 50% { transform: rotate(1.2deg); } }
+/* ชั้นเอฟเฟกต์: ฝนตก (วันลง) · ประกายดาว (วันขึ้น) */
+.hero-fx { position: absolute; inset: 0; z-index: 0 !important; pointer-events: none; opacity: 0; transition: opacity .4s; }
+.hero[data-mood="down"] .hero-fx { opacity: .55; background-image: repeating-linear-gradient(105deg, transparent 0 14px, rgba(147,197,253,.55) 14px 15px, transparent 15px 34px);
+  background-size: 120px 120px; animation: hm-rain .6s linear infinite; -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000 70%); mask-image: linear-gradient(90deg, transparent 30%, #000 70%); }
+@keyframes hm-rain { from { background-position: 0 0; } to { background-position: -32px 120px; } }
+.hero[data-mood="up"] .hero-fx { opacity: 1; background-image: radial-gradient(2px 2px at 62% 18%, #fde68a, transparent), radial-gradient(1.5px 1.5px at 78% 64%, #fff, transparent), radial-gradient(2px 2px at 92% 30%, #fde68a, transparent), radial-gradient(1.5px 1.5px at 70% 82%, #fff, transparent), radial-gradient(2.5px 2.5px at 86% 10%, #fff7d6, transparent);
+  animation: hm-twinkle 1.8s ease-in-out infinite; }
+@keyframes hm-twinkle { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hero .hero-mascot, .hero-fx { animation: none !important; } }
+@media (max-width: 359px) { .hero .hero-mascot { display: none !important; } }

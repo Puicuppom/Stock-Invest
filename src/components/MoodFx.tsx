@@ -36,14 +36,14 @@ export default function MoodFx() {
       {mood.kind === "up" ? (
         <>
           {Array.from({ length: 14 }, (_, i) => <i key={i} className="mfx-star" style={{ left: `${(i * 37) % 100}%`, top: `${(i * 53) % 90}%`, animationDelay: `${(i % 7) * 0.15}s` }}>✦</i>)}
-          <div className="mfx-rocket"><img className="mfx-body" src="/mascot/up.svg" alt="" width={150} height={128} /></div>
+          <div className="mfx-rocket"><img className="mfx-body" src="/mascot/up.webp" alt="" width={150} height={157} /></div>
           <p className="mfx-msg">พอร์ต {pct} วันนี้<br /><small>ขึ้นยานไปดวงจันทร์! 🌕</small></p>
         </>
       ) : (
         <>
           
           {Array.from({ length: 22 }, (_, i) => <i key={i} className="mfx-drop" style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i % 8) * 0.12}s` }} />)}
-          <img className="mfx-umbrella" src="/mascot/down.svg" alt="" width={150} height={128} />
+          <img className="mfx-umbrella" src="/mascot/down.webp" alt="" width={150} height={168} />
           <p className="mfx-msg">พอร์ต {pct} วันนี้<br /><small>ฝนตกเดี๋ยวก็หยุด · ใจเย็น ถือตามแผน ☕</small></p>
         </>
       )}
