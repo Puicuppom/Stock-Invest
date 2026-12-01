@@ -4120,7 +4120,7 @@ async function pushRegistration() {
 }
 function readPushPrefs() {
     const prefs = { ...PUSH_PREFS_DEFAULT };
-    document.querySelectorAll('#push-opts input[data-pref]').forEach(i => { prefs[i.dataset.pref] = i.checked; });
+    document.querySelectorAll('#push-opts input[data-prefs]').forEach(i => { i.dataset.prefs.split(',').forEach(k => { prefs[k] = i.checked; }); });
     return prefs;
 }
 function renderPush(state) {
@@ -4146,7 +4146,7 @@ function renderPush(state) {
     if (testRow) testRow.hidden = !on;
     if (logRow) logRow.hidden = !on;
     if (!(isIOS() && !isStandalone()) && PUSH_WIN.Notification.permission !== 'denied') hint.textContent = on ? 'เปิดอยู่บนเครื่องนี้' : 'ปิดอยู่ · แตะสวิตช์เพื่อเปิด';
-    if (state?.prefs) document.querySelectorAll('#push-opts input[data-pref]').forEach(i => { i.checked = state.prefs[i.dataset.pref] !== false; });
+    if (state?.prefs) document.querySelectorAll('#push-opts input[data-prefs]').forEach(i => { i.checked = i.dataset.prefs.split(',').some(k => state.prefs[k] !== false); });
     if (PUSH_WIN.Notification.permission === 'denied') hint.textContent = 'ถูกบล็อกไว้ · เปิดสิทธิ์แจ้งเตือนของเว็บนี้ในตั้งค่าเบราว์เซอร์';
 }
 async function refreshPushState() {

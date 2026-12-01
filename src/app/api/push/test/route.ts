@@ -9,7 +9,7 @@ export async function POST() {
     // กันกดรัว: ทดสอบได้นาทีละครั้ง
     if (Date.now() - (state.sent.__test ?? 0) < 60_000) return NextResponse.json({ error: "เพิ่งส่งทดสอบไป รอสักครู่" }, { status: 429 });
     state.sent.__test = Date.now();
-    const n = await sendToAll(state, { title: "InvestPui ✓", body: "แจ้งเตือนทำงานแล้ว จะเตือนเมื่อใกล้ประกาศงบ วัน XD ราคาถึงแนวรับ หรือขึ้นลงแรง", url: "/", tag: "test" });
+    const n = await sendToAll(state, { title: "InvestPui ✓", body: "แจ้งเตือนทำงานแล้ว · จะส่งเป็นสรุปก้อนเดียว: ข่าว/งบ/XD · ราคาเคลื่อนไหว · จุดซื้อขายตามแผน", url: "/", tag: "test" });
     await savePushState(state);
     return NextResponse.json({ sent: n });
   } catch (e) {

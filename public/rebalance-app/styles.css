@@ -2253,3 +2253,19 @@ html body .rb-top { margin-top: -6px !important; }
 html body #today-card.td-card { margin-top: 0 !important; }
 html body.rb2 .rb-top, html body .rb-top { margin-top: -6px !important; }
 html body #today-card.td-card { margin-top: 8px !important; }
+
+/* แจ้งเตือน: 3 กลุ่ม แต่ละกลุ่มมีสวิตช์ */
+.push-groups { display: grid; gap: 0; border-radius: 14px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ui-text, #fff) 10%, transparent); }
+.pg-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; }
+.pg-row + .pg-row { border-top: 1px solid color-mix(in srgb, var(--ui-text, #fff) 8%, transparent); }
+.pg-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; background: color-mix(in srgb, var(--ui-text, #fff) 7%, transparent); }
+.pg-text { display: grid; gap: 2px; min-width: 0; }
+.pg-text b { font-size: 14.5px; font-weight: 700; }
+.pg-text small { font-size: 12px; color: var(--ui-muted, #9aa3ad); }
+.pg-switch { appearance: none; -webkit-appearance: none; margin: 0; flex: none; position: relative; width: 46px; height: 28px; border-radius: 999px; background: color-mix(in srgb, var(--ui-text, #fff) 20%, transparent); cursor: pointer; transition: background .2s; }
+.pg-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .2s; }
+.pg-switch:checked { background: #22c55e; }
+.pg-switch:checked::after { transform: translateX(18px); }
+.push-opts-label { display: block; margin: 4px 2px 8px; }
+.push-groups .pg-switch { display: block !important; width: 46px !important; height: 28px !important; min-width: 46px !important; max-width: 46px !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; accent-color: auto; }
+.push-groups .pg-row { display: grid !important; grid-template-columns: 34px minmax(0, 1fr) 46px !important; width: 100%; box-sizing: border-box; } .push-groups .pg-switch { justify-self: end; }

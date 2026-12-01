@@ -130,13 +130,11 @@
                     <button type="button" class="switch" id="push-btn" role="switch" aria-checked="false" aria-label="รับแจ้งเตือน" onclick="togglePush()"><span></span></button>
                 </div>
                 <div class="push-opts" id="push-opts" hidden>
-                    <span class="push-opts-label">เตือนเมื่อ</span>
-                    <div class="push-types">
-                        <label class="chip-check"><input type="checkbox" data-pref="earnings" checked onchange="savePushPrefs(true)"><span>📊 ใกล้ประกาศงบ</span></label>
-                        <label class="chip-check"><input type="checkbox" data-pref="xd" checked onchange="savePushPrefs(true)"><span>💰 ใกล้วัน XD</span></label>
-                        <label class="chip-check"><input type="checkbox" data-pref="sr" checked onchange="savePushPrefs(true)"><span>🎯 ใกล้แนวรับ</span></label>
-                        <label class="chip-check"><input type="checkbox" data-pref="move" checked onchange="savePushPrefs(true)"><span>🚀 ขึ้นลงแรง ≥5%</span></label>
-                        <label class="chip-check"><input type="checkbox" data-pref="plan" checked onchange="savePushPrefs(true)"><span>⛔ หลุดจุดตัดขาดทุน · 💸 ถึงจุดขาย</span></label>
+                    <span class="push-opts-label">ส่งเป็นสรุปก้อนเดียว · เลือกเรื่องที่อยากรู้</span>
+                    <div class="push-groups">
+                        <label class="pg-row"><span class="pg-ico" aria-hidden="true">📅</span><span class="pg-text"><b>ข่าวและปฏิทิน</b><small>งบ · XD · ข่าวเศรษฐกิจ US (FED, CPI)</small></span><input type="checkbox" class="pg-switch" data-prefs="earnings,xd" checked onchange="savePushPrefs(true)"></label>
+                        <label class="pg-row"><span class="pg-ico" aria-hidden="true">📈</span><span class="pg-text"><b>ราคาเคลื่อนไหว</b><small>ขึ้น/ลงแรง ≥5% · ใกล้แนวรับ</small></span><input type="checkbox" class="pg-switch" data-prefs="move,sr" checked onchange="savePushPrefs(true)"></label>
+                        <label class="pg-row"><span class="pg-ico" aria-hidden="true">🛡️</span><span class="pg-text"><b>จุดซื้อขายตามแผน</b><small>หลุดจุดตัดขาดทุน · ถึงจุดขาย</small></span><input type="checkbox" class="pg-switch" data-prefs="plan" checked onchange="savePushPrefs(true)"></label>
                     </div>
                 </div>
                 <button type="button" class="set-row" id="push-log-row" onclick="closeSettingsSheet();openPushLog()" hidden>
