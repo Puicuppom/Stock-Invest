@@ -1914,7 +1914,7 @@ function renderAssetSheetBody({ index, asset, cost, profit, profitPct, tradeSign
     const doneBtn = `<button class="btn-settings-done" type="button" onclick="closeAssetSheet()">เสร็จสิ้น</button>`;
     if (assetSheetMode === 'trade') {
         return (isCashAsset(asset)
-            ? myPortfolio.map((a, i) => (isCashAsset(a) ? renderCashBox(i, a) : '')).join('')
+            ? myPortfolio.map((a, i) => ({ a, i })).filter(x => isCashAsset(x.a)).sort((x, y) => (isThbCash(y.a) ? 1 : 0) - (isThbCash(x.a) ? 1 : 0)).map(x => renderCashBox(x.i, x.a)).join('')
             : renderTradeBox(index, asset) + renderBuyPlan(asset) + renderAvgCalc(asset)) + doneBtn;
     }
     if (isCashAsset(asset)) {
