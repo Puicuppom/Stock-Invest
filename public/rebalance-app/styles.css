@@ -2086,6 +2086,7 @@ html:root { font-size: 16px; }
   .rb2 .hero-ring b { font-size: 18px; font-weight: 800; line-height: 1; position: relative; }
   .rb2 .hero-ring small { font-size: 9.5px; color: var(--ui-muted); position: relative; line-height: 1.2; }
   .rb2 #target-box { display: none; }
+  .rb2 .hero-day, .rb2 .hero-day * { white-space: nowrap; }
   .rb2 .hero-ring:not([hidden]) ~ .hero-value, .rb2 .hero-ring:not([hidden]) ~ .hero-pl { padding-right: 78px; }
   /* สัดส่วนสินทรัพย์: ปิดอยู่เหลือบรรทัดเดียว · แตะเปิดดูแท่ง/รายละเอียด */
   .rb2 .plan-card:not([open]) .pc-bar, .rb2 .plan-card:not([open]) .pc-legend { display: none; }
