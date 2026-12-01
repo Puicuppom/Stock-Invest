@@ -7,11 +7,14 @@ import { cloudConfig, readRows } from "./cloud-store";
 /** มูลค่ารวมของทุกพอร์ตในหน้าปรับพอร์ต (ราคาสด) — ใช้ทั้ง /api/portfolio-summary และบันทึกรายวัน */
 export type Asset = { name?: string; kind?: string; group?: string; shares?: number; avgCost?: number };
 type IndexData = { list?: { id: string; name: string; cur?: string }[]; deleted?: string[]; fx?: string };
-type PfData = { portfolio?: Asset[] };
+export type Deposit = { id: string; at: number; thb: number };
+type PfData = { portfolio?: Asset[]; deposits?: Deposit[] };
 
 export const isCash = (a: Asset) => a.kind === "cash" || /^(USD|THB|CASH|เงินสด)$/i.test(String(a.name ?? ""));
 
-export type PortfolioTotal = { id: string; name: string; cur: "USD" | "THB"; invested: number; cost: number; cash: number; investedThb: number | null; costThb: number | null; cashThb: number | null; missing: string[] };
+export type PortfolioTotal = { id: string; name: string; cur: "USD" | "THB"; invested: number; cost: number; cash: number; investedThb: number | null; costThb: number | null; cashThb: number | null; missing: string[];
+  /** เงินลงทุนเพิ่ม (เติมเงินสด · บาท) ล่าสุด → ลงทุนแมนบันทึกเป็นรายการลงทุน */
+  deposits: Deposit[] };
 export type PortfolioSummary = { at: number; usdThb: number | null; usdThbMid: number | null; fxMode: "dime" | "mid"; portfolios: PortfolioTotal[]; total: { investedThb: number; cashThb: number; costThb: number }; holdings: { symbol: string; market: "US" | "TH" }[] };
 
 export async function loadPortfolios() {
@@ -25,7 +28,8 @@ export async function loadPortfolios() {
   const keyOf = (id: string) => (id === "main" ? sync : `${sync}__pf_${id}`);
   const data = await readRows<PfData>(list.map(p => keyOf(p.id)));
   const byKey = new Map(data.map(r => [r.sync_key, r.data?.portfolio ?? []]));
-  const pfs = list.map(p => ({ ...p, cur: (p.cur === "THB" ? "THB" : "USD") as "USD" | "THB", assets: (byKey.get(keyOf(p.id)) ?? []).filter(a => (a.shares ?? 0) > 0) }));
+  const depByKey = new Map(data.map(r => [r.sync_key, Array.isArray(r.data?.deposits) ? r.data!.deposits! : []]));
+  const pfs = list.map(p => ({ ...p, cur: (p.cur === "THB" ? "THB" : "USD") as "USD" | "THB", assets: (byKey.get(keyOf(p.id)) ?? []).filter(a => (a.shares ?? 0) > 0), deposits: (depByKey.get(keyOf(p.id)) ?? []).filter(d => d && d.id && d.thb > 0).slice(-50) }));
   return { pfs, fx: indexRow?.data?.fx };
 }
 
@@ -65,7 +69,7 @@ export async function computeSummary(): Promise<PortfolioSummary> {
     }
     const toThb = p.cur === "THB" ? 1 : usdThb;
     const thb = (n: number) => (toThb ? Math.round(n * toThb * 100) / 100 : null);
-    return { id: p.id, name: p.name, cur: p.cur, invested, cost, cash, investedThb: thb(invested), costThb: thb(cost), cashThb: thb(cash), missing };
+    return { id: p.id, name: p.name, cur: p.cur, invested, cost, cash, investedThb: thb(invested), costThb: thb(cost), cashThb: thb(cash), missing, deposits: p.deposits };
   });
   const sum = (k: "investedThb" | "cashThb" | "costThb") => portfolios.reduce((s, p) => s + (p[k] ?? 0), 0);
   const holdings = usSymbols.map(s => ({ symbol: s.toUpperCase().replace(/\.BK$/i, ""), market: (/\.BK$/i.test(s) ? "TH" : "US") as "US" | "TH" }));

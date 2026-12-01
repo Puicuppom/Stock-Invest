@@ -329,6 +329,22 @@ if (activePortfolioId !== PF_MAIN_ID && !store.getItem('myPortfolio')) {
 }
 
 let deletedAssets = JSON.parse(store.getItem('deletedAssets') || '[]');
+/* บันทึกเงินลงทุนเพิ่ม (เติมเงินสด) เป็นบาท → ส่งต่อให้ลงทุนแมนผ่าน /api/portfolio-summary
+ * { id, at, thb } · ซิงค์ขึ้นคลาวด์ · รวมจากทุกเครื่องด้วย id (ไม่ซ้ำ) */
+let deposits = (() => { try { const d = JSON.parse(store.getItem('deposits') || '[]'); return Array.isArray(d) ? d : []; } catch { return []; } })();
+function saveDeposits() { deposits = deposits.slice(-200); store.setItem('deposits', JSON.stringify(deposits)); }
+function recordDeposit(thb) {
+    if (!(thb > 0)) return;
+    deposits.push({ id: Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 5), at: Date.now(), thb: Math.round(thb * 100) / 100 });
+    saveDeposits();
+}
+function mergeDeposits(list) {
+    if (!Array.isArray(list)) return;
+    const have = new Set(deposits.map(d => d.id));
+    let added = false;
+    for (const d of list) if (d && d.id && !have.has(d.id) && d.thb > 0) { deposits.push(d); added = true; }
+    if (added) { deposits.sort((a, b) => a.at - b.at); saveDeposits(); }
+}
 let pendingPortfolioRepairSync = false;
 
 let myPortfolio = JSON.parse(store.getItem('myPortfolio')) || defaultAssets;
@@ -774,6 +790,7 @@ function applyCloudData(cloud) {
         });
         store.setItem('portfolioGroups', JSON.stringify(portfolioGroups));
     }
+    mergeDeposits(cloud.deposits);
     if (Array.isArray(cloud.deletedAssets)) {
         deletedAssets = cloud.deletedAssets.map(n => String(n).toUpperCase());
         store.setItem('deletedAssets', JSON.stringify(deletedAssets));
@@ -832,6 +849,7 @@ function getCloudPayload() {
         strategyTargets: store.getItem('strategyTargets') || '2',
         portfolioGroups,
         deletedAssets,
+        deposits,
         myPlan: store.getItem('myPlan') || '',
         planProfiles: { profiles: Object.fromEntries(Object.entries(PLAN_PROFILES).map(([k, v]) => [k, v.mix])), updatedAt: planStore.updatedAt },
         updatedAt: Date.now()
@@ -3662,7 +3680,13 @@ function cashMove(index, dir) {
     if (!amt) { showToast('ใส่จำนวนเงินก่อน', 'error'); return; }
     if (dir < 0 && amt > (cash.shares || 0) + 1e-9) { showToast(`ถอนได้ไม่เกิน ${cashAmt(cash)}`, 'error'); return; }
     cash.shares = Math.round(((cash.shares || 0) + dir * amt) * 100) / 100;
-    afterTrade(cash.name, `${dir > 0 ? 'เติม' : 'ถอน'}เงินสด ${cashAmt(cash, amt)} · คงเหลือ ${cashAmt(cash)}`);
+    // เติมเงิน = เงินลงทุนเพิ่ม (บาท) → ลงทุนแมนดึงไปบันทึกเอง
+    let sent = '';
+    if (dir > 0) {
+        const thb = isThbCash(cash) || IS_FUND_PF ? amt : (fxRateNow() > 0 ? amt * fxRateNow() : 0);
+        if (thb > 0) { recordDeposit(thb); sent = ' · ส่งให้ลงทุนแมนแล้ว'; }
+    }
+    afterTrade(cash.name, `${dir > 0 ? 'เติม' : 'ถอน'}เงินสด ${cashAmt(cash, amt)} · คงเหลือ ${cashAmt(cash)}${sent}`);
 }
 
 
