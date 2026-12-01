@@ -1372,6 +1372,7 @@ function formatFvHeader(symbol) {
 /* กำไร/ขาดทุนที่จะได้ถ้าราคาขึ้น (หรือลง) ไปถึงเป้านักวิเคราะห์ คิดจากจำนวนหุ้นที่ถืออยู่ */
 function fvHeaderInnerHtml(symbol, asset) {
     const h = formatFvHeader(symbol);
+    if (h.fv === '—') return '';
     const oppHtml = h.opp ? ` <span class="asset-fv-opp ${h.oppCls}">${h.opp}</span>` : '';
     let gainHtml = '';
     const fv = getStockData(symbol).fairValue?.analystTarget;
@@ -1940,29 +1941,17 @@ function computePriceLevels(asset) {
 
 function renderPriceLevelsInner(asset) {
     const lv = computePriceLevels(asset);
-    if (!lv) return '';
-    if (lv.loading) return '';
-    const note = level => {
-        const price = getPrice(asset.name);
-        if (!(price > 0)) return ` <span class="lv-note">(${level.label})</span>`;
-        const d = ((level.price - price) / price) * 100;
-        return ` <span class="lv-note">(${d > 0 ? '+' : '−'}${fmt(Math.abs(d), 1)}% · ${level.label})</span>`;
+    if (!lv || lv.loading) return '';
+    const price = getPrice(asset.name);
+    const tile = (cls, label, level, nearTxt) => {
+        if (!level) return `<div class="lv-tile ${cls}"><span class="lv-label">${label}</span><b class="lv-price muted">—</b></div>`;
+        const d = price > 0 ? ((level.price - price) / price) * 100 : null;
+        const sub = level.near ? `<small class="lv-near">✓ ${nearTxt}</small>`
+            : level.aboveFv ? `<small class="lv-warn">⚠ เกินเป้า</small>`
+            : d != null ? `<small>${d > 0 ? '+' : '−'}${fmt(Math.abs(d), 1)}%</small>` : '';
+        return `<div class="lv-tile ${cls}${level.near ? ' near' : ''}"><span class="lv-label">${label}</span><b class="lv-price">${fmtTrade(level.price)}</b>${sub}</div>`;
     };
-    let buyHtml, sellHtml;
-    if (lv.buy) {
-        const tags = (lv.buy.near ? ' <span class="lv-tag">✓ ใกล้แนวรับ</span>' : '')
-            + (lv.buy.aboveFv ? ' <span class="lv-warn">⚠ สูงกว่าเป้านักวิเคราะห์</span>' : '');
-        buyHtml = `<span class="lv-item lv-buy"><span class="lv-label">ซื้อไม่เกิน</span> <span class="lv-price">${fmtTrade(lv.buy.price)}</span>${note(lv.buy)}${tags}</span>`;
-    } else {
-        buyHtml = `<span class="lv-item lv-buy"><span class="lv-label">ซื้อไม่เกิน</span> <span class="lv-note">ไม่มีแนวรับใต้ราคานี้</span></span>`;
-    }
-    if (lv.sell) {
-        const tag = lv.sell.near ? ' <span class="lv-tag">✓ ใกล้แนวต้าน</span>' : '';
-        sellHtml = `<span class="lv-item lv-sell"><span class="lv-label">ขาย</span> <span class="lv-price">${fmtTrade(lv.sell.price)}</span>${note(lv.sell)}${tag}</span>`;
-    } else {
-        sellHtml = `<span class="lv-item lv-sell"><span class="lv-label">ขาย</span> <span class="lv-note">ไม่มีแนวต้านเหนือราคานี้</span></span>`;
-    }
-    return buyHtml + sellHtml;
+    return tile('lv-buy', 'ซื้อ', lv.buy, 'ใกล้แล้ว') + tile('lv-sell', 'ขาย', lv.sell, 'ใกล้แล้ว');
 }
 
 /* รายละเอียดเมื่อกางแถว: เฉพาะข้อมูลที่แถวยังไม่มี (มูลค่า/กำไร/สัดส่วน อยู่บนแถวแล้ว) */
@@ -1975,10 +1964,11 @@ function detailStatsHtml(asset) {
     const pc = priceCache[asset.name] || {};
     const navSub = IS_FUND_PF && pc.navDate ? `<small class="dt-sub">${new Date(pc.navDate).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}${Number.isFinite(pc.changePercent) ? ` · <span class="${pc.changePercent >= 0 ? 'gain' : 'loss'}">${pc.changePercent >= 0 ? '+' : ''}${fmt(pc.changePercent, 2)}%</span>` : ''}</small>` : '';
     const px = n => IS_FUND_PF ? '฿' + fmt(n, 4) : fmtTrade(n);
+    const vsCost = price > 0 && asset.avgCost > 0 ? (price / asset.avgCost - 1) * 100 : null;
+    const costSub = vsCost != null ? `<small class="dt-sub ${vsCost >= 0 ? 'gain' : 'loss'}">${vsCost >= 0 ? '+' : '−'}${fmt(Math.abs(vsCost), 1)}%</small>` : '';
     return cell(IS_FUND_PF ? 'NAV' : 'ราคา', price > 0 ? px(price) : (pc.error ? 'ไม่พบ' : '…'), navSub)
-        + cell(`ทุน/${UNIT}`, asset.avgCost > 0 ? px(asset.avgCost) : '—')
-        + cell(`จำนวน${UNIT}`, shares > 0 ? fmtShares(shares) : '—')
-        + cell('ต้นทุนรวม', totalCost > 0 ? fmtUsd(totalCost) : '—');
+        + cell('ทุน', asset.avgCost > 0 ? px(asset.avgCost) : '—', costSub)
+        + cell(UNIT, shares > 0 ? fmtShares(shares) : '—');
 }
 
 function renderAssetCard(index, asset, curPct, ideal, cost, profit, profitPct, tradeSignal, action) {

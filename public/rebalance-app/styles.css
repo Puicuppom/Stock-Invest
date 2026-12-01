@@ -2091,3 +2091,23 @@ html:root { font-size: 16px; }
   /* สัดส่วนสินทรัพย์: ปิดอยู่เหลือบรรทัดเดียว · แตะเปิดดูแท่ง/รายละเอียด */
   .rb2 .plan-card:not([open]) .pc-bar, .rb2 .plan-card:not([open]) .pc-legend { display: none; }
 }
+
+/* ── รายละเอียดหุ้นในพอร์ต: 3 ตัวเลข + กล่องซื้อ/ขาย (แบบเดียวกับหน้าวิเคราะห์หุ้น) ── */
+.rb2 .dt-grid, .rb2 .dt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.rb2 .dt-cell { border-top: 0 !important; padding: 8px 10px; }
+.rb2 .dt-cell:nth-child(n+2) { border-left: 1px solid var(--rb-line) !important; }
+.rb2 .dt-cell .dt-sub { font-size: 11.5px; font-weight: 600; }
+.rb2 .dt-sub.gain { color: var(--rb-gain); } .rb2 .dt-sub.loss { color: var(--rb-loss); }
+.rb2 .asset-levels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.rb2 .lv-tile { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 6px; border-radius: 12px; border: 1px solid var(--rb-line); }
+.rb2 .lv-tile.lv-buy { background: color-mix(in srgb, var(--rb-gain) 8%, transparent); border-color: color-mix(in srgb, var(--rb-gain) 30%, transparent); }
+.rb2 .lv-tile.lv-sell { background: color-mix(in srgb, var(--rb-loss) 8%, transparent); border-color: color-mix(in srgb, var(--rb-loss) 30%, transparent); }
+.rb2 .lv-tile.near { box-shadow: 0 0 0 1.5px var(--rb-gain) inset; }
+.rb2 .lv-tile.lv-sell.near { box-shadow: 0 0 0 1.5px var(--rb-loss) inset; }
+.rb2 .lv-tile .lv-label { font-size: 12px; }
+.rb2 .lv-tile .lv-price { font-size: 16px; }
+.rb2 .lv-tile.lv-buy .lv-price { color: var(--rb-gain); } .rb2 .lv-tile.lv-sell .lv-price { color: var(--rb-loss); }
+.rb2 .lv-tile small { font-size: 11px; color: var(--ui-muted); }
+.rb2 .lv-tile .lv-near { color: var(--ui-text); font-weight: 600; }
+.rb2 .lv-tile .lv-warn { color: var(--ui-warning, #f0954a); }
+.rb2 .cr-detail .asset-fv-head:has(.asset-fv-inline:empty) { display: none; }
