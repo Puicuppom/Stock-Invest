@@ -2297,3 +2297,5 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .hero .hero-ring { z-index: 2; }
 .hero .hero-ring { background: radial-gradient(circle, var(--ui-surface, #15111f) 62%, transparent 63%); border-radius: 50%; box-shadow: 0 0 0 4px rgba(21,17,31,.55), 0 6px 18px rgba(0,0,0,.35); }
 .hero .hero-mascot { right: -20px !important; width: 66% !important; }
+.hero .hero-mascot { width: 54% !important; right: -12px !important; bottom: -4px !important; }
+.hero .hero-mascot { right: 62px !important; }
