@@ -2116,12 +2116,13 @@ function crPctHtml(asset, curPct) {
     if (isCashAsset(asset) && myPortfolio.filter(isCashAsset).length > 1) {
         const tv = myPortfolio.reduce((s, a) => s + (a.value || 0), 0);
         const cv = myPortfolio.filter(isCashAsset).reduce((s, a) => s + (a.value || 0), 0);
-        return `<span title="เงินสดรวม USD + THB">${fmtPct(tv > 0 ? cv / tv * 100 : 0)} <span class="cr-target">/ ${fmtPct(cashTargetTotal())} · รวม</span></span>`;
+        const c1 = n => (n || 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+        return `<span title="เงินสดรวม USD + THB">${c1(tv > 0 ? cv / tv * 100 : 0)} <span class="cr-target">/ ${c1(cashTargetTotal())} · รวม</span></span>`;
     }
     const b = assetBucket(asset);
     const ico = b ? `<i class="cr-bucket" style="background:${PLAN_BUCKETS[b.bucket].color}" title="${PLAN_BUCKETS[b.bucket].name}${b.reason ? ' · ' + b.reason : ''}"></i>` : '';
     // แถวย่อ: ทศนิยม 1 ตำแหน่ง ให้มีที่วางคะแนนข้างชื่อ (ค่าละเอียดอยู่ในแถวที่กางออก)
-    const p1 = n => (Math.round((n || 0) * 10) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '%';
+    const p1 = n => (n || 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
     return `${ico}<span title="${fmtPct(curPct)} / เป้า ${fmtPct(asset.target || 0)}">${p1(curPct)} <span class="cr-target">/ ${p1(asset.target || 0)}</span></span>`;
 }
 
