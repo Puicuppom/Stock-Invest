@@ -3482,6 +3482,32 @@ function cashAssetUsd(create) {
     return c || null;
 }
 
+/* เงินสดสำหรับซื้อ/ขายในพอร์ตดอลลาร์: เก็บเป็นบาท (เติมเป็นบาท) แต่ซื้อขายเป็นดอลลาร์ → แปลงตามเรตตอนนั้น
+ * ยอดดอลลาร์เดิม (ถ้ามี) ใช้ก่อน · เงินจากการขายเข้าเป็นบาท */
+function walletUsd() {
+    const usd = cashAssetUsd(false), thb = myPortfolio.find(isThbCash), rate = fxRateNow();
+    return (usd?.shares || 0) + (thb && rate > 0 ? (thb.shares || 0) / rate : 0);
+}
+function walletText() {
+    const thb = myPortfolio.find(isThbCash), usd = cashAssetUsd(false), rate = fxRateNow();
+    if (!thb) return fmtTrade(usd?.shares || 0);
+    const baht = (thb.shares || 0) + (rate > 0 ? (usd?.shares || 0) * rate : 0);
+    return `฿${fmt(baht, 0)} ≈ ${fmtTrade(walletUsd())}`;
+}
+function walletPay(amountUsd) {
+    const usd = cashAssetUsd(false), thb = myPortfolio.find(isThbCash), rate = fxRateNow();
+    let left = amountUsd;
+    if (usd && usd.shares > 0) { const t = Math.min(left, usd.shares); usd.shares = Math.round((usd.shares - t) * 100) / 100; left -= t; }
+    if (left > 0.004 && thb && rate > 0) thb.shares = Math.round(((thb.shares || 0) - left * rate) * 100) / 100;
+    else if (left > 0.004 && usd) usd.shares = Math.round(((usd.shares || 0) - left) * 100) / 100;
+}
+function walletReceive(amountUsd) {
+    const thb = myPortfolio.find(isThbCash), rate = fxRateNow();
+    if (thb && rate > 0) { thb.shares = Math.round(((thb.shares || 0) + amountUsd * rate) * 100) / 100; return; }
+    const usd = cashAssetUsd(true);
+    usd.shares = Math.round(((usd.shares || 0) + amountUsd) * 100) / 100;
+}
+
 function parseTradeNum(id) {
     const v = parseFloat(String(document.getElementById(id)?.value || '').replace(/,/g, ''));
     return Number.isFinite(v) && v > 0 ? v : null;
@@ -3491,15 +3517,16 @@ function renderCashBox(index, asset) {
     const thb = isThbCash(asset), rate = fxRateNow();
     // พอร์ตดอลลาร์ที่มีเงินบาท: เติม/ถอนเป็นบาทเท่านั้น · ดอลลาร์ได้จากการแลกเงิน/ขายหุ้น
     if (!thb && !IS_FUND_PF && myPortfolio.some(isThbCash)) {
+        if (!(asset.shares > 0)) return '';
         return `
         <div class="trade-box">
             <div class="trade-head">$ ดอลลาร์ · คงเหลือ <b>${cashAmt(asset)}</b>${rate > 0 ? ` <small class="muted">≈ ฿${fmt((asset.shares || 0) * rate, 0)}</small>` : ''}</div>
-            <p class="avg-note">ได้จากแลกเงินบาท หรือขายหุ้น · ซื้อหุ้นจะตัดจากยอดนี้</p>
+            <p class="avg-note">ยอดดอลลาร์เดิม · ซื้อหุ้นจะใช้ยอดนี้ก่อน แล้วค่อยใช้เงินบาท</p>
         </div>`;
     }
     return `
         <div class="trade-box">
-            <div class="trade-head">${isThbCash(asset) ? '฿ บาท' : '$ ดอลลาร์'} · คงเหลือ <b>${cashAmt(asset)}</b>${thb && rate > 0 ? ` <small class="muted">≈ $${fmt((asset.shares || 0) / rate, 2)}</small>` : ''}</div>
+            <div class="trade-head">💵 คงเหลือ <b>${cashAmt(asset)}</b>${thb && rate > 0 ? ` <small class="muted">≈ $${fmt((asset.shares || 0) / rate, 2)} · เรต ${rate.toFixed(2)}</small>` : ''}</div>
             <div class="asset-sheet-field">
                 <label>จำนวนเงิน (${thb ? '฿' : CUR_SIGN})</label>
                 <input type="text" inputmode="decimal" id="cash-amt-${index}" placeholder="0.00" autocomplete="off">
@@ -3508,7 +3535,6 @@ function renderCashBox(index, asset) {
                 <button type="button" class="tb-buy" onclick="cashMove(${index}, 1)">＋ เติม</button>
                 <button type="button" class="tb-sell" onclick="cashMove(${index}, -1)">− ถอน</button>
             </div>
-            ${thb ? `<button type="button" class="tb-fx" onclick="fxConvert(${index})"${rate > 0 ? '' : ' disabled'}>⇄ แลกเป็น USD${rate > 0 ? ` · เรต ${rate.toFixed(2)}` : ''}</button>` : ''}
             ${depositListHtml(asset)}
         </div>`;
 }
@@ -3541,10 +3567,9 @@ function fxConvert(index) {
 
 function renderTradeBox(index, asset) {
     const price = getPrice(asset.name);
-    const cash = cashAssetUsd(false);
     return `
         <div class="trade-box">
-            <div class="trade-head">มี <b>${fmtShares(asset.shares)}</b> ${UNIT} · 💵 เงินสด <b id="trade-cash-left">${fmtTrade(cash?.shares || 0)}</b></div>
+            <div class="trade-head">มี <b>${fmtShares(asset.shares)}</b> ${UNIT} · 💵 เงินสด <b id="trade-cash-left">${IS_FUND_PF ? fmtTrade(cashAssetUsd(false)?.shares || 0) : walletText()}</b></div>
             <div class="asset-sheet-grid trade-grid">
                 <div class="asset-sheet-field">
                     <label>จำนวน${UNIT}</label>
@@ -3556,7 +3581,7 @@ function renderTradeBox(index, asset) {
                 </div>
             </div>
             <div class="trade-total" id="trade-total">รวม —</div>
-            <label class="trade-opt"><input type="checkbox" id="trade-use-cash" checked><span>ตัด/เข้าเงินสด ${CASH_NAME}</span></label>
+            <label class="trade-opt"><input type="checkbox" id="trade-use-cash" checked><span>ตัด/เข้าเงินสด</span></label>
             <div class="trade-btns">
                 <button type="button" class="tb-buy" onclick="tradeAsset(${index}, 'buy')">ซื้อ</button>
                 <button type="button" class="tb-sell" onclick="tradeAsset(${index}, 'sell')"${asset.shares > 0 ? '' : ' disabled'}>ขาย</button>
@@ -3769,22 +3794,23 @@ function tradeAsset(index, side) {
     const amount = q * p;
     const shares = Number(asset.shares) || 0, avg = Number(asset.avgCost) || 0;
     if (side === 'buy') {
-        const cash = useCash ? cashAssetUsd(true) : null;
-        if (cash && (cash.shares || 0) + 1e-9 < amount) {
-            showToast(`เงินสดไม่พอ (มี ${fmtTrade(cash.shares || 0)} · ต้องใช้ ${fmtTrade(amount)}) · เติมเงินก่อน หรือเอาติ๊กตัดเงินสดออก`, 'error');
+        const cash = useCash ? (IS_FUND_PF ? cashAssetUsd(true) : true) : null;
+        const have = IS_FUND_PF ? (cash?.shares || 0) : walletUsd();
+        if (cash && have + 1e-9 < amount) {
+            showToast(`เงินสดไม่พอ (มี ${IS_FUND_PF ? fmtTrade(have) : walletText()} · ต้องใช้ ${fmtTrade(amount)}) · เติมเงินก่อน หรือเอาติ๊กตัดเงินสดออก`, 'error');
             return;
         }
         asset.avgCost = (shares * avg + amount) / (shares + q);
         asset.shares = Math.round((shares + q) * 1e7) / 1e7;
-        if (cash) cash.shares = Math.round(((cash.shares || 0) - amount) * 100) / 100;
+        if (cash) { if (IS_FUND_PF) cash.shares = Math.round(((cash.shares || 0) - amount) * 100) / 100; else walletPay(amount); }
         afterTrade(asset.name, `ซื้อ ${asset.name} ${fmtShares(q)} ${UNIT} @ ${fmtTrade(p)}${cash ? ` · ตัดเงินสด ${fmtTrade(amount)}` : ''}`);
     } else {
         if (q > shares + 1e-9) { showToast(`มีแค่ ${fmtShares(shares)} ${UNIT}`, 'error'); return; }
         const realized = avg > 0 ? (p - avg) * q : null;
-        const cash = useCash ? cashAssetUsd(true) : null;
+        const cash = useCash ? (IS_FUND_PF ? cashAssetUsd(true) : true) : null;
         asset.shares = Math.max(0, Math.round((shares - q) * 1e7) / 1e7);
         if (asset.shares === 0) asset.peakValue = 0;
-        if (cash) cash.shares = Math.round(((cash.shares || 0) + amount) * 100) / 100;
+        if (cash) { if (IS_FUND_PF) cash.shares = Math.round(((cash.shares || 0) + amount) * 100) / 100; else walletReceive(amount); }
         const pl = realized == null ? '' : ` · ${realized >= 0 ? 'กำไร' : 'ขาดทุน'} ${fmtTrade(Math.abs(realized))}`;
         afterTrade(asset.name, `ขาย ${asset.name} ${fmtShares(q)} ${UNIT} @ ${fmtTrade(p)}${pl}${cash ? ` · เข้าเงินสด ${fmtTrade(amount)}` : ''}`);
     }
