@@ -2124,7 +2124,9 @@ function appendAssetCard(list, payload) {
 /* โลโก้หุ้นจาก Financial Modeling Prep — โหลดไม่ได้ก็ลบรูปทิ้ง เหลือกล่องชื่อย่อเดิม */
 function logoImg(asset) {
     if (isCashAsset(asset) || IS_FUND_PF) return '';
-    const sym = String(asset.name || '').toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
+    const raw = String(asset.name || '').toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
+    // DR ไทย (NVDA01.BK) → โลโก้หุ้นแม่
+    const sym = (/^([A-Z]{1,8})\d{2}\.BK$/.exec(raw) || [])[1] || raw;
     if (!sym) return '';
     const ok = logoSeenSet().has(sym) ? ' ok' : '';
     return `<img class="asset-logo${ok}" src="/api/logo/${encodeURIComponent(sym)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add('ok');logoMarkSeen('${sym}')" onerror="this.remove()">`;

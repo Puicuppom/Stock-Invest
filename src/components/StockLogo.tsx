@@ -23,7 +23,9 @@ export default function StockLogo({ symbol, size = 28, className = "" }: { symbo
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const ref = useRef<HTMLImageElement>(null);
-  const sym = symbol.toUpperCase().replace(/[^A-Z0-9.\-]/g, "");
+  const raw = symbol.toUpperCase().replace(/[^A-Z0-9.\-]/g, "");
+  // DR ไทย (NVDA01.BK) → ใช้โลโก้หุ้นแม่
+  const sym = /^([A-Z]{1,8})\d{2}\.BK$/.exec(raw)?.[1] ?? raw;
   // เคยโหลดแล้ว (อยู่ในแคชเบราว์เซอร์) → แสดงก่อนวาดจอ ไม่เห็นวงส้มแวบ
   useIsoLayoutEffect(() => { if (getSeen().has(sym)) setLoaded(true); }, [sym]);
   // รูปที่ error ก่อน React ผูก onError (ตอน hydrate) จะไม่ยิง event → เช็กเองหลัง mount
