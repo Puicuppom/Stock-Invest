@@ -42,7 +42,10 @@ export function readAllPortfolios(): { id: string; name: string; assets: PfAsset
   try {
     const idx = JSON.parse(localStorage.getItem("rbPortfolioIndex") || "null") as { list?: { id: string; name: string; cur?: string }[] } | null;
     const list = idx?.list?.length ? idx.list : [{ id: "main", name: "พอร์ตหลัก" }];
-    return list.filter(p => p.cur !== "THB").flatMap(p => {
+    const active = localStorage.getItem("rbActivePortfolio") || "main";
+    // "พอร์ตหลัก" ตั้งต้นที่ลบไม่ได้: ถ้ายังไม่ได้เปลี่ยนชื่อและมีพอร์ตอื่นแล้ว = ไม่ได้ใช้จริง (อาจมีข้อมูลเก่าค้าง) → ไม่เตือน
+    const placeholderMain = (p: { id: string; name: string }) => p.id === "main" && (!p.name || p.name === "พอร์ตหลัก") && list.length > 1 && active !== "main";
+    return list.filter(p => p.cur !== "THB" && !placeholderMain(p)).flatMap(p => {
       const key = p.id === "main" ? "myPortfolio" : `pf:${p.id}:myPortfolio`;
       const assets = JSON.parse(localStorage.getItem(key) || "null") as PfAsset[] | null;
       return Array.isArray(assets) && assets.length ? [{ id: p.id, name: p.name || "พอร์ตหลัก", assets }] : [];

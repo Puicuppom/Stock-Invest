@@ -643,14 +643,27 @@ function refreshAssetSheetPrices() {
     if (p > 0) input.value = formatInputVal(p, IS_FUND_PF ? 4 : 2);
 }
 
+// หน้าหลักค้าง iframe นี้ไว้ข้ามแท็บ (RebalanceHost) → ตอนซ่อนไม่ต้องดึงราคา
+var rbShown = true;
+window.addEventListener('message', e => {
+    if (e.origin !== location.origin || !e.data || typeof e.data.rbActive !== 'boolean') return;
+    const was = rbShown;
+    rbShown = e.data.rbActive;
+    if (rbShown && !was) {
+        syncPortfolioIndex();
+        if (Date.now() - lastLiveAt > 15000) fetchLiveQuotes();
+        renderTodayCard();
+    }
+});
+const rbLive = () => document.visibilityState === 'visible' && rbShown;
 // ราคาสดทุก 5 วิ ขณะเปิดหน้าอยู่ · ดึงไม่สำเร็จ (Yahoo จำกัดการดึง) → พัก 30 วิ
 var livePauseUntil = 0;
 setInterval(() => {
-    if (document.visibilityState === 'visible' && Date.now() >= livePauseUntil) fetchLiveQuotes();
+    if (rbLive() && Date.now() >= livePauseUntil) fetchLiveQuotes();
 }, 5000);
 // แนวรับ/ต้านและมูลค่ายุติธรรม เปลี่ยนช้า → ดึงเต็มทุก 10 นาที
 setInterval(() => {
-    if (document.visibilityState === 'visible') fetchPrices(false, true);
+    if (rbLive()) fetchPrices(false, true);
 }, 600000);
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - lastLiveAt > 15000) fetchLiveQuotes();

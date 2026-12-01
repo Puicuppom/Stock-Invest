@@ -2391,3 +2391,9 @@ a.tg-tile, button.tg-tile { cursor: pointer; }
 /* หัวหน้าเท่ากันทุกหน้า: หัวเริ่ม y=20 สูง 40 · การ์ดแรกที่ y=68 */
 .hot-head { margin: 4px 0 -4px !important; min-height: 40px; }
 .hot-head h1 { font-size: 22px !important; font-weight: 800 !important; }
+
+/* หน้าปรับพอร์ตค้างไว้ (RebalanceHost): ซ่อนตอนอยู่หน้าอื่น แต่ยังคงขนาดไว้ไม่ให้ต้องจัดหน้าใหม่ */
+.rebalance-host { position: fixed; z-index: 5; visibility: hidden; pointer-events: none; contain: strict; }
+.rebalance-host.on { visibility: visible; pointer-events: auto; }
+.rebalance-host .rebalance-frame { width: 100%; height: 100%; border: 0; display: block; }
+.rebalance-slot { background: transparent; }

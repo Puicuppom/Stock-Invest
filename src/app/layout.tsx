@@ -5,6 +5,7 @@ import "./globals.css";
 import RegisterSW from "@/components/RegisterSW";
 import Script from "next/script";
 import SwipeNav from "@/components/SwipeNav";
+import RebalanceHost from "@/components/RebalanceHost";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -45,6 +46,7 @@ export default function RootLayout({
     <html lang="th">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased ui2`}>
         {children}
+        <RebalanceHost />
         <RegisterSW />
         <SwipeNav />
         <Script src="/ptr.js" strategy="afterInteractive" />

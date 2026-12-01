@@ -12,11 +12,8 @@ export default function RebalancePage() {
     <main className="rebalance-shell">
       <AppNavigation active="rebalance" />
       <TodayPublisher />
-      <iframe
-        className="rebalance-frame"
-        src="/rebalance-app/index.html"
-        title="ReBalance Stock — จัดการและปรับสัดส่วนพอร์ต"
-      />
+      {/* iframe จริงอยู่ที่ RebalanceHost (ค้างไว้ข้ามหน้า) · ช่องนี้บอกตำแหน่ง */}
+      <div className="rebalance-frame rebalance-slot" aria-hidden="true" />
     </main>
   );
 }
