@@ -2151,3 +2151,9 @@ html:root { font-size: 16px; }
 @media (max-width: 768px) {
   .rb2 .cr-name > .cr-l1 { grid-column: 1; }
 }
+
+/* คะแนนทับมุมขวาล่างของโลโก้ (เหมือนหน้าวิเคราะห์หุ้น) */
+.cr-row .asset-badge:has(.cr-score) { overflow: visible; }
+.cr-row .asset-badge:has(.cr-score) > img { border-radius: 50%; }
+.asset-badge .cr-score { position: absolute; right: -5px; bottom: -4px; z-index: 2; min-width: 0; height: 16px; padding: 0 4px; font-size: 10px; border: 0;
+  color: #10131a; background: var(--sc-col); box-shadow: 0 0 0 2px var(--ui-surface, #15111f); letter-spacing: 0; }

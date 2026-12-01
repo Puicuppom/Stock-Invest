@@ -2250,9 +2250,9 @@ function appendAssetCard(list, payload) {
             ${asset._combo ? '' : `<button type="button" class="ra-del" onclick="deleteAsset(${index})" aria-label="ลบ ${asset.name}">✕<small>ลบ</small></button>`}
         </span>
         <div class="cr-row" onclick="toggleRow('${asset.name}', event)" role="button" tabindex="0" aria-expanded="${open}">
-            <div class="asset-badge">${asset.name.slice(0, 4)}${logoImg(asset)}</div>
+            <div class="asset-badge">${asset.name.slice(0, 4)}${logoImg(asset)}${scoreChipHtml(asset)}</div>
             <div class="cr-name">
-                <span class="cr-l1"><b>${asset.name}</b>${scoreChipHtml(asset)}</span>
+                <b>${asset.name}</b>
                 <small class="cr-pct">${crPctHtml(asset, curPct)}</small>
                 <span class="cr-time">${timeLineHtml(asset)}</span>
                 ${act}

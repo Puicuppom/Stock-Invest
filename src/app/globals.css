@@ -2303,3 +2303,9 @@ html body .dash-top .dash-refresh { display: none !important; }
 .wl-line1 { align-items: center; }
 .wl-line1 .wl-score.in-l1 { order: 1; min-width: 28px; height: 18px; padding: 0 5px; font-size: 11px; flex: none; }
 .wl-line1 small { order: 2; }
+
+/* คะแนนทับมุมขวาล่างของโลโก้ (สีทึบ ขอบตัดกับพื้น) */
+.wl-logo:has(.on-logo) { overflow: visible; }
+.wl-logo:has(.on-logo) .wl-logo-img, .wl-logo:has(.on-logo) .wl-logo-text { border-radius: 50%; overflow: hidden; }
+.wl-score.on-logo { position: absolute; right: -5px; bottom: -4px; z-index: 2; min-width: 0; height: 16px; padding: 0 4px; font-size: 10px; font-weight: 800; line-height: 1;
+  color: #10131a; background: var(--sc-col); border: 0; box-shadow: 0 0 0 2px var(--surface); }
