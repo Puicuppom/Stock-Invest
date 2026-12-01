@@ -11,6 +11,9 @@ import type { ExtendedQuote } from "@/lib/yahoo-quote";
 interface StockDashboardProps {
   /** แท็บภาพรวม: ซ่อนป้ายบนหัว (มีรายละเอียดด้านล่างแล้ว) */
   onOverview?: boolean;
+  /** DR ไทย: หุ้นแม่ (แตะเพื่อเปิด) */
+  dr?: import("@/lib/dr").DrInfo | null;
+  onOpenUnderlying?: (symbol: string) => void;
   symbol: string;
   companyName: string | null;
   currentPrice: number;
@@ -103,6 +106,8 @@ export default function StockDashboard({
   dip,
   rev,
   onOverview,
+  dr,
+  onOpenUnderlying,
 }: StockDashboardProps) {
   const evBadges = eventBadges(events, market);
   const dipTag = dip && DIP_TAG[dip.kind];
@@ -130,6 +135,11 @@ export default function StockDashboard({
         <div className="dash-quote">
           <h1 className="dash-symbol">{logoSymbol && <StockLogo symbol={logoSymbol} size={30} />}{symbol}</h1>
           {companyName && <p className="dash-company">{companyName}</p>}
+          {dr && (
+            dr.matched
+              ? <button type="button" className="dr-badge" onClick={() => onOpenUnderlying?.(dr.underlying)} title="พื้นฐาน/เป้านักวิเคราะห์มาจากหุ้นแม่ แปลงเป็นราคา DR แล้ว">DR ของ {dr.underlying} ›</button>
+              : <span className="dr-badge muted" title="ไม่พบหุ้นแม่ฝั่ง US · ซ่อนตัวเลขพื้นฐานที่อาจผิดหน่วย">DR · ใช้ข้อมูลราคาอย่างเดียว</span>
+          )}
           <div className="dash-price-row">
             <span className="dash-price">{formatPrice(currentPrice)}</span>
             <span className={changePositive ? "change-up" : "change-down"}>

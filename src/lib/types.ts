@@ -159,6 +159,8 @@ export interface StockData {
   etf?: import("./etf").EtfInfo | null;
   /** ข้อมูลเชิงลึก (เฉพาะหน้าวิเคราะห์): ช่วง P/E · งบรายไตรมาส · ปันผล · P/S */
   deep?: import("./deep").DeepInfo | null;
+  /** DR ในตลาดไทย: หุ้นแม่ + อัตราแปลง (ข้อมูลพื้นฐานมาจากหุ้นแม่) */
+  dr?: import("./dr").DrInfo | null;
 }
 
 export interface WatchlistItem {

@@ -1,6 +1,7 @@
 import { fetchAnnualEps, historicalPE } from "./historical-valuation";
 import { fetchFx, PRIMARY_LISTINGS } from "./valuation-currency";
 import { fetchDailyCandles } from "./chart-service";
+import { drUnderlying, mergeDr } from "./dr";
 import { calculateFairValue, fetchFundamentals } from "./fair-value";
 import { classifyInstrument } from "./instrument";
 import { calculatePivot } from "./pivot";
@@ -66,6 +67,23 @@ export function buildStockData(
 }
 
 export async function getStockData(
+  input: string,
+  market: "TH" | "US" = "US",
+  options: { screening?: boolean; deep?: boolean } = {}
+): Promise<StockData> {
+  // DR ไทย (NVDA01, AAPL80…): ราคาจาก DR · ข้อมูลพื้นฐานจากหุ้นแม่ฝั่ง US
+  const under = drUnderlying(input, market);
+  if (under) {
+    const [dr, us] = await Promise.all([
+      getStockDataRaw(input, market, options),
+      getStockDataRaw(under, "US", options).catch(() => null),
+    ]);
+    return mergeDr(dr, us, under);
+  }
+  return getStockDataRaw(input, market, options);
+}
+
+async function getStockDataRaw(
   input: string,
   market: "TH" | "US" = "US",
   options: { screening?: boolean; deep?: boolean } = {}

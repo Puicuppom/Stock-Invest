@@ -435,6 +435,8 @@ export default function StockApp() {
       {selectedData && tradePlan && (
         <StockDashboard
           onOverview={tab === "overview"}
+          dr={selectedData.dr ?? null}
+          onOpenUnderlying={sym => openSearch(sym, "US")}
           symbol={displaySymbol(selectedData.resolvedSymbol)}
           companyName={selectedData.longName}
           currentPrice={selectedData.lastClose}
