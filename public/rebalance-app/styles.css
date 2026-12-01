@@ -2283,3 +2283,5 @@ html body #today-card.td-card { margin-top: 8px !important; }
 /* วางซ้ายของวงเป้า ไม่ทับตัวเลข */
 .hero-mascot { right: 86px !important; bottom: auto !important; top: 46px !important; width: 78px !important; height: 67px !important; }
 @media (max-width: 359px) { .hero-mascot { display: none !important; } }
+.hero-mascot { width: 108px !important; height: 92px !important; right: 82px !important; top: 34px !important; }
+.hero-mascot { top: 42px !important; } .hero > :not(.hero-mascot):not(.hero-ring) { position: relative; z-index: 1; }
