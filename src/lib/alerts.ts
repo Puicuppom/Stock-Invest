@@ -7,11 +7,13 @@ import { completedCandles } from "./screener";
 import { cloudConfig } from "./cloud-store";
 import { loadPortfolios, isCash } from "./portfolio-summary";
 import { loadPushState, logNote, savePushState, sendEach, type AlertPrefs, type Note } from "./push";
-import { upcomingMacro } from "./macro-calendar";
+import { upcomingMacro, nyToMs } from "./macro-calendar";
+import { fetchLiveQuotes, type LiveQuote } from "./yahoo-quote";
+import { US_HOLIDAYS } from "./today-glance";
 
 type Item = { symbol: string; market: "US" | "TH" };
 /** g = กลุ่มในสรุป · chip = ข้อความสั้นในบรรทัดของกลุ่ม */
-type Group = "stop" | "target" | "up" | "down" | "sr" | "cal";
+type Group = "stop" | "target" | "up" | "down" | "sr" | "res" | "cal";
 export type Alert = Note & { key: string; kind: keyof AlertPrefs; held: boolean; g: Group; chip: string; order?: number };
 
 const MOVE_PCT = 5;          // ขึ้น/ลงแรง ≥ 5% ในวัน
@@ -56,6 +58,11 @@ export async function runAlerts(opts: { dryRun?: boolean } = {}) {
   const list = [...items.values()].slice(0, 60);
 
   const alerts: Alert[] = [];
+  // ราคาสด + ราคาก่อนเปิด/หลังปิด ทีเดียวทั้งรายการ
+  const live = new Map<string, LiveQuote>();
+  try { for (const q of await fetchLiveQuotes(list.map(it => it.market === "TH" ? `${it.symbol}.BK` : it.symbol))) live.set(q.symbol.replace(/\.BK$/, ""), q); } catch { /* ใช้ราคาจากข้อมูลรายวันแทน */ }
+  type Snap = { sym: string; held: boolean; pct: number | null; ext: { pct: number; session: "pre" | "post" } | null; sup: number | null; res: number | null; market: "US" | "TH" };
+  const snaps: Snap[] = [];
   await pool(list, 6, async it => {
     const id = `${it.symbol}:${it.market}`;
     const isHeld = held.has(id);
@@ -77,6 +84,18 @@ export async function runAlerts(opts: { dryRun?: boolean } = {}) {
     if (!data || !(data.lastClose > 0)) return;
     const day = data.candles?.[data.candles.length - 1]?.date ?? "";
     const pct = data.changePercent;
+    const lq = live.get(it.symbol);
+    const ext = lq?.ext ? { pct: lq.ext.changePercent, session: lq.ext.session } : null;
+    // ราคาก่อนเปิด/หลังปิดขยับแรง ≥5% → เตือนทันที
+    if (ext && Math.abs(ext.pct) >= MOVE_PCT) alerts.push({ kind: "move", held: isHeld, key: `me:${id}:${day}:${ext.session}:${ext.pct > 0 ? "u" : "d"}`, url, g: ext.pct > 0 ? "up" : "down", order: -Math.abs(ext.pct),
+      chip: `${it.symbol} ${ext.pct > 0 ? "+" : "−"}${Math.abs(ext.pct).toFixed(1)}% (${ext.session === "pre" ? "ก่อนเปิด" : "หลังปิด"})`,
+      title: `${ext.pct > 0 ? "🚀" : "🔻"} ${it.symbol} ${ext.pct > 0 ? "+" : ""}${ext.pct.toFixed(2)}% ${ext.session === "pre" ? "ก่อนตลาดเปิด" : "หลังตลาดปิด"}`, body: `ราคา ${money(lq!.ext!.price, it.market)}${isHeld ? " · หุ้นในพอร์ต" : ""}` });
+    const sNear = findSrHits(data.pivot, data.zones, data.lastClose, "swing", SR_TOL);
+    const supHit = sNear.find(h => h.kind === "support"), resHit = sNear.find(h => h.kind === "resistance");
+    snaps.push({ sym: it.symbol, held: isHeld, pct: Number.isFinite(pct) ? pct : null, ext, sup: supHit?.level.price ?? null, res: resHit?.level.price ?? null, market: it.market });
+    // หุ้นในพอร์ตใกล้แนวต้าน → เตือน (จุดพิจารณาทยอยขาย)
+    if (isHeld && resHit) alerts.push({ kind: "sr", held: true, key: `r:${id}:${resHit.level.price.toFixed(2)}:${day}`, url, g: "res", chip: `${it.symbol} ${money(resHit.level.price, it.market)}`,
+      title: `🧱 ${it.symbol} ใกล้แนวต้าน ${money(resHit.level.price, it.market)}`, body: `ราคา ${money(data.lastClose, it.market)} · หุ้นในพอร์ต พิจารณาทยอยขายบางส่วน` });
     if (Number.isFinite(pct) && Math.abs(pct) >= MOVE_PCT) alerts.push({ kind: "move", held: isHeld, key: `m:${id}:${day}:${pct > 0 ? "u" : "d"}`, url, tag: `m-${id}`, g: pct > 0 ? "up" : "down", chip: `${it.symbol} ${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%`, order: -Math.abs(pct),
       title: `${pct > 0 ? "🚀" : "⚠️"} ${it.symbol} ${pct > 0 ? "+" : ""}${pct.toFixed(2)}%`, body: `${pct > 0 ? "ขึ้น" : "ลง"}แรงในวันทำการล่าสุด · ราคา ${money(data.lastClose, it.market)}${isHeld ? " · หุ้นในพอร์ต" : ""}` });
     // จุดตัดขาดทุน / จุดขาย ตามแผนที่เห็นในแอปเมื่อวาน (คิดจากราคาปิดก่อนหน้า) → วันนี้ราคาผ่านเส้นนั้นแล้วหรือยัง
@@ -109,9 +128,23 @@ export async function runAlerts(opts: { dryRun?: boolean } = {}) {
       chip: `${d === 0 ? "วันนี้" : "พรุ่งนี้"} ${hm(e.at)} ${e.title}`, title: `📅 ${e.title} ${d === 0 ? "วันนี้" : "พรุ่งนี้"} ${hm(e.at)}`, body: "ประกาศเศรษฐกิจ US · ตลาดมักผันผวนช่วงนี้" });
   }
 
-  const fresh = alerts.filter(a => !state.sent[a.key]).sort((a, b) => Number(b.held) - Number(a.held));
-  if (opts.dryRun) return { checked: list.length, alerts: fresh.map(a => `${a.title} — ${a.body}`), digest: digestOf(fresh), sent: 0 };
+  // ── สรุปตามรอบ (ส่งเสมอ แม้ไม่มีเรื่องใหม่) ──
+  const slot = dueSummary(now, state.sent);
+  let summary: Note | null = null;
+  if (slot) summary = summaryOf(slot, snaps, alerts.filter(a => a.g === "cal"));
 
+  const fresh = alerts.filter(a => !state.sent[a.key]).sort((a, b) => Number(b.held) - Number(a.held));
+  if (opts.dryRun) return { checked: list.length, alerts: fresh.map(a => `${a.title} — ${a.body}`), digest: digestOf(fresh), slot, summary, sent: 0 };
+
+  // รอบสรุป: เรื่องใหม่รวมไปในสรุปเลย (ไม่ส่งสองข้อความ)
+  if (summary && slot) {
+    const sentN = await sendEach(state, () => summary);
+    state.sent[slot.key] = Date.now();
+    for (const a of fresh) { logNote(state, a, a.kind); state.sent[a.key] = Date.now(); }
+    logNote(state, summary);
+    await savePushState(state);
+    return { checked: list.length, alerts: fresh.map(a => a.title), summary: summary.title, sent: sentN };
+  }
   // ส่งเป็นแจ้งเตือนเดียว (สรุปเป็นกลุ่ม) · แต่ละเครื่องเห็นเฉพาะเรื่องที่เปิดรับไว้
   const sent = fresh.length ? await sendEach(state, prefs => {
     const mine = fresh.filter(a => prefs[a.kind] !== false);
@@ -129,6 +162,7 @@ const GROUPS: { g: Group; label: string }[] = [
   { g: "up", label: "🚀" },
   { g: "down", label: "🔻" },
   { g: "sr", label: "🎯 ใกล้แนวรับ" },
+  { g: "res", label: "🧱 ใกล้แนวต้าน" },
   { g: "cal", label: "📅" },
 ];
 
@@ -144,4 +178,55 @@ export function digestOf(list: Alert[]): Note {
   }
   const urgent = list.some(a => a.g === "stop" || a.g === "target");
   return { title: `${urgent ? "⚠️" : "🔔"} สรุป ${list.length} เรื่อง · InvestPui`, body: lines.join("\n"), url: "/", tag: "digest" };
+}
+
+/* ── สรุปตามรอบ: เช้า 08:00 (หลังตลาด US ปิด) · ก่อนตลาด US เปิด 1 ชม. (ตามเวลาฤดูร้อน/หนาวอัตโนมัติ) ── */
+type Slot = { id: "am" | "pre"; key: string };
+function nyParts(ms: number) {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" }).formatToParts(new Date(ms));
+  const g = (t: string) => p.find(x => x.type === t)?.value ?? "";
+  return { date: `${g("year")}-${g("month")}-${g("day")}`, wd: g("weekday") };
+}
+const usTrading = (d: { date: string; wd: string }) => !["Sat", "Sun"].includes(d.wd) && !US_HOLIDAYS.has(d.date);
+export function dueSummary(now: number, sent: Record<string, number>): Slot | null {
+  const bkkDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date(now));
+  // ก่อนเปิด: 08:30 นิวยอร์ก ของวันทำการ ถึงก่อนเปิดจริง
+  const ny = nyParts(now);
+  if (usTrading(ny)) {
+    const at = nyToMs(ny.date, "08:30"), open = nyToMs(ny.date, "09:30");
+    const key = `sum:pre:${ny.date}`;
+    if (now >= at && now < open && !sent[key]) return { id: "pre", key };
+  }
+  // เช้า: 08:00–10:00 เวลาไทย หลังวันทำการของตลาด US (เมื่อคืน)
+  const bkkHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", hourCycle: "h23" }).format(new Date(now)));
+  const lastNight = nyParts(now - 12 * 3600_000);
+  const key = `sum:am:${bkkDate}`;
+  if (bkkHour >= 8 && bkkHour < 10 && usTrading(lastNight) && !sent[key]) return { id: "am", key };
+  return null;
+}
+
+export function summaryOf(slot: Slot, snaps: { sym: string; held: boolean; pct: number | null; ext: { pct: number; session: "pre" | "post" } | null; sup: number | null; res: number | null; market: "US" | "TH" }[], cal: Alert[]): Note {
+  const fmt = (p: number) => `${p > 0 ? "+" : "−"}${Math.abs(p).toFixed(1)}%`;
+  const lines: string[] = [];
+  const top = <T,>(xs: T[], n: number) => xs.slice(0, n);
+  if (slot.id === "pre") {
+    const pre = snaps.filter(s => s.market === "US" && s.ext?.session === "pre").sort((a, b) => Number(b.held) - Number(a.held) || Math.abs(b.ext!.pct) - Math.abs(a.ext!.pct));
+    if (pre.length) lines.push(`🌅 ก่อนเปิด ${top(pre, 4).map(s => `${s.sym} ${fmt(s.ext!.pct)}`).join(" · ")}`);
+    const big = pre.filter(s => Math.abs(s.ext!.pct) >= MOVE_PCT && !top(pre, 4).includes(s));
+    if (big.length) lines.push(`⚡ แรงด้วย ${top(big, 3).map(s => `${s.sym} ${fmt(s.ext!.pct)}`).join(" · ")}`);
+  } else {
+    const moved = snaps.filter(s => s.pct != null).sort((a, b) => Number(b.held) - Number(a.held) || Math.abs(b.pct!) - Math.abs(a.pct!));
+    const up = moved.filter(s => s.pct! >= MOVE_PCT), down = moved.filter(s => s.pct! <= -MOVE_PCT);
+    if (up.length) lines.push(`🚀 เมื่อคืน ${top(up, 3).map(s => `${s.sym} ${fmt(s.pct!)}`).join(" · ")}`);
+    if (down.length) lines.push(`🔻 เมื่อคืน ${top(down, 3).map(s => `${s.sym} ${fmt(s.pct!)}`).join(" · ")}`);
+    if (!up.length && !down.length && moved.length) lines.push(`📊 เมื่อคืน ${top(moved, 3).map(s => `${s.sym} ${fmt(s.pct!)}`).join(" · ")}`);
+  }
+  const sup = snaps.filter(s => s.sup != null).sort((a, b) => Number(b.held) - Number(a.held));
+  const res = snaps.filter(s => s.held && s.res != null);
+  if (sup.length) lines.push(`🎯 ใกล้แนวรับ ${top(sup, 3).map(s => s.sym).join(" · ")}${sup.length > 3 ? ` +${sup.length - 3}` : ""}`);
+  if (res.length) lines.push(`🧱 ใกล้แนวต้าน ${top(res, 3).map(s => s.sym).join(" · ")}${res.length > 3 ? ` +${res.length - 3}` : ""}`);
+  const c = [...cal].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  if (c.length) lines.push(`📅 ${top(c, 3).map(a => a.chip).join(" · ")}${c.length > 3 ? ` +${c.length - 3}` : ""}`);
+  if (!lines.length) lines.push("ไม่มีอะไรน่าห่วง · พอร์ตเรียบร้อย ✅");
+  return { title: slot.id === "pre" ? "🌙 ก่อนตลาด US เปิด · InvestPui" : "☀️ สรุปเช้า · InvestPui", body: lines.join("\n"), url: "/", tag: "summary" };
 }
