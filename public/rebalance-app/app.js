@@ -384,7 +384,7 @@ const ANALYSIS_FRESH_MS = 5 * 60 * 1000;
 const analysisFresh = sym => {
     const c = priceCache[sym];
     // ข้อมูลรุ่นเก่า (ยังไม่มีแนวรับทุกระดับสำหรับแผนซื้อ) → ดึงใหม่
-    return !!(c && !c.error && c.analysisAt && Array.isArray(c.supports) && Date.now() - c.analysisAt < ANALYSIS_FRESH_MS);
+    return !!(c && !c.error && c.analysisAt && Array.isArray(c.supports) && 'stage' in c && Date.now() - c.analysisAt < ANALYSIS_FRESH_MS);
 };
 
 async function fetchPrices(fullRender = false, force = false) {
@@ -429,6 +429,8 @@ async function fetchPrices(fullRender = false, force = false) {
                     // แผนซื้อ 3 ไม้: แนวรับทุกระดับ + ความผันผวนรายวัน
                     supports: Array.isArray(data.supports) ? data.supports : [],
                     atr: Number.isFinite(data.atr) ? data.atr : null,
+                    // Stage 1–4 (สูตรเดียวกับหน้าวิเคราะห์หุ้น)
+                    stage: data.stage || null,
                 };
                 rememberPlan(symbol, data.plan);
             } else {
@@ -1416,9 +1418,12 @@ function getTradeSignal(asset) {
 }
 
 /* ชิปบนแถวย่อ: ⚖ = ปรับสัดส่วน · 📍 = แนวรับ/แนวต้าน */
+const STAGE_NAMES = { 1: 'ฐาน', 2: 'ขาขึ้น', 3: 'ยอด', 4: 'ขาลง' };
 function rowActsHtml(asset, action, sig) {
     const cash = isCashAsset(asset);
     let html = '';
+    const st = !cash && priceCache[asset.name]?.stage;
+    if (st && st.stage) html += `<span class="cr-stage st-${st.stage}" title="Stage ${st.stage} · ${STAGE_NAMES[st.stage]} (${st.bars} วัน)">S${st.stage}</span>`;
     if (action && action.cls !== 'hold') {
         html += `<span class="cr-act ${action.cls}" title="ปรับสัดส่วน: ${action.text}">⚖ ${action.cls === 'buy' ? (cash ? 'เติม' : 'ซื้อ') : (cash ? 'ลด' : 'ขาย')}</span>`;
     }
@@ -3427,6 +3432,7 @@ function renderBuyPlan(asset) {
     const tr = lv.map((l, i) => ({ ...l, n: i + 1, amount: budget * BUY_SPLIT[i], shares: budget * BUY_SPLIT[i] / l.price }));
     const sh = tr.reduce((s, t) => s + t.shares, 0), avg = budget / sh;
     const hint = buyPlanBudget == null && def ? `💡 ขาดเป้า ${def.gap.toFixed(1)}% → งบที่ควรเติม` : buyPlanBudget == null && !def ? '✅ ถึงเป้าแล้ว' : '';
+    const stage4 = priceCache[asset.name]?.stage?.stage === 4 ? '<p class="bp-stage4">⚠️ Stage 4 ขาลง · รอตั้งฐานก่อนค่อยเติม</p>' : '';
     return `
         <div class="trade-box bp-box">
             <div class="avg-top">
@@ -3434,6 +3440,7 @@ function renderBuyPlan(asset) {
                 <label class="bp-budget">งบ ${CUR_SIGN}<input type="number" inputmode="decimal" min="0" value="${Math.round(budget)}" oninput="setBuyPlanBudget(this.value)" aria-label="งบซื้อ"></label>
             </div>
             ${hint ? `<p class="bp-hint">${hint}</p>` : ''}
+            ${stage4}
             <ol class="bp-list">
                 ${tr.map(t => `
                 <li class="${t.now ? 'now' : ''}" onclick="useTranche(${t.price}, ${t.shares})" role="button" tabindex="0" title="แตะเพื่อกรอกลงช่องซื้อ">

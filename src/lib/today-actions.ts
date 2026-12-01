@@ -60,17 +60,21 @@ export function buildTodayPlan(
     const sig = signals[r.id], score = sig?.score ?? null;
     const sup = near(tags[r.id], "support"), res = near(tags[r.id], "resistance");
     const gap = t - w;
+    const stage = sig?.stage ?? null;
     if (score != null && score < 3 && sig?.trend === "down") {
       plan.review.push({ id: r.id, symbol: sym, score, why: `คะแนน ${score.toFixed(1)} และแนวโน้มขาลง · ทบทวนว่ายังอยากถือไหม` });
+    } else if (stage === 4 && t > 0 && gap >= 2) {
+      // ต่ำกว่าเป้าแต่ยังเป็นขาลง → ยังไม่เติม รอตั้งฐานก่อน
+      plan.review.push({ id: r.id, symbol: sym, score, why: `Stage 4 ขาลง · ต่ำกว่าเป้า ${gap.toFixed(1)}% แต่รอตั้งฐานก่อนเติม` });
     } else if (t > 0 && ((gap >= 2 && (sup || (score != null && score >= 6.5))) || (gap >= 5 && (score == null || score >= 5) && sig?.trend !== "down"))) {
       // ต่ำกว่าเป้า + (ใกล้แนวรับ หรือ คะแนนดี) · หรือต่ำกว่าเป้ามากและหุ้นไม่แย่ → ทยอยเติม
       const amt = Math.round((gap / 100) * total);
       const reason = sup ? `ใกล้แนวรับ ${sup.price.toFixed(2)}` : score != null && score >= 6.5 ? `คะแนนดี ${score.toFixed(1)}` : "ต่ำกว่าเป้ามาก ทยอยเติม";
       plan.buy.push({ id: r.id, symbol: sym, score, amount: cash > 0 ? Math.min(amt, Math.round(cash)) : amt,
         why: `${reason} · ต่ำกว่าเป้า ${gap.toFixed(1)}%` });
-    } else if (t > 0 && -gap >= 3 && (res || (score != null && score <= 4.5))) {
+    } else if (t > 0 && -gap >= 3 && (res || stage === 3 || (score != null && score <= 4.5))) {
       plan.trim.push({ id: r.id, symbol: sym, score, amount: Math.round((-gap / 100) * total),
-        why: `${res ? `ชนแนวต้าน ${res.price.toFixed(2)}` : `คะแนนต่ำ ${score!.toFixed(1)}`} · เกินเป้า ${(-gap).toFixed(1)}%` });
+        why: `${res ? `ชนแนวต้าน ${res.price.toFixed(2)}` : stage === 3 ? "Stage 3 ยอด" : `คะแนนต่ำ ${score!.toFixed(1)}`} · เกินเป้า ${(-gap).toFixed(1)}%` });
     } else plan.hold++;
   }
   plan.buy.sort((a, b) => (b.amount ?? 0) - (a.amount ?? 0));
@@ -78,7 +82,7 @@ export function buildTodayPlan(
 
   // หุ้นที่ยังไม่มีในพอร์ต แต่คะแนนสูงและใกล้แนวรับ → น่าจับตา (สูงสุด 2 ตัว)
   plan.watch = watchIds
-    .filter(id => !held.has(id) && (signals[id]?.score ?? 0) >= 7 && near(tags[id], "support"))
+    .filter(id => !held.has(id) && (signals[id]?.score ?? 0) >= 7 && signals[id]?.stage !== 4 && near(tags[id], "support"))
     .sort((a, b) => (signals[b]?.score ?? 0) - (signals[a]?.score ?? 0))
     .slice(0, 2)
     .map(id => ({ id, symbol: id.split("::")[0], score: signals[id]?.score ?? null, why: `คะแนน ${signals[id]!.score!.toFixed(1)} · ใกล้แนวรับ ${near(tags[id], "support")!.price.toFixed(2)}` }));

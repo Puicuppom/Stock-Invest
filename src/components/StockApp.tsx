@@ -12,6 +12,8 @@ import DeepCards from "./DeepCards";
 import EtfCard from "./EtfCard";
 import SignalSummary from "@/components/SignalSummary";
 import ScoreCard from "@/components/ScoreCard";
+import StageCard from "@/components/StageCard";
+import { stageNow } from "@/lib/stage";
 import BacktestCard from "@/components/BacktestCard";
 import BuyPlanCard from "@/components/BuyPlanCard";
 import DcaTimingCard from "@/components/DcaTimingCard";
@@ -207,6 +209,7 @@ export default function StockApp() {
   }, [rawData]);
   const backtest = btState && rawData && btState.sym === rawData.resolvedSymbol ? btState.r : null;
   const doneCandles = useMemo(() => (rawData ? completedCandles(rawData) : []), [rawData]);
+  const stage = useMemo(() => (doneCandles.length ? stageNow(doneCandles) : null), [doneCandles]);
   const dca = useMemo(() => (doneCandles.length ? dcaTiming(doneCandles) : null), [doneCandles]);
   const curSign = selectedData?.market === "TH" ? "฿" : "$";
   const fmtMoney = useCallback((n: number) => `${curSign}${n.toFixed(2)}`, [curSign]);
@@ -463,6 +466,7 @@ export default function StockApp() {
       )}
 
       {tab === "overview" && score && <ScoreCard s={score} />}
+      {tab === "overview" && stage && <StageCard stage={stage.stage} bars={stage.bars} />}
       {tab === "overview" && selectedData && tradePlan && (
         <SignalSummary
           data={selectedData}
@@ -478,7 +482,7 @@ export default function StockApp() {
       )}
       {/* หุ้นที่ถืออยู่ → แผนซื้ออยู่ในหน้าปรับพอร์ต (หน้าต่างซื้อ/ขาย) · ที่นี่แสดงเฉพาะหุ้นที่ยังไม่ได้ถือ */}
       {tab === "overview" && selectedData && activeItem && selectedData.assetKind !== "gold-spot" && (
-        <BuyPlanCard id={watchlistId(activeItem)} price={selectedData.lastClose} candles={doneCandles} stop={tradePlan?.stopLoss ?? null} fmt={fmtMoney} cur={curSign} />
+        <BuyPlanCard id={watchlistId(activeItem)} price={selectedData.lastClose} candles={doneCandles} stop={tradePlan?.stopLoss ?? null} fmt={fmtMoney} cur={curSign} stage={stage?.stage ?? null} />
       )}
       {tab === "overview" && dca && selectedData && <DcaTimingCard t={dca} market={selectedData.market} />}
       {tab === "overview" && backtest && <BacktestCard r={backtest} fmt={fmtMoney} />}

@@ -4,6 +4,7 @@ import { classifyAsset } from "@/lib/portfolio-plan";
 import { supportZones } from "@/lib/buy-plan";
 import { atrSeries } from "@/lib/indicators";
 import { completedCandles } from "@/lib/screener";
+import { stageNow } from "@/lib/stage";
 import { buildSrLevels, nearestSrLevels, type SrLevel } from "@/lib/sr-levels";
 import type { PivotLevels, PriceZone, SrMode } from "@/lib/types";
 
@@ -51,6 +52,7 @@ export async function GET(request: NextRequest) {
       // แผนซื้อ 3 ไม้ในหน้าปรับพอร์ต: แนวรับทุกระดับ + ความผันผวนรายวัน
       // ใช้แท่งที่ปิดแล้วเหมือนหน้าหุ้น/Watchlist → ไม้ซื้อตรงกันทุกหน้า
       supports: supportZones(completedCandles(data)).map(z => Math.round(z.price * 10000) / 10000),
+      stage: stageNow(completedCandles(data)),
       atr: (() => { const a = atrSeries(completedCandles(data)).at(-1); return a != null && Number.isFinite(a) ? Math.round(a * 10000) / 10000 : null; })(),
     }, { headers: { "Cache-Control": CDN_CACHE } });
   } catch {

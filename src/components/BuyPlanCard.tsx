@@ -2,14 +2,15 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Candle } from "@/lib/types";
 import { buildBuyPlan } from "@/lib/buy-plan";
+import type { Stage } from "@/lib/stage";
 import { holdsStock, readPortfolio, suggestBudget } from "@/lib/today-actions";
 import { getPrices, priceKey } from "@/lib/live-prices";
 
 const PRESETS = [250, 500, 1000, 2000];
 
 /** แผนซื้อ 3 ไม้: งบเท่าไหร่ → ซื้อกี่หุ้น ที่ราคาเท่าไหร่ · ถ้าหลุดจุดตัดขาดทุนเสียเท่าไหร่ */
-export default function BuyPlanCard({ id, price, candles, stop, fmt, cur }: {
-  id: string; price: number; candles: Candle[]; stop: number | null; fmt: (n: number) => string; cur: string;
+export default function BuyPlanCard({ id, price, candles, stop, fmt, cur, stage }: {
+  id: string; price: number; candles: Candle[]; stop: number | null; fmt: (n: number) => string; cur: string; stage?: Stage | null;
 }) {
   const [budget, setBudget] = useState<number>(500);
   const [hint, setHint] = useState<string | null>(null);
@@ -38,6 +39,7 @@ export default function BuyPlanCard({ id, price, candles, stop, fmt, cur }: {
       </div>
       <div className="bp-presets">{PRESETS.map(v => <button key={v} type="button" className={budget === v ? "on" : ""} onClick={() => pick(v)}>{cur}{v.toLocaleString("en-US")}</button>)}</div>
       {hint && <p className="bp-hint">{hint}</p>}
+      {stage === 4 && <p className="bp-stage4">⚠️ Stage 4 ขาลง · รอตั้งฐานก่อนค่อยเติม</p>}
       <ol className="bp-list">
         {plan.tranches.map(t => (
           <li key={t.n} className={t.now ? "now" : ""}>

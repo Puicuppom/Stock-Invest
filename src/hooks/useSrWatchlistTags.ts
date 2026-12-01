@@ -10,6 +10,8 @@ import { analyzeDip, type DipKind } from "@/lib/dip";
 import { analyzeEtfDip } from "@/lib/etf";
 import { appToast, nowHHMM } from "@/lib/app-toast";
 import { stockScore, type StockScore } from "@/lib/stock-score";
+import { stageNow, type Stage } from "@/lib/stage";
+import { completedCandles } from "@/lib/screener";
 import { getPrices, publishPrices, subscribePrices } from "@/lib/live-prices";
 
 /** แจ้งครั้งเดียวต่อการเปิดเว็บ เมื่อราคาสดชุดแรกมาถึง */
@@ -45,6 +47,9 @@ export interface ChipSignal {
   /** คะแนนหุ้น 1–10 (null = ข้อมูลน้อยเกินไป) */
   score?: number | null;
   scoreTone?: StockScore["tone"] | null;
+  /** Stage 1–4 (เส้นเฉลี่ย 150 วัน) · stageBars = อยู่มากี่วัน */
+  stage?: Stage | null;
+  stageBars?: number;
 }
 export type WatchlistSignals = Record<string, ChipSignal>;
 
@@ -58,7 +63,8 @@ export function chipSignalOf(data: StockData): ChipSignal {
   const dip = isEtf ? (etfDip && (etfDip.kind === "good" || etfDip.kind === "watch") ? { kind: etfDip.kind as DipKind, verdict: etfDip.verdict, drawdownPercent: etfDip.drawdownPercent } : null) : analyzeDip(data);
   const dipLabel = dip && dip.drawdownPercent != null && dip.kind !== "na" && dip.kind !== "notdeep" ? `${dip.verdict} (${dip.drawdownPercent.toFixed(0)}% จากจุดสูงสุด)` : null;
   const sc = stockScore(data);
-  return { score: sc?.score ?? null, scoreTone: sc?.tone ?? null, trend: trend?.kind ?? null, trendLabel: trend?.label ?? null, changePercent: data.extended?.changePercent ?? data.changePercent, extSession: data.extended?.session ?? null, event, dipKind: dip?.kind ?? null, dipLabel, dipDrawdown: dip?.drawdownPercent ?? null, rev: reversalTag(data), dipShort: isEtf && dip ? (dip.kind === "good" ? "ETF ลดราคา" : "ETF ย่อตัว") : null, price: data.extended?.price ?? data.lastClose, name: data.longName, spark: data.candles.slice(-22).map(c => c.close) };
+  const st = stageNow(completedCandles(data));
+  return { stage: st?.stage ?? null, stageBars: st?.bars ?? 0, score: sc?.score ?? null, scoreTone: sc?.tone ?? null, trend: trend?.kind ?? null, trendLabel: trend?.label ?? null, changePercent: data.extended?.changePercent ?? data.changePercent, extSession: data.extended?.session ?? null, event, dipKind: dip?.kind ?? null, dipLabel, dipDrawdown: dip?.drawdownPercent ?? null, rev: reversalTag(data), dipShort: isEtf && dip ? (dip.kind === "good" ? "ETF ลดราคา" : "ETF ย่อตัว") : null, price: data.extended?.price ?? data.lastClose, name: data.longName, spark: data.candles.slice(-22).map(c => c.close) };
 }
 
 interface UseSrWatchlistTagsOptions {

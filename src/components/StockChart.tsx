@@ -6,6 +6,9 @@ import {
   CandlestickSeries,
   ColorType,
   createChart,
+  createSeriesMarkers,
+  type ISeriesMarkersPluginApi,
+  type Time,
   LineSeries,
   LineStyle,
   type IChartApi,
@@ -21,6 +24,7 @@ import {
 import { priceHistoryExtremes } from "@/lib/price-history";
 import { buildChartMovingAverage, CHART_MA_PERIODS } from "@/lib/chart-moving-average";
 import type { Candle, PivotLevels, PriceZone, SrMode } from "@/lib/types";
+import { computeStages, DAILY_STAGE, STAGE_INFO, WEEKLY_STAGE, type Stage } from "@/lib/stage";
 
 interface StockChartProps {
   symbol: string;
@@ -110,6 +114,12 @@ export default function StockChart({
   }, [full]);
   useEffect(() => { try { if (localStorage.getItem("chartType") === "line") setChartType("line"); } catch { /* ignore */ } }, []);
   const changeChartType = (t: "candle" | "line") => { setChartType(t); try { localStorage.setItem("chartType", t); } catch { /* ignore */ } };
+  // Stage: แท่งเป็นสีตาม Stage + เส้นเฉลี่ย 150 วัน + ลูกศรจุดเปลี่ยน (ค่าเริ่มต้นเปิด · จำค่าที่เลือก)
+  const [stageOn, setStageOn] = useState(true);
+  useEffect(() => { try { if (localStorage.getItem("chartStage") === "0") setStageOn(false); } catch { /* ignore */ } }, []);
+  const toggleStage = () => setStageOn(v => { try { localStorage.setItem("chartStage", v ? "0" : "1"); } catch { /* ignore */ } return !v; });
+  const stageLineRef = useRef<ISeriesApi<"Line"> | null>(null);
+  const markersRef = useRef<{ candle: ISeriesMarkersPluginApi<Time> | null; area: ISeriesMarkersPluginApi<Time> | null }>({ candle: null, area: null });
   const maSeriesRef = useRef<
     Record<(typeof CHART_MA_PERIODS)[number], ISeriesApi<"Line"> | null>
   >({ 20: null, 50: null, 200: null });
@@ -181,6 +191,14 @@ export default function StockChart({
     return timeRange === "1Y" || timeRange === "6M"
       ? candles.filter(c => new Date(c.date) >= cutoff) : candles;
   }, [candles, timeRange]);
+  const stageData = useMemo(() => {
+    const cfg = chartFetchConfig(timeRange);
+    if (cfg.intraday || candles.length < 40) return null;
+    const opts = cfg.interval === "1wk" ? WEEKLY_STAGE : DAILY_STAGE;
+    const r = computeStages(candles, opts);
+    return r.current ? { ...r, period: opts.period, weekly: cfg.interval === "1wk" } : null;
+  }, [candles, timeRange]);
+  const stageMode = stageOn && !!stageData;
   const extremes = useMemo(() => {
     try { return priceHistoryExtremes(visibleCandles); } catch { return null; }
   }, [visibleCandles]);
@@ -195,14 +213,22 @@ export default function StockChart({
     const isLine = chartType === "line";
     candleSeries.applyOptions({ visible: !isLine });
     area.applyOptions({ visible: isLine });
+    // index ใน candles ทั้งหมด (stage คิดจากข้อมูลเต็ม แม้จะแสดงแค่บางช่วง)
+    const offset = candles.length - visibleCandles.length;
+    const stageAt = (i: number): Stage | null => (stageMode ? stageData!.stages[offset + i] : null);
     candleSeries.setData(
-      isLine ? [] : visibleCandles.map((c) => ({
-        time: toChartTime(c.date),
-        open: c.open,
-        high: c.high,
-        low: c.low,
-        close: c.close,
-      }))
+      isLine ? [] : visibleCandles.map((c, i) => {
+        const st = stageAt(i);
+        const col = st ? STAGE_INFO[st].color : null;
+        return {
+          time: toChartTime(c.date),
+          open: c.open,
+          high: c.high,
+          low: c.low,
+          close: c.close,
+          ...(col ? { color: col, borderColor: col, wickColor: col } : {}),
+        };
+      })
     );
     const firstClose = visibleCandles[0]?.close ?? 0, lastClose = visibleCandles.at(-1)?.close ?? 0;
     const lineColor = lastClose >= firstClose ? CHART_COLORS.up : CHART_COLORS.down;
@@ -210,11 +236,27 @@ export default function StockChart({
     area.setData(isLine ? visibleCandles.map(c => ({ time: toChartTime(c.date), value: c.close })) : []);
     const series = isLine ? area : candleSeries;
 
+    // โหมด Stage: เหลือเส้นเฉลี่ย 150 วันเส้นเดียว (ซ่อน EMA อื่นให้กราฟโล่ง)
+    const stageLine = stageLineRef.current;
+    if (stageLine) {
+      stageLine.setData(stageMode
+        ? visibleCandles.map((c, i) => ({ time: toChartTime(c.date), value: stageData!.sma[offset + i] })).filter((p): p is { time: UTCTimestamp; value: number } => p.value != null)
+        : []);
+    }
+    const markers = stageMode
+      ? stageData!.changes.filter(ch => ch.index >= offset).map(ch => {
+          const up = ch.stage === 1 || ch.stage === 2;
+          return { time: toChartTime(candles[ch.index].date) as Time, position: up ? "belowBar" as const : "aboveBar" as const, shape: up ? "arrowUp" as const : "arrowDown" as const, color: STAGE_INFO[ch.stage].color, text: `Stage ${ch.stage}` };
+        })
+      : [];
+    markersRef.current.candle?.setMarkers(isLine ? [] : markers);
+    markersRef.current.area?.setMarkers(isLine ? markers : []);
+
     for (const period of CHART_MA_PERIODS) {
       const maSeries = maSeriesRef.current[period];
       if (!maSeries) continue;
 
-      if (candles.length >= period) {
+      if (candles.length >= period && !stageMode) {
         const points = buildChartMovingAverage(candles, period);
         maSeries.setData(
           points.filter(point => !visibleStart || point.date >= visibleStart).map((point) => ({
@@ -277,7 +319,7 @@ export default function StockChart({
 
     chart.timeScale().applyOptions(spacing);
     chart.timeScale().fitContent();
-  }, [candles, visibleCandles, pivot, zones, mode, timeRange, chartType]);
+  }, [candles, visibleCandles, pivot, zones, mode, timeRange, chartType, stageMode, stageData]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -341,6 +383,15 @@ export default function StockChart({
       });
     }
 
+    stageLineRef.current = chart.addSeries(LineSeries, {
+      color: "#f8fafc",
+      lineWidth: 2,
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+    });
+    markersRef.current = { candle: createSeriesMarkers(series, []), area: createSeriesMarkers(area, []) };
+
     chartRef.current = chart;
     seriesRef.current = series;
     setChartReady(true);
@@ -361,6 +412,8 @@ export default function StockChart({
       seriesRef.current = null;
       areaRef.current = null;
       maSeriesRef.current = { 20: null, 50: null, 200: null };
+      stageLineRef.current = null;
+      markersRef.current = { candle: null, area: null };
       priceLinesRef.current = [];
       setChartReady(false);
     };
@@ -378,12 +431,16 @@ export default function StockChart({
     <div ref={shellRef} className={`chart-shell${full ? " is-full" : ""}`}>
       <div className="chart-top-bar">
         <div className="chart-legend">
-          {activeMaPeriods.map((period) => (
+          {stageMode ? <>
+            {([1, 2, 3, 4] as Stage[]).map(st => <span key={st} className="chart-legend-item stg-leg"><i style={{ background: STAGE_INFO[st].color }} />{st} {STAGE_INFO[st].name}</span>)}
+            <span className="chart-legend-item stg-leg"><i className="stg-leg-line" />SMA{stageData!.period}{stageData!.weekly ? "w" : ""}</span>
+          </> : activeMaPeriods.map((period) => (
             <span key={period} className={`chart-legend-item chart-legend-${period === 200 ? "sma" : "ema"}${period}`}>
               {MA_LABELS[period]} ({buildChartMovingAverage(candles, period).at(-1)?.value.toFixed(2)})
             </span>
           ))}
         </div>
+        {stageData && <button type="button" className={`chart-stage-btn${stageOn ? " active" : ""}`} onClick={toggleStage} aria-pressed={stageOn} title="ระบายสีตาม Stage 1–4">Stage</button>}
         <span className="chart-type-toggle" role="group" aria-label="รูปแบบกราฟ">
           <button type="button" className={chartType === "candle" ? "active" : ""} onClick={() => changeChartType("candle")} aria-label="แท่งเทียน" title="แท่งเทียน">
             <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M4 1v3M4 11v4M12 3v2M12 12v2" stroke="currentColor" strokeWidth="1.4" /><rect x="2.5" y="4" width="3" height="7" rx=".6" fill="currentColor" /><rect x="10.5" y="5" width="3" height="7" rx=".6" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg>
