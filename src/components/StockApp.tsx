@@ -14,6 +14,8 @@ import SignalSummary from "@/components/SignalSummary";
 import ScoreCard from "@/components/ScoreCard";
 import BacktestCard from "@/components/BacktestCard";
 import BuyPlanCard from "@/components/BuyPlanCard";
+import DcaTimingCard from "@/components/DcaTimingCard";
+import { dcaTiming } from "@/lib/dca-timing";
 import { backtestSignals } from "@/lib/backtest";
 import { stockScore } from "@/lib/stock-score";
 import StockChart from "@/components/StockChart";
@@ -205,6 +207,7 @@ export default function StockApp() {
   }, [rawData]);
   const backtest = btState && rawData && btState.sym === rawData.resolvedSymbol ? btState.r : null;
   const doneCandles = useMemo(() => (rawData ? completedCandles(rawData) : []), [rawData]);
+  const dca = useMemo(() => (doneCandles.length ? dcaTiming(doneCandles) : null), [doneCandles]);
   const curSign = selectedData?.market === "TH" ? "฿" : "$";
   const fmtMoney = useCallback((n: number) => `${curSign}${n.toFixed(2)}`, [curSign]);
 
@@ -465,6 +468,7 @@ export default function StockApp() {
       {tab === "overview" && selectedData && activeItem && selectedData.assetKind !== "gold-spot" && (
         <BuyPlanCard id={watchlistId(activeItem)} price={selectedData.lastClose} candles={doneCandles} stop={tradePlan?.stopLoss ?? null} fmt={fmtMoney} cur={curSign} />
       )}
+      {tab === "overview" && dca && selectedData && <DcaTimingCard t={dca} market={selectedData.market} />}
       {tab === "overview" && backtest && <BacktestCard r={backtest} fmt={fmtMoney} />}
 
       {tab === "chart" && selectedData && activeItem && (
