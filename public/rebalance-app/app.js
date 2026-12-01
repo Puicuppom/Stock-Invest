@@ -243,7 +243,8 @@ function mergeDefaultPortfolio(list) {
     const names = new Set(list.map(a => a.name));
     defaultAssets.forEach(d => {
         if (!names.has(d.name) && !removed.has(d.name)) {
-            list.push({ ...d, peakValue: 0, tiersDone: [false, false, false] });
+            // เงินสดต้องอยู่กลุ่มเงินสดของพอร์ตนี้ (id กลุ่มอาจไม่ใช่ 'cash')
+            list.push({ ...d, ...(d.kind === 'cash' ? { group: getCashGroupId() } : {}), peakValue: 0, tiersDone: [false, false, false] });
         }
     });
     return list;
@@ -732,7 +733,14 @@ function repairPortfolioList(list) {
             avgCost: kind === 'cash' ? 1 : (pick.avgCost || 0)
         });
     }
-    return out;
+    return fixCashNames(out);
+}
+
+/* USD / THB = เงินสดเสมอ (กันหลุดไปเป็นหุ้นเพราะกลุ่มไม่ตรง) */
+function fixCashNames(list) {
+    return list.map(a => CASH_SYMBOLS.has(String(a.name).toUpperCase()) && a.kind !== 'cash'
+        ? { ...a, kind: 'cash', group: getCashGroupId(), avgCost: 1 }
+        : a);
 }
 
 function isPortfolioBroken(list) {
