@@ -64,3 +64,25 @@ export async function sendToAll(state: PushState, note: Note, kind?: keyof Alert
   if (dead.size) state.subs = state.subs.filter(s => !dead.has(s.endpoint));
   return ok;
 }
+
+/** ส่งแจ้งเตือนที่ปรับตามแต่ละเครื่อง (ตามเรื่องที่เปิดรับ) · build คืน null = ไม่ต้องส่งเครื่องนั้น */
+export async function sendEach(state: PushState, build: (prefs: AlertPrefs) => Note | null): Promise<number> {
+  const k = vapidKeys();
+  if (!k) throw new Error("ยังไม่มีคีย์สำหรับแจ้งเตือน");
+  webpush.setVapidDetails("https://stock-invest-eight.vercel.app", k.publicKey, k.privateKey);
+  let ok = 0;
+  const dead = new Set<string>();
+  await Promise.all(state.subs.map(async s => {
+    const note = build({ ...DEFAULT_PREFS, ...(s.prefs ?? {}) });
+    if (!note) return;
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, JSON.stringify(note), { TTL: 6 * 3600, urgency: "normal" });
+      ok++;
+    } catch (e) {
+      const code = (e as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) dead.add(s.endpoint);
+    }
+  }));
+  if (dead.size) state.subs = state.subs.filter(s => !dead.has(s.endpoint));
+  return ok;
+}

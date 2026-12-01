@@ -6,14 +6,16 @@ import { atrSeries } from "./indicators";
 import { completedCandles } from "./screener";
 import { cloudConfig } from "./cloud-store";
 import { loadPortfolios, isCash } from "./portfolio-summary";
-import { loadPushState, logNote, savePushState, sendToAll, type AlertPrefs, type Note } from "./push";
+import { loadPushState, logNote, savePushState, sendEach, type AlertPrefs, type Note } from "./push";
+import { upcomingMacro } from "./macro-calendar";
 
 type Item = { symbol: string; market: "US" | "TH" };
-type Alert = Note & { key: string; kind: keyof AlertPrefs; held: boolean };
+/** g = กลุ่มในสรุป · chip = ข้อความสั้นในบรรทัดของกลุ่ม */
+type Group = "stop" | "target" | "up" | "down" | "sr" | "cal";
+export type Alert = Note & { key: string; kind: keyof AlertPrefs; held: boolean; g: Group; chip: string; order?: number };
 
 const MOVE_PCT = 5;          // ขึ้น/ลงแรง ≥ 5% ในวัน
 const SR_TOL = 1.5;          // ใกล้แนวรับภายใน 1.5%
-const MAX_SINGLE = 5;        // ส่งแยกไม่เกิน 5 อัน ที่เหลือรวมเป็นสรุป
 
 async function watchlistItems(): Promise<Item[]> {
   const c = cloudConfig();
@@ -64,18 +66,18 @@ export async function runAlerts(opts: { dryRun?: boolean } = {}) {
     const url = `/?s=${encodeURIComponent(`${it.symbol}::${it.market}`)}`;
     if (ev?.earningsDate) {
       const d = daysUntil(ev.earningsDate, it.market);
-      if (d >= 0 && d <= 1) alerts.push({ kind: "earnings", held: isHeld, key: `e:${id}:${ev.earningsDate}`, url, tag: `e-${id}`,
+      if (d >= 0 && d <= 1) alerts.push({ kind: "earnings", held: isHeld, key: `e:${id}:${ev.earningsDate}`, url, tag: `e-${id}`, g: "cal", chip: `${it.symbol} งบ${d === 0 ? "วันนี้" : "พรุ่งนี้"}`, order: d,
         title: `📊 ${it.symbol} ประกาศงบ${d === 0 ? "วันนี้" : "พรุ่งนี้"}`, body: `${thaiShortDate(ev.earningsDate)}${ev.earningsEstimate ? " (วันที่คาดการณ์)" : ""}${isHeld ? " · หุ้นในพอร์ต" : ""} — ราคาอาจผันผวนแรง` });
     }
     if (ev?.exDividendDate) {
       const d = daysUntil(ev.exDividendDate, it.market);
-      if (d >= 0 && d <= 1) alerts.push({ kind: "xd", held: isHeld, key: `x:${id}:${ev.exDividendDate}`, url, tag: `x-${id}`,
+      if (d >= 0 && d <= 1) alerts.push({ kind: "xd", held: isHeld, key: `x:${id}:${ev.exDividendDate}`, url, tag: `x-${id}`, g: "cal", chip: `${it.symbol} XD ${d === 0 ? "วันนี้" : "พรุ่งนี้"}`, order: d,
         title: `💰 ${it.symbol} ขึ้น XD ${d === 0 ? "วันนี้" : "พรุ่งนี้"}`, body: `${thaiShortDate(ev.exDividendDate)} · ต้องถือก่อนวัน XD ถึงจะได้ปันผล` });
     }
     if (!data || !(data.lastClose > 0)) return;
     const day = data.candles?.[data.candles.length - 1]?.date ?? "";
     const pct = data.changePercent;
-    if (Number.isFinite(pct) && Math.abs(pct) >= MOVE_PCT) alerts.push({ kind: "move", held: isHeld, key: `m:${id}:${day}:${pct > 0 ? "u" : "d"}`, url, tag: `m-${id}`,
+    if (Number.isFinite(pct) && Math.abs(pct) >= MOVE_PCT) alerts.push({ kind: "move", held: isHeld, key: `m:${id}:${day}:${pct > 0 ? "u" : "d"}`, url, tag: `m-${id}`, g: pct > 0 ? "up" : "down", chip: `${it.symbol} ${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`, order: -Math.abs(pct),
       title: `${pct > 0 ? "🚀" : "⚠️"} ${it.symbol} ${pct > 0 ? "+" : ""}${pct.toFixed(2)}%`, body: `${pct > 0 ? "ขึ้น" : "ลง"}แรงในวันทำการล่าสุด · ราคา ${money(data.lastClose, it.market)}${isHeld ? " · หุ้นในพอร์ต" : ""}` });
     // จุดตัดขาดทุน / จุดขาย ตามแผนที่เห็นในแอปเมื่อวาน (คิดจากราคาปิดก่อนหน้า) → วันนี้ราคาผ่านเส้นนั้นแล้วหรือยัง
     const done = completedCandles(data);
@@ -84,29 +86,68 @@ export async function runAlerts(opts: { dryRun?: boolean } = {}) {
       const atr = atrSeries(done).at(-1) ?? null;
       const prev = computeTradePlan(data.pivot, data.zones, prevClose, "swing", 1, data.fairValue, false, atr != null && Number.isFinite(atr) ? atr : null);
       const px = data.lastClose;
-      if (prev.stopLoss != null && px < prev.stopLoss && prevClose >= prev.stopLoss) alerts.push({ kind: "plan", held: isHeld, key: `b:${id}:${prev.stopLoss.toFixed(2)}:${day}`, url, tag: `b-${id}`,
+      if (prev.stopLoss != null && px < prev.stopLoss && prevClose >= prev.stopLoss) alerts.push({ kind: "plan", held: isHeld, key: `b:${id}:${prev.stopLoss.toFixed(2)}:${day}`, url, tag: `b-${id}`, g: "stop", chip: `${it.symbol} (${money(prev.stopLoss, it.market)})`,
         title: `⛔ ${it.symbol} หลุดจุดตัดขาดทุน ${money(prev.stopLoss, it.market)}`, body: `ราคา ${money(px, it.market)}${isHeld ? " · หุ้นในพอร์ต · พิจารณาลดความเสี่ยง" : " · แนวรับเดิมไม่อยู่แล้ว รอฐานใหม่"}` });
-      if (isHeld && prev.sellPrice != null && px >= prev.sellPrice && prevClose < prev.sellPrice) alerts.push({ kind: "plan", held: isHeld, key: `t:${id}:${prev.sellPrice.toFixed(2)}:${day}`, url, tag: `t-${id}`,
+      if (isHeld && prev.sellPrice != null && px >= prev.sellPrice && prevClose < prev.sellPrice) alerts.push({ kind: "plan", held: isHeld, key: `t:${id}:${prev.sellPrice.toFixed(2)}:${day}`, url, tag: `t-${id}`, g: "target", chip: `${it.symbol} (${money(prev.sellPrice, it.market)})`,
         title: `💸 ${it.symbol} ถึงจุดขาย ${money(prev.sellPrice, it.market)}`, body: `ราคา ${money(px, it.market)} · ชนแนวต้าน · หุ้นในพอร์ต พิจารณาทยอยขายทำกำไร` });
     }
     const hits = findSrHits(data.pivot, data.zones, data.lastClose, "swing", SR_TOL).filter(h => h.kind === "support");
     const h = hits[0];
-    if (h) alerts.push({ kind: "sr", held: isHeld, key: `s:${id}:${h.level.price.toFixed(2)}:${day}`, url, tag: `s-${id}`,
+    if (h) alerts.push({ kind: "sr", held: isHeld, key: `s:${id}:${h.level.price.toFixed(2)}:${day}`, url, tag: `s-${id}`, g: "sr", chip: `${it.symbol} ${money(h.level.price, it.market)}`,
       title: `🎯 ${it.symbol} ใกล้แนวรับ ${money(h.level.price, it.market)}`, body: `ราคา ${money(data.lastClose, it.market)} ห่าง ${Math.abs(h.distancePercent).toFixed(1)}% · จุดน่าทยอยซื้อ ดูสัญญาณก่อนตัดสินใจ` });
   });
 
-  const fresh = alerts.filter(a => !state.sent[a.key]).sort((a, b) => Number(b.held) - Number(a.held));
-  if (opts.dryRun) return { checked: list.length, alerts: fresh.map(a => `${a.title} — ${a.body}`), sent: 0 };
-
-  let sent = 0;
-  for (const a of fresh.slice(0, MAX_SINGLE)) { sent += await sendToAll(state, a, a.kind); state.sent[a.key] = Date.now(); }
-  // เก็บทุกเรื่องลงประวัติ (รวมที่ถูกรวมเป็นสรุป) ให้เปิดดูในแอปได้
-  for (const a of fresh) logNote(state, a, a.kind);
-  const rest = fresh.slice(MAX_SINGLE);
-  if (rest.length) {
-    sent += await sendToAll(state, { title: `🔔 อีก ${rest.length} รายการ`, body: rest.map(a => a.title.replace(/^\S+\s/, "")).join(" · ").slice(0, 180), url: "/", tag: "more" });
-    for (const a of rest) state.sent[a.key] = Date.now();
+  // ข่าวเศรษฐกิจ US วันนี้/พรุ่งนี้ (เวลาไทย) รวมในสรุปด้วย
+  const now = Date.now();
+  const bkk = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date(ms));
+  const hm = (ms: number) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
+  for (const e of upcomingMacro(now, 2)) {
+    if (e.at <= now) continue;
+    const d = Math.round((Date.parse(bkk(e.at)) - Date.parse(bkk(now))) / 86400_000);
+    if (d > 1) continue;
+    alerts.push({ kind: "earnings", held: false, key: `macro:${e.kind}:${e.at}:${d}`, url: "/screener", g: "cal", order: d - 0.5,
+      chip: `${d === 0 ? "วันนี้" : "พรุ่งนี้"} ${hm(e.at)} ${e.title}`, title: `📅 ${e.title} ${d === 0 ? "วันนี้" : "พรุ่งนี้"} ${hm(e.at)}`, body: "ประกาศเศรษฐกิจ US · ตลาดมักผันผวนช่วงนี้" });
   }
+
+  const fresh = alerts.filter(a => !state.sent[a.key]).sort((a, b) => Number(b.held) - Number(a.held));
+  if (opts.dryRun) return { checked: list.length, alerts: fresh.map(a => `${a.title} — ${a.body}`), digest: digestOf(fresh), sent: 0 };
+
+  // ส่งเป็นแจ้งเตือนเดียว (สรุปเป็นกลุ่ม) · แต่ละเครื่องเห็นเฉพาะเรื่องที่เปิดรับไว้
+  const sent = fresh.length ? await sendEach(state, prefs => {
+    const mine = fresh.filter(a => prefs[a.kind] !== false);
+    return mine.length ? digestOf(mine) : null;
+  }) : 0;
+  // เก็บทุกเรื่องลงประวัติ ให้เปิดดูในแอปได้
+  for (const a of fresh) { logNote(state, a, a.kind); state.sent[a.key] = Date.now(); }
   if (fresh.length) await savePushState(state);
   return { checked: list.length, alerts: fresh.map(a => a.title), sent };
+}
+
+const GROUPS: { g: Group; label: string }[] = [
+  { g: "stop", label: "⛔ หลุดจุดตัดขาดทุน" },
+  { g: "target", label: "💸 ถึงจุดขาย" },
+  { g: "up", label: "🚀 ขึ้นแรง" },
+  { g: "down", label: "⚠️ ลงแรง" },
+  { g: "sr", label: "🎯 ใกล้แนวรับ" },
+  { g: "cal", label: "📅 ข่าว/งบ/XD" },
+];
+
+/** รวมหลายเรื่องเป็นแจ้งเตือนเดียว: 1 บรรทัดต่อกลุ่ม อ่านง่าย */
+export function digestOf(list: Alert[]): Note {
+  if (list.length === 1) return { title: list[0].title, body: list[0].body, url: list[0].url, tag: "digest" };
+  const lines: string[] = [];
+  for (const { g, label } of GROUPS) {
+    const xs = list.filter(a => a.g === g).sort((a, b) => Number(b.held) - Number(a.held) || (a.order ?? 0) - (b.order ?? 0));
+    if (!xs.length) continue;
+    const shown = xs.slice(0, 4).map(a => a.chip);
+    lines.push(`${label}: ${shown.join(" · ")}${xs.length > 4 ? ` +${xs.length - 4}` : ""}`);
+  }
+  const heldN = new Set(list.filter(a => a.held).map(a => a.chip.split(" ")[0])).size;
+  const urgent = list.some(a => a.g === "stop" || a.g === "target");
+  return {
+    title: `${urgent ? "⚠️" : "🔔"} สรุป ${list.length} เรื่อง${heldN ? ` · หุ้นในพอร์ต ${heldN} ตัว` : ""}`,
+    body: lines.join("\n"),
+    url: "/",
+    tag: "digest",
+  };
 }
