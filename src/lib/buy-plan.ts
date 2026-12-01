@@ -29,7 +29,7 @@ export function trancheLevels(price: number, supports: PriceZone[] | number[], a
     .filter(p => p < price * 1.02 && p >= floor).sort((a, b) => b - a);
   const step = Math.min(price * 0.07, Math.max(price * 0.03, atr && atr > 0 ? atr : price * 0.04));
   const out: { price: number; now: boolean; why: string }[] = [];
-  if (sup[0] != null && price <= sup[0] * 1.02) out.push({ price, now: true, why: "ใกล้แนวรับแล้ว ซื้อได้เลย" });
+  if (sup[0] != null && price <= sup[0] * 1.02) out.push({ price, now: true, why: "ใกล้แนวรับ" });
   let n = 0;
   for (const s of sup) {
     if (out.length >= 3) break;
@@ -40,7 +40,7 @@ export function trancheLevels(price: number, supports: PriceZone[] | number[], a
     // ไม้ที่เหลือแบ่งระยะเท่า ๆ กัน ไม่ให้ลึกเกินเพดาน 25%
     const base = out.length ? out[out.length - 1].price : price;
     const st = Math.max(price * 0.01, Math.min(step, (base - floor) / (3 - out.length)));
-    out.push({ price: base - st, now: false, why: `ต่ำลงอีก ${((st / price) * 100).toFixed(0)}% (ตามความผันผวน)` });
+    out.push({ price: base - st, now: false, why: `ต่ำลงอีก ${((st / price) * 100).toFixed(0)}%` });
   }
   return out.slice(0, 3);
 }

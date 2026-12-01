@@ -18,8 +18,8 @@ export default function BuyPlanCard({ id, price, candles, stop, fmt, cur }: {
     const pf = readPortfolio();
     const shared = getPrices();
     const s = pf ? suggestBudget(pf, id, sid => shared[priceKey(sid)]?.price ?? (sid === id ? price : null)) : null;
-    if (s && s.amount > 0) { setBudget(s.amount); setHint(`💡 ต่ำกว่าเป้าสัดส่วน ${s.gapPct.toFixed(1)}% → งบที่ควรเติม`); return; }
-    setHint(pf && holdsStock(pf, id) ? "✅ ถึงเป้าสัดส่วนแล้ว · ใส่งบเองได้ถ้าอยากซื้อเพิ่ม" : null);
+    if (s && s.amount > 0) { setBudget(s.amount); setHint(`💡 ขาดเป้า ${s.gapPct.toFixed(1)}% → งบที่ควรเติม`); return; }
+    setHint(pf && holdsStock(pf, id) ? "✅ ถึงเป้าแล้ว" : null);
     try { const v = Number(localStorage.getItem("buyBudget")); if (v > 0) setBudget(v); } catch { /* ignore */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -42,16 +42,16 @@ export default function BuyPlanCard({ id, price, candles, stop, fmt, cur }: {
         {plan.tranches.map(t => (
           <li key={t.n} className={t.now ? "now" : ""}>
             <span className="bp-n">ไม้ {t.n}</span>
-            <span className="bp-what"><b>{t.now ? "ซื้อได้เลย" : `ตั้งซื้อที่ ${fmt(t.price)}`}</b><small>{t.why} · {Math.round(t.amount / plan.budget * 100)}% ของงบ</small></span>
+            <span className="bp-what"><b>{t.now ? "ซื้อได้เลย" : `ตั้งซื้อที่ ${fmt(t.price)}`}</b><small>{t.why}</small></span>
             <span className="bp-qty"><b>{t.shares >= 10 ? t.shares.toFixed(1) : t.shares.toFixed(2)} หุ้น</b><small>{cur}{Math.round(t.amount).toLocaleString("en-US")}</small></span>
           </li>
         ))}
       </ol>
       <div className="bp-sum">
-        <span>ทุนเฉลี่ยถ้าได้ครบ <b>{fmt(plan.avgPrice)}</b> <em>ถูกกว่าตอนนี้ {plan.belowNowPct.toFixed(1)}%</em></span>
-        {risk != null && <span>ถ้าหลุดจุดตัดขาดทุน {fmt(stop!)} เสียราว <b className="down">{cur}{Math.round(risk).toLocaleString("en-US")}</b> ({(risk / plan.budget * 100).toFixed(0)}% ของงบ)</span>}
+        <span>ทุนเฉลี่ย <b>{fmt(plan.avgPrice)}</b> <em>−{plan.belowNowPct.toFixed(1)}%</em></span>
+        {risk != null && <span>หลุดจุดตัดขาดทุน {fmt(stop!)} เสีย <b className="down">{cur}{Math.round(risk).toLocaleString("en-US")}</b> ({(risk / plan.budget * 100).toFixed(0)}% ของงบ)</span>}
       </div>
-      <p className="bp-foot">ไม้ที่ไม่ได้ซื้อ (ราคาไม่ลงมาถึง) ถือเป็นเงินสดไว้ · ทบทวนแผนเดือนละครั้ง · เครื่องคิดเลขตามแนวรับ ไม่ใช่คำแนะนำการลงทุน</p>
+      
     </section>
   );
 }

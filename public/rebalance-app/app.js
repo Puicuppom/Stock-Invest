@@ -3398,7 +3398,7 @@ function trancheLevels(price, supports, atr) {
     const sup = (supports || []).filter(p => p < price * 1.02 && p >= floor).sort((a, b) => b - a);
     const step = Math.min(price * 0.07, Math.max(price * 0.03, atr > 0 ? atr : price * 0.04));
     const out = [];
-    if (sup[0] != null && price <= sup[0] * 1.02) out.push({ price, now: true, why: 'ใกล้แนวรับแล้ว ซื้อได้เลย' });
+    if (sup[0] != null && price <= sup[0] * 1.02) out.push({ price, now: true, why: 'ใกล้แนวรับ' });
     let n = 0;
     for (const s of sup) {
         if (out.length >= 3) break;
@@ -3409,7 +3409,7 @@ function trancheLevels(price, supports, atr) {
         // ไม้ที่เหลือแบ่งระยะเท่า ๆ กัน ไม่ให้ลึกเกินเพดาน 25%
         const base = out.length ? out[out.length - 1].price : price;
         const st = Math.max(price * 0.01, Math.min(step, (base - floor) / (3 - out.length)));
-        out.push({ price: base - st, now: false, why: `ต่ำลงอีก ${Math.round(st / price * 100)}% (ตามความผันผวน)` });
+        out.push({ price: base - st, now: false, why: `ต่ำลงอีก ${Math.round(st / price * 100)}%` });
     }
     return out.slice(0, 3);
 }
@@ -3435,7 +3435,7 @@ function renderBuyPlan(asset) {
     const lv = trancheLevels(price, c.supports, c.atr);
     const tr = lv.map((l, i) => ({ ...l, n: i + 1, amount: budget * BUY_SPLIT[i], shares: budget * BUY_SPLIT[i] / l.price }));
     const sh = tr.reduce((s, t) => s + t.shares, 0), avg = budget / sh;
-    const hint = buyPlanBudget == null && def ? `💡 ต่ำกว่าเป้าสัดส่วน ${def.gap.toFixed(1)}% → งบที่ควรเติม` : buyPlanBudget == null && !def ? '✅ ถึงเป้าสัดส่วนแล้ว · ใส่งบเองได้ถ้าอยากซื้อเพิ่ม' : '';
+    const hint = buyPlanBudget == null && def ? `💡 ขาดเป้า ${def.gap.toFixed(1)}% → งบที่ควรเติม` : buyPlanBudget == null && !def ? '✅ ถึงเป้าแล้ว' : '';
     return `
         <div class="trade-box bp-box">
             <div class="avg-top">
@@ -3451,8 +3451,8 @@ function renderBuyPlan(asset) {
                     <span class="bp-qty"><b>${t.shares >= 10 ? t.shares.toFixed(1) : t.shares.toFixed(2)} หุ้น</b><small>${CUR_SIGN}${Math.round(t.amount).toLocaleString('en-US')}</small></span>
                 </li>`).join('')}
             </ol>
-            <p class="bp-sum">ทุนเฉลี่ยถ้าได้ครบ <b>${CUR_SIGN}${fmt(avg)}</b> <em>ถูกกว่าตอนนี้ ${((1 - avg / price) * 100).toFixed(1)}%</em></p>
-            <p class="avg-note">แตะไม้ = กรอกจำนวน/ราคาลงช่องซื้อด้านบน · ไม้ที่ราคาไม่ลงมาถึงเก็บเป็นเงินสด · ทบทวนเดือนละครั้ง</p>
+            <p class="bp-sum">ทุนเฉลี่ย <b>${CUR_SIGN}${fmt(avg)}</b> <em>−${((1 - avg / price) * 100).toFixed(1)}%</em></p>
+            <p class="avg-note">แตะไม้เพื่อกรอกช่องซื้อ</p>
         </div>`;
 }
 function setBuyPlanBudget(v) {
@@ -4136,7 +4136,7 @@ function renderTodayCard() {
             ${group('🔍 ทบทวน', v.review, 'review')}
             <p class="td-hold">⏸️ ถือไว้เฉย ๆ ${v.hold} ตัว${!acts ? ' · พอร์ตอยู่ในแผน ไม่ต้องทำอะไร 👍' : ''}</p>
             ${group('👀 น่าจับตา (ยังไม่มีในพอร์ต)', v.watch, 'watch')}
-            <p class="td-foot">ข้อมูลชุดเดียวกับหน้า Watchlist · คิดจากเป้าสัดส่วน + คะแนนหุ้น + แนวรับ/ต้าน · ใช้ช่วยตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
+            
         </div>` : ''}`;
     el.hidden = false;
 }

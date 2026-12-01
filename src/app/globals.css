@@ -1420,7 +1420,7 @@ button.dash-jump:active { transform: scale(0.95); }
 .wl-actions .wl-refresh.spin { animation: wl-spin .8s linear infinite; opacity: .7; }
 @keyframes wl-spin { to { transform: rotate(360deg); } }
 .wl-price small.wl-ext { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; margin-top: 2px; font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wl-price small.wl-ext span:first-child { color: var(--muted); }
+
 .wl-price small.wl-ext.up { color: var(--success); }
 .wl-price small.wl-ext.down { color: var(--danger); }
 /* watchlist: ลากจัดเรียง + ปัดซ้ายลบ */
@@ -2210,3 +2210,21 @@ html[data-swipe="right"] :is(.app-shell > :not(.app-navigation), .rebalance-fram
 .dc-month b { font-variant-numeric: tabular-nums; }
 .dc-note { margin: 10px 0 0; font-size: 12.5px; }
 .dc-foot { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+
+/* ── การ์ดพับได้ (หน้าหุ้น): หัวบอกผลสรุป 1 บรรทัด แตะดูรายละเอียด ── */
+.fold { padding: 0; overflow: hidden; border: 1px solid var(--border); background: var(--surface); }
+.fold > summary { list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold-head { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; }
+.fold-title { font-weight: 800; font-size: 15px; }
+.fold-val { font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: #c4b5fd; background: rgba(167, 139, 250, .12); white-space: nowrap; }
+.fold-val.tone-good { color: #4ade80; background: rgba(34, 197, 94, .12); }
+.fold-caret { width: 14px; height: 14px; transition: transform .25s; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0954a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / 14px; }
+.fold[open] .fold-caret { transform: rotate(180deg); }
+.fold[open] > :not(summary) { margin-left: 16px; margin-right: 16px; }
+.fold[open] > :last-child { margin-bottom: 14px; }
+.fold .dc-note { color: var(--muted); font-size: 11.5px; }
+/* Watchlist: แถวโล่งขึ้น — คะแนน + ไอคอนสำคัญ 2 ตัว · ซ่อนชื่อบริษัทบนจอแคบ */
+.wl-line2 > em:nth-child(n+4) { display: none; }
+@media (max-width: 520px) { .wl-line1 small { display: none; } }
+.hot-news { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }

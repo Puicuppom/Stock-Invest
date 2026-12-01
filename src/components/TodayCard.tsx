@@ -44,7 +44,7 @@ export default function TodayCard({ signals, tags, quotes, watchIds, onOpen }: {
           {plan.review.length > 0 && <><h4>🔍 ทบทวน</h4><ul>{plan.review.map(it => <Row key={it.id} it={it} kind="review" />)}</ul></>}
           <p className="td-hold">⏸️ ถือไว้เฉย ๆ {plan.hold} ตัว{!acts ? " · พอร์ตอยู่ในแผน ไม่ต้องทำอะไร 👍" : ""}</p>
           {plan.watch.length > 0 && <><h4>👀 น่าจับตา (ยังไม่มีในพอร์ต)</h4><ul>{plan.watch.map(it => <Row key={it.id} it={it} kind="watch" />)}</ul></>}
-          <p className="td-foot">คิดจากเป้าสัดส่วนในหน้าปรับพอร์ต + คะแนนหุ้น + แนวรับ/ต้าน · ใช้ช่วยตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
+          
         </div>
       )}
     </section>

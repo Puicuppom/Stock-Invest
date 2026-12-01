@@ -168,7 +168,7 @@ export default function SignalSummary(props: Props) {
         <div className="sx-hero" title={RATING_METHOD}>
           <div className="sx-hero-top">
             <span className={`sx-verdict tr-${rating.kind}`}>{rating.label}</span>
-            <span className="tr-tf">กราฟรายวัน</span>
+            <span className="tr-tf">สัญญาณกราฟ</span>
           </div>
           <span className="tr-meter" aria-hidden="true"><i style={{ left: `${((rating.score + 1) / 2) * 100}%` }} /></span>
           <button type="button" className="sx-more" aria-expanded={openRating} onClick={() => setOpenRating(!openRating)}>

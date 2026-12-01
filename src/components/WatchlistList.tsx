@@ -121,7 +121,6 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
         </div>
       )}
       {!q && <TodayCard signals={signals} tags={srTags} quotes={quotes} watchIds={items.map(watchlistId)} onOpen={onOpen} />}
-      {items.length > 1 && !q && <p className="wl-hint">{sort === "manual" ? "กดค้างแล้วลากเพื่อจัดเรียง · ปัดซ้ายเพื่อลบ" : "ปัดซ้ายเพื่อลบ · เลือก “จัดเอง” เพื่อลากจัดเรียง"}</p>}
       <ul className="wl-list" ref={listRef}>
         {shown.map(item => {
           const id = watchlistId(item);
@@ -166,7 +165,7 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
                 <Spark values={sig?.spark} />
                 <span className="wl-price">
                   <b>{hasPrice ? `${currency}${fmtPrice(price)}` : <i className="sk sk-price" />}</b>
-                  {ext && <small className={`wl-ext ${ext.changePercent >= 0 ? "up" : "down"}`}><span>{ext.session === "pre" ? "ก่อนเปิด" : "หลังปิด"}</span><span>{fmtPrice(ext.price)} {ext.changePercent >= 0 ? "+" : ""}{ext.changePercent.toFixed(2)}%</span></small>}
+                  {ext && <small className={`wl-ext ${ext.changePercent >= 0 ? "up" : "down"}`}><span title={ext.session === "pre" ? "ก่อนเปิด" : "หลังปิด"}>{ext.session === "pre" ? "🌅" : "🌙"} {fmtPrice(ext.price)} {ext.changePercent >= 0 ? "+" : ""}{ext.changePercent.toFixed(2)}%</span></small>}
                 </span>
                 <span className={`wl-chg ${hasPrice ? (up ? "up" : "down") : ""}`}>
                   {hasPrice ? `${up ? "+" : ""}${change.toFixed(2)}%` : <i className="sk sk-chg" />}
