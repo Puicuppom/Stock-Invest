@@ -2323,3 +2323,7 @@ html body .dash-top .dash-refresh { display: none !important; }
 /* มุมโค้งพอดี ๆ ทุกป้ายให้เข้าชุดกัน (ไม่เหลี่ยม ไม่กลม) */
 .wl-line2 .wl-stage, .wl-line2 .wl-ico { border-radius: 9px !important; }
 .wl-score.on-logo { width: 22px !important; height: 20px !important; min-width: 22px !important; border-radius: 8px !important; }
+/* คะแนนเล็กลงอีก · กันกรอบชิปถูกตัดในทุกจอ */
+.wl-score.on-logo { width: 19px !important; min-width: 19px !important; height: 17px !important; border-radius: 7px !important; font-size: 8.5px !important; right: -4px !important; bottom: -4px !important; box-shadow: 0 0 0 1.5px var(--surface) !important; }
+.wl-main.has-spark .wl-name { overflow: visible; }
+.wl-main.has-spark .wl-line2 { -webkit-mask-image: none !important; mask-image: none !important; overflow: visible !important; }
