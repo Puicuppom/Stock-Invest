@@ -13,6 +13,7 @@ import EtfCard from "./EtfCard";
 import SignalSummary from "@/components/SignalSummary";
 import ScoreCard from "@/components/ScoreCard";
 import BacktestCard from "@/components/BacktestCard";
+import BuyPlanCard from "@/components/BuyPlanCard";
 import { backtestSignals } from "@/lib/backtest";
 import { stockScore } from "@/lib/stock-score";
 import StockChart from "@/components/StockChart";
@@ -203,6 +204,9 @@ export default function StockApp() {
     return () => window.clearTimeout(t);
   }, [rawData]);
   const backtest = btState && rawData && btState.sym === rawData.resolvedSymbol ? btState.r : null;
+  const doneCandles = useMemo(() => (rawData ? completedCandles(rawData) : []), [rawData]);
+  const curSign = selectedData?.market === "TH" ? "฿" : "$";
+  const fmtMoney = useCallback((n: number) => `${curSign}${n.toFixed(2)}`, [curSign]);
 
   useEffect(() => {
     setLiveTagCache({});
@@ -458,7 +462,10 @@ export default function StockApp() {
           onToleranceChange={setTagTolerance}
         />
       )}
-      {tab === "overview" && backtest && <BacktestCard r={backtest} />}
+      {tab === "overview" && selectedData && activeItem && selectedData.assetKind !== "gold-spot" && (
+        <BuyPlanCard id={watchlistId(activeItem)} price={selectedData.lastClose} candles={doneCandles} stop={tradePlan?.stopLoss ?? null} fmt={fmtMoney} cur={curSign} />
+      )}
+      {tab === "overview" && backtest && <BacktestCard r={backtest} fmt={fmtMoney} />}
 
       {tab === "chart" && selectedData && activeItem && (
         <section className="chart-section">

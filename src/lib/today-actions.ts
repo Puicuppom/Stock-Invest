@@ -82,3 +82,19 @@ export function buildTodayPlan(
     .map(id => ({ id, symbol: id.split("::")[0], score: signals[id]?.score ?? null, why: `คะแนน ${signals[id]!.score!.toFixed(1)} · ใกล้แนวรับ ${near(tags[id], "support")!.price.toFixed(2)}` }));
   return plan;
 }
+
+/** งบที่ควรเติมให้ถึงเป้าสัดส่วน (ไม่เกินเงินสด) · null = ไม่ได้ถือ / ไม่มีเป้า / เกินเป้าแล้ว */
+export function suggestBudget(pf: { assets: PfAsset[] }, id: string, price: (id: string) => number | null): { amount: number; gapPct: number; cash: number } | null {
+  let total = 0, cash = 0, mine: PfAsset | null = null, myVal = 0;
+  for (const a of pf.assets) {
+    if (isCash(a)) { const v = Math.max(0, a.shares || 0); total += v; cash += v; continue; }
+    const sid = symId(a.name), v = (a.shares || 0) * (price(sid) ?? a.avgCost ?? 0);
+    total += v;
+    if (sid === id) { mine = a; myVal = v; }
+  }
+  if (!mine || !(total > 0) || !(Number(mine.target) > 0)) return null;
+  const gapPct = Number(mine.target) - (myVal / total) * 100;
+  if (gapPct <= 0.5) return null;
+  const amt = (gapPct / 100) * total;
+  return { amount: Math.round(cash > 0 ? Math.min(amt, cash) : amt), gapPct, cash };
+}

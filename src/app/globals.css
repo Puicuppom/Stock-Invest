@@ -2165,3 +2165,27 @@ html[data-swipe="right"] :is(.app-shell > :not(.app-navigation), .rebalance-fram
 .bt-v { font-weight: 800; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; } .bt-v.up { color: #4ade80; } .bt-v.down { color: #f87171; }
 .bt-note { margin: 10px 0 0; font-size: 12.5px; }
 .bt-foot { margin: 6px 0 0; font-size: 11px; color: var(--muted); }
+
+/* ───── แผนซื้อ 3 ไม้ ───── */
+.bp-card { margin: 12px 0; padding: 14px 16px; border-radius: 18px; border: 1px solid rgba(34, 197, 94, .35); background: linear-gradient(135deg, rgba(34, 197, 94, .08), var(--surface) 60%); }
+.bp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bp-title { font-weight: 800; font-size: 15px; }
+.bp-budget { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.bp-budget input { width: 96px; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; text-align: right; }
+.bp-presets { display: flex; gap: 6px; margin: 10px 0 2px; flex-wrap: wrap; }
+.bp-presets button { height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.bp-presets button.on { color: #2a0f05; background: var(--lucky-grad, var(--accent)); border-color: transparent; }
+.bp-hint { margin: 8px 0 0; font-size: 12.5px; color: #ffd9b8; }
+.bp-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.bp-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+.bp-list li.now { border-color: rgba(34, 197, 94, .55); }
+.bp-n { font-size: 11.5px; font-weight: 800; color: var(--muted); padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+.bp-list li.now .bp-n { color: #4ade80; background: rgba(34, 197, 94, .14); }
+.bp-what, .bp-qty { display: grid; min-width: 0; }
+.bp-what b { font-size: 14px; } .bp-what small, .bp-qty small { font-size: 11.5px; color: var(--muted); }
+.bp-qty { text-align: right; } .bp-qty b { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.bp-sum { display: grid; gap: 4px; margin-top: 10px; font-size: 13px; }
+.bp-sum em { font-style: normal; color: #4ade80; font-size: 12px; margin-left: 4px; }
+.bp-sum .down { color: #f87171; }
+.bp-foot { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+.td-row .td-tr { grid-column: 1 / -1; font-size: 11.5px; color: #86efac; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

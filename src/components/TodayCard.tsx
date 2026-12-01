@@ -3,6 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import type { WatchlistSignals, WatchlistSrTags, WatchlistQuotes } from "@/hooks/useSrWatchlistTags";
 import { buildTodayPlan, readPortfolio, type TodayItem } from "@/lib/today-actions";
 import { getPrices, priceKey } from "@/lib/live-prices";
+import { getCachedStock } from "@/hooks/useSrWatchlistTags";
+import { buildBuyPlan } from "@/lib/buy-plan";
+import { completedCandles } from "@/lib/screener";
 
 const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
@@ -28,15 +31,25 @@ export default function TodayCard({ signals, tags, quotes, watchIds, onOpen }: {
   if (!plan) return null;
   const toggle = () => { setOpen(o => { try { localStorage.setItem("todayOpen", o ? "0" : "1"); } catch { /* ignore */ } return !o; }); };
   const acts = plan.buy.length + plan.trim.length + plan.review.length;
-  const Row = ({ it, kind }: { it: TodayItem; kind: "buy" | "trim" | "review" | "watch" }) => (
-    <li>
-      <button type="button" className={`td-row td-${kind}`} onClick={() => onOpen(it.id)}>
-        <b>{it.symbol}</b>
-        <span>{it.why}</span>
-        {it.amount != null && it.amount > 0 && <em>{kind === "trim" ? "ลด" : "เติม"} ~{money(it.amount)}</em>}
-      </button>
-    </li>
-  );
+  // ซื้อเพิ่ม: บอกราคาตั้งซื้อ 3 ไม้ (แนวรับ) ด้วย ไม่ใช่แค่ยอดเงิน
+  const tranchesOf = (it: TodayItem) => {
+    const d = getCachedStock(it.id), p = quotes[it.id]?.price ?? d?.lastClose;
+    if (!d || !p || !it.amount) return null;
+    return buildBuyPlan(it.amount, p, completedCandles(d))?.tranches ?? null;
+  };
+  const Row = ({ it, kind }: { it: TodayItem; kind: "buy" | "trim" | "review" | "watch" }) => {
+    const tr = kind === "buy" ? tranchesOf(it) : null;
+    return (
+      <li>
+        <button type="button" className={`td-row td-${kind}`} onClick={() => onOpen(it.id)}>
+          <b>{it.symbol}</b>
+          <span>{it.why}</span>
+          {it.amount != null && it.amount > 0 && <em>{kind === "trim" ? "ลด" : "เติม"} ~{money(it.amount)}</em>}
+          {tr && <small className="td-tr">{tr.map(t => `ไม้${t.n} ${t.now ? "ซื้อเลย" : `≤${t.price.toFixed(2)}`} (${money(t.amount)})`).join(" · ")}</small>}
+        </button>
+      </li>
+    );
+  };
   return (
     <section className="td-card">
       <button type="button" className="td-head" onClick={toggle} aria-expanded={open}>
