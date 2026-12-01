@@ -2320,3 +2320,6 @@ html body .dash-top .dash-refresh { display: none !important; }
 /* แถวชิปสูงพอ ไม่ตัดขอบบน/ล่าง · คะแนนเป็นวงกลมเล็ก */
 .wl-main.has-spark .wl-line2 { height: 28px !important; min-height: 28px !important; padding: 2px 0; box-sizing: border-box; overflow: visible !important; }
 .wl-score.on-logo { width: 20px !important; height: 20px !important; min-width: 20px !important; border-radius: 50% !important; font-size: 9px !important; right: -5px !important; bottom: -5px !important; }
+/* มุมโค้งพอดี ๆ ทุกป้ายให้เข้าชุดกัน (ไม่เหลี่ยม ไม่กลม) */
+.wl-line2 .wl-stage, .wl-line2 .wl-ico { border-radius: 9px !important; }
+.wl-score.on-logo { width: 22px !important; height: 20px !important; min-width: 22px !important; border-radius: 8px !important; }

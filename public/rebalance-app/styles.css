@@ -2180,3 +2180,6 @@ html:root { font-size: 16px; }
 /* คะแนนเป็นวงกลมเล็ก */
 .cr-row .asset-badge .cr-score { width: 20px !important; height: 20px !important; min-width: 20px !important; max-width: 20px !important; border-radius: 50% !important; font-size: 9px !important; right: -5px !important; bottom: -5px !important; }
 .cr-acts { padding: 2px 0; overflow: visible !important; }
+/* มุมโค้งพอดี ๆ ทุกป้ายให้เข้าชุดกัน (ไม่เหลี่ยม ไม่กลม) */
+.cr-acts .cr-stage, .cr-acts .cr-act.cr-dot { border-radius: 9px !important; }
+.cr-row .asset-badge .cr-score { width: 22px !important; max-width: 22px !important; min-width: 22px !important; height: 20px !important; border-radius: 8px !important; }
