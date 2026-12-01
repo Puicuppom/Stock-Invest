@@ -405,7 +405,7 @@ export default function StockApp() {
               </button>
             );
           })()}
-          <button type="button" className={`refresh-btn bar-refresh${loading ? " is-loading" : ""}`} onClick={() => fetchStock(true)} disabled={loading} aria-label="อัปเดตราคา" title="อัปเดตราคา">
+          <button type="button" className={`wl-refresh bar-refresh${loading ? " spin" : ""}`} onClick={() => fetchStock(true)} disabled={loading} aria-label="อัปเดตราคา" title="อัปเดตราคา">
             <svg className="rf-ico refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg>
           </button>
         </div>
