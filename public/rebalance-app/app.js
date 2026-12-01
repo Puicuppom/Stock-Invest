@@ -4355,6 +4355,57 @@ function toggleToday() {
     try { localStorage.setItem('todayOpen', todayOpen ? '1' : '0'); } catch { /* ignore */ }
     renderTodayCard();
 }
+/* แถบภาพรวม 3 ช่อง (สูตรเดียวกับหน้า Watchlist: src/lib/today-glance.ts) */
+const TD_US_HOLIDAYS = new Set(['2026-12-25', '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24']);
+function tdNyToMs(date, hm) {
+    const [y, m, d] = date.split('-').map(Number), [hh, mm] = hm.split(':').map(Number);
+    const guess = Date.UTC(y, m - 1, d, hh, mm);
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(guess));
+    const g = t => Number(p.find(x => x.type === t)?.value);
+    return guess + (guess - Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')));
+}
+function tdMarketClock(now) {
+    const ny = ms => {
+        const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(new Date(ms));
+        const g = t => p.find(x => x.type === t)?.value || '';
+        return { date: `${g('year')}-${g('month')}-${g('day')}`, wd: g('weekday'), min: Number(g('hour')) * 60 + Number(g('minute')) };
+    };
+    const trading = n => !['Sat', 'Sun'].includes(n.wd) && !TD_US_HOLIDAYS.has(n.date);
+    const dur = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} นาที` : `${Math.floor(m / 60)} ชม. ${m % 60 ? m % 60 + ' น.' : ''}`.trim(); };
+    const n = ny(now);
+    if (trading(n) && n.min >= 570 && n.min < 960) return { open: true, label: 'เปิดอยู่ · ปิดอีก', text: dur(tdNyToMs(n.date, '16:00') - now) };
+    for (let k = 0; k < 10; k++) {
+        const d = ny(now + k * 86400000);
+        if (!trading(d) || (k === 0 && d.min >= 570)) continue;
+        const at = tdNyToMs(d.date, '09:30');
+        if (at <= now) continue;
+        const t = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(at));
+        return at - now < 20 * 3600000 ? { open: false, label: 'เปิดอีก', text: dur(at - now) } : { open: false, label: 'เปิด', text: `${new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', weekday: 'short' }).format(new Date(at))} ${t}` };
+    }
+    return { open: false, label: 'ตลาด', text: 'ปิด' };
+}
+function tdRelDay(iso, now) {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date(now));
+    const d = Math.round((Date.parse(iso) - Date.parse(today)) / 86400000);
+    if (d <= 0) return 'วันนี้';
+    if (d === 1) return 'พรุ่งนี้';
+    return ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'][new Date(iso + 'T00:00:00Z').getUTCDay()];
+}
+function tdGlanceHtml(v) {
+    const now = Date.now(), mk = tdMarketClock(now);
+    const nx = v.glance?.next && v.glance.next.at > now - 3600000 ? v.glance.next : null;
+    const mv = v.glance?.movers?.[0] || null;
+    const go = url => `try{(window.top||window).location.href='${url}'}catch(e){location.href='${url}'}`;
+    return `<div class="td-glance">
+        <div class="tg-tile${mk.open ? ' on' : ''}"><small><i class="tg-dot"></i>US ${mk.label}</small><b>${mk.text}</b></div>
+        ${nx ? `<button type="button" class="tg-tile" onclick="${go('/screener')}"><small>📅 ${tdRelDay(nx.day, now)}${nx.time ? ' ' + nx.time : ''}</small><b>${tdEsc(nx.title)}</b></button>`
+             : `<div class="tg-tile"><small>📅 ถัดไป</small><b>ไม่มีประกาศ 7 วัน</b></div>`}
+        ${mv ? `<button type="button" class="tg-tile" onclick="todayTap('${tdEsc(mv.id)}','watch')"><small>🔥 ขยับแรงสุด</small><b>${tdEsc(mv.symbol)} <span class="${mv.pct >= 0 ? 'up' : 'down'}">${mv.pct >= 0 ? '+' : ''}${mv.pct.toFixed(1)}%</span></b></button>`
+             : `<div class="tg-tile"><small>🔥 ขยับแรงสุด</small><b>—</b></div>`}
+    </div>`;
+}
+setInterval(() => { if (todayView && !document.hidden) renderTodayCard(); }, 60000);
+
 function renderTodayCard() {
     const el = document.getElementById('today-card');
     if (!el) return;
@@ -4372,14 +4423,15 @@ function renderTodayCard() {
     el.innerHTML = `
         <button type="button" class="td-head" onclick="toggleToday()" aria-expanded="${todayOpen}">
             <span class="td-title">☀️ วันนี้ทำอะไรดี</span>
-            <small>${quiet ? `✅ พอร์ตอยู่ในแผน · ถือ ${v.hold} ตัว` : `${acts ? acts + ' เรื่องน่าทำ' : 'ไม่มีอะไรต้องทำ'} · ${tdEsc(v.pfName)}`}</small>
+            <small>${quiet ? `✅ พอร์ตอยู่ในแผน · ไม่ต้องทำอะไร · ถือ ${v.hold} ตัว` : `${acts ? acts + ' เรื่องน่าทำ' : 'ไม่มีอะไรต้องทำ'} · ${tdEsc(v.pfName)}`}</small>
             ${quiet ? '' : `<i class="td-caret${todayOpen ? ' up' : ''}" aria-hidden="true"></i>`}
         </button>
+        ${tdGlanceHtml(v)}
         ${todayOpen && !quiet ? `<div class="td-body">
             ${group('🟢 ซื้อเพิ่ม', v.buy, 'buy')}
             ${group('🟠 ทยอยขาย', v.trim, 'trim')}
             ${group('🔍 ทบทวน', v.review, 'review')}
-            <p class="td-hold">⏸️ ถือไว้เฉย ๆ ${v.hold} ตัว</p>
+            ${v.hold > 0 ? `<p class="td-hold">⏸️ ถือไว้เฉย ๆ ${v.hold} ตัว</p>` : ''}
             ${group('👀 น่าจับตา (ยังไม่มีในพอร์ต)', v.watch, 'watch')}
             
         </div>` : ''}`;

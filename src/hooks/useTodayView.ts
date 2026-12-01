@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { WatchlistSignals, WatchlistSrTags, WatchlistQuotes } from "@/hooks/useSrWatchlistTags";
 import { getCachedStock } from "@/hooks/useSrWatchlistTags";
-import { buildTodayPlan, readPortfolio, type TodayItem } from "@/lib/today-actions";
+import { buildTodayPlan, readPortfolio, heldIds, type TodayItem } from "@/lib/today-actions";
+import { buildGlance } from "@/lib/today-glance";
 import { getPrices, priceKey } from "@/lib/live-prices";
 import { buildBuyPlan } from "@/lib/buy-plan";
 import { completedCandles } from "@/lib/screener";
@@ -30,7 +31,10 @@ export function useTodayView({ signals, tags, quotes, watchIds }: {
       if (!d || !p || !it.amount) return null;
       return buildBuyPlan(it.amount, p, completedCandles(d))?.tranches.map(t => ({ n: t.n, price: t.price, now: t.now, amount: t.amount })) ?? null;
     };
-    return toView(plan, tranchesOf);
+    const pct = (id: string) => quotes[id]?.changePercent ?? shared[priceKey(id)]?.changePercent ?? signals[id]?.changePercent ?? null;
+    // ชั่วโมงละรอบพอ (ประกาศถัดไปเปลี่ยนช้า) · ไม่ใส่ Date.now() ตรง ๆ กันส่งซ้ำทุกครั้ง
+    const glance = buildGlance(heldIds(pf), watchIds, signals, id => { const v = pct(id); return v == null ? null : Math.round(v * 10) / 10; }, Math.floor(Date.now() / 3600_000) * 3600_000);
+    return toView(plan, tranchesOf, glance);
   }, [pf, signals, tags, quotes, watchIds]);
   useEffect(() => { if (view) publishTodayView(view); }, [view]);
   return view;

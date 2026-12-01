@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import type { WatchlistSignals, WatchlistSrTags, WatchlistQuotes } from "@/hooks/useSrWatchlistTags";
 import { useTodayView } from "@/hooks/useTodayView";
-import type { TodayViewItem } from "@/lib/today-view";
+import type { TodayViewItem, TodayView } from "@/lib/today-view";
+import { usMarketClock } from "@/lib/today-glance";
 
 const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
@@ -35,19 +36,51 @@ export default function TodayCard({ signals, tags, quotes, watchIds, onOpen }: {
     <section className="td-card">
       <button type="button" className="td-head" onClick={toggle} aria-expanded={open}>
         <span className="td-title">☀️ วันนี้ทำอะไรดี</span>
-        <small>{quiet ? `✅ พอร์ตอยู่ในแผน · ถือ ${plan.hold} ตัว` : `${acts ? `${acts} เรื่องน่าทำ` : "ไม่มีอะไรต้องทำ"} · ${plan.pfName}`}</small>
+        <small>{quiet ? `✅ พอร์ตอยู่ในแผน · ไม่ต้องทำอะไร · ถือ ${plan.hold} ตัว` : `${acts ? `${acts} เรื่องน่าทำ` : "ไม่มีอะไรต้องทำ"} · ${plan.pfName}`}</small>
         {!quiet && <i className={`td-caret${open ? " up" : ""}`} aria-hidden="true" />}
       </button>
+      <Glance v={plan} onOpen={onOpen} />
       {open && !quiet && (
         <div className="td-body">
           {plan.buy.length > 0 && <><h4>🟢 ซื้อเพิ่ม</h4><ul>{plan.buy.map(it => <Row key={it.id} it={it} kind="buy" />)}</ul></>}
           {plan.trim.length > 0 && <><h4>🟠 ทยอยขาย</h4><ul>{plan.trim.map(it => <Row key={it.id} it={it} kind="trim" />)}</ul></>}
           {plan.review.length > 0 && <><h4>🔍 ทบทวน</h4><ul>{plan.review.map(it => <Row key={it.id} it={it} kind="review" />)}</ul></>}
-          <p className="td-hold">⏸️ ถือไว้เฉย ๆ {plan.hold} ตัว</p>
+          {plan.hold > 0 && <p className="td-hold">⏸️ ถือไว้เฉย ๆ {plan.hold} ตัว</p>}
           {plan.watch.length > 0 && <><h4>👀 น่าจับตา (ยังไม่มีในพอร์ต)</h4><ul>{plan.watch.map(it => <Row key={it.id} it={it} kind="watch" />)}</ul></>}
           
         </div>
       )}
     </section>
+  );
+}
+
+const WD = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+/** "วันนี้" / "พรุ่งนี้" / "ศ." ตามวันที่ไทย */
+export function relDay(iso: string, now = Date.now()): string {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date(now));
+  const d = Math.round((Date.parse(iso) - Date.parse(today)) / 86400_000);
+  if (d <= 0) return "วันนี้";
+  if (d === 1) return "พรุ่งนี้";
+  return WD[new Date(`${iso}T00:00:00Z`).getUTCDay()];
+}
+
+/** แถบภาพรวม 3 ช่อง: ตลาด US · ประกาศถัดไป · หุ้นในพอร์ตที่ขยับแรงสุด */
+function Glance({ v, onOpen }: { v: TodayView; onOpen: (id: string) => void }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
+  if (now == null) return null;
+  const mk = usMarketClock(now);
+  const nx = v.glance?.next && v.glance.next.at > now - 3600_000 ? v.glance.next : null;
+  const mv = v.glance?.movers?.[0] ?? null;
+  return (
+    <div className="td-glance">
+      <div className={`tg-tile${mk.open ? " on" : ""}`}><small><i className="tg-dot" />US {mk.label}</small><b>{mk.text}</b></div>
+      {nx ? (
+        <a className="tg-tile" href="/screener"><small>📅 {relDay(nx.day, now)}{nx.time ? ` ${nx.time}` : ""}</small><b>{nx.title}</b></a>
+      ) : <div className="tg-tile"><small>📅 ถัดไป</small><b>ไม่มีประกาศ 7 วัน</b></div>}
+      {mv ? (
+        <button type="button" className="tg-tile" onClick={() => onOpen(mv.id)}><small>🔥 ขยับแรงสุด</small><b>{mv.symbol} <span className={mv.pct >= 0 ? "up" : "down"}>{mv.pct >= 0 ? "+" : ""}{mv.pct.toFixed(1)}%</span></b></button>
+      ) : <div className="tg-tile"><small>🔥 ขยับแรงสุด</small><b>—</b></div>}
+    </div>
   );
 }

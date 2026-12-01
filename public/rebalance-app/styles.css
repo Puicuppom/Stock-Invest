@@ -2185,3 +2185,13 @@ html:root { font-size: 16px; }
 .cr-row .asset-badge .cr-score { width: 22px !important; max-width: 22px !important; min-width: 22px !important; height: 20px !important; border-radius: 8px !important; }
 /* คะแนนขนาดเดียวกับหน้าวิเคราะห์หุ้น */
 .cr-row .asset-badge .cr-score { width: 19px !important; min-width: 19px !important; max-width: 19px !important; height: 17px !important; border-radius: 7px !important; font-size: 8.5px !important; right: -4px !important; bottom: -4px !important; box-shadow: 0 0 0 1.5px var(--ui-surface, #15111f) !important; }
+
+/* ── วันนี้ทำอะไรดี: แถบภาพรวม 3 ช่อง (เหมือนหน้า Watchlist) ── */
+.td-glance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0 12px 12px; }
+.tg-tile { display: grid; gap: 2px; min-width: 0; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .06); color: inherit; font: inherit; text-align: left; cursor: default; }
+button.tg-tile { cursor: pointer; }
+.tg-tile small { font-size: 11px; color: var(--ui-muted, #9aa3ad); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
+.tg-tile b { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tg-tile .up { color: #4ade80; } .tg-tile .down { color: #f87171; }
+.tg-dot { width: 7px; height: 7px; border-radius: 50%; background: #64748b; flex: none; }
+.tg-tile.on .tg-dot { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .2); }
