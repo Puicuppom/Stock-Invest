@@ -7,7 +7,7 @@ import type { FairValueResult, StockData } from "./types";
 /** ตัวย่อหุ้นแม่ของ DR (ตลาดไทย ลงท้ายด้วยเลข 2 หลัก) · null = ไม่ใช่ DR */
 export function drUnderlying(symbol: string, market: "TH" | "US"): string | null {
   if (market !== "TH") return null;
-  const m = symbol.toUpperCase().replace(/\.BK$/, "").match(/^([A-Z]{1,6})(\d{2})$/);
+  const m = symbol.toUpperCase().replace(/\.BK$/, "").match(/^([A-Z]{1,8})(\d{2})$/);
   return m ? m[1] : null;
 }
 
