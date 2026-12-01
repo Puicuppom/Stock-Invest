@@ -1507,9 +1507,10 @@ function rowActsHtml(asset, action, sig) {
     if (rb) {
         const word = rb === 'buy' ? (cash ? 'เติม' : 'ซื้อ') : (cash ? 'ลด' : 'ขาย');
         const plus = sr === rb ? (rb === 'buy' ? ' · ถึงแนวรับ' : ' · ถึงแนวต้าน') : '';
-        html += `<span class="cr-act ${rb}" title="ปรับสัดส่วน: ${action.text}${plus && sig.sub ? ' · ' + sig.sub : ''}">${word}${plus}</span>`;
+        // วงกลมตัวเดียว B = ซื้อ/เติม · S = ขาย/ลด (คำเต็มอยู่ใน title และแถวที่กางออก)
+        html += `<span class="cr-act cr-dot ${rb}${plus ? ' sr-ok' : ''}" title="${word}${plus} · ปรับสัดส่วน: ${action.text}${plus && sig.sub ? ' · ' + sig.sub : ''}" aria-label="${word}${plus}">${rb === 'buy' ? 'B' : 'S'}</span>`;
     } else if (sr) {
-        html += `<span class="cr-act sr ${sr}" title="${sig.sub}">${sr === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'}</span>`;
+        html += `<span class="cr-act cr-dot sr ${sr}" title="${sr === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'} · ${sig.sub}" aria-label="${sr === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'}">${sr === 'buy' ? 'B' : 'S'}</span>`;
     }
     return html;
 }
