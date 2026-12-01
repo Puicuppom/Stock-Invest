@@ -1640,6 +1640,7 @@ function updateSummary(totalValue, totalTarget) {
     const targetEl = document.getElementById('target-status');
     targetBox.className = totalTarget === 100 ? 'ok' : 'warn';
     targetEl.textContent = fmt(totalTarget, Number.isInteger(Math.round(totalTarget * 100) / 100) ? 0 : 2) + '%' + (Math.abs(totalTarget - 100) > 0.005 ? ' ⚠' : ' ✓');
+    renderTargetRing(totalTarget);
     // รายละเอียดแยกกลุ่มดูได้ที่แท็บด้านล่าง — เก็บไว้เป็น tooltip
     targetBox.title = 'เป้าหมายรวม · ' + portfolioGroups
         .map(g => `${getGroupLabel(g.id)} ${fmtPct(getTargetByGroup(g.id))}`)
@@ -4149,3 +4150,13 @@ window.addEventListener('storage', e => {
 });
 document.addEventListener('DOMContentLoaded', renderTodayCard);
 if (document.readyState !== 'loading') setTimeout(renderTodayCard, 0);
+
+/* วงแหวนเป้าสัดส่วนรวม (มือถือ) · ครบ 100 = เขียว */
+function renderTargetRing(total) {
+    const el = document.getElementById('target-ring');
+    if (!el) return;
+    const ok = Math.abs(total - 100) <= 0.005, C = 2 * Math.PI * 26, f = Math.max(0, Math.min(total, 100)) / 100;
+    el.className = 'hero-ring ' + (ok ? 'ok' : 'warn');
+    el.innerHTML = `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" class="rg-bg"/><circle cx="30" cy="30" r="26" class="rg-fg" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}"/></svg><b>${fmt(total, Number.isInteger(Math.round(total * 100) / 100) ? 0 : 1)}</b><small>% เป้า</small>`;
+    el.hidden = false;
+}

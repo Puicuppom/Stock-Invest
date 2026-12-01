@@ -2073,3 +2073,19 @@ html:root { font-size: 16px; }
   .rb2 .plan-card { padding: 10px 14px; }
   .plan-card > summary { gap: 8px; }
 }
+
+.hero-ring { display: none; }
+@media (max-width: 639px) {
+  .rb2 .hero { position: relative; }
+  .rb2 .hero-ring:not([hidden]) { display: flex; flex-direction: column; align-items: center; justify-content: center; position: absolute; right: 16px; top: 58px; width: 66px; height: 66px; }
+  .rb2 .hero-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .rb2 .hero-ring circle { fill: none; stroke-width: 5; }
+  .rb2 .hero-ring .rg-bg { stroke: color-mix(in srgb, var(--ui-text) 12%, transparent); }
+  .rb2 .hero-ring .rg-fg { stroke-linecap: round; stroke: var(--rb-gain, #34d399); transition: stroke-dasharray .4s; }
+  .rb2 .hero-ring.warn .rg-fg { stroke: var(--ui-warning, #f0954a); }
+  .rb2 .hero-ring b { font-size: 18px; font-weight: 800; line-height: 1; position: relative; }
+  .rb2 .hero-ring small { font-size: 9.5px; color: var(--ui-muted); position: relative; line-height: 1.2; }
+  .rb2 #target-box { display: none; }
+  /* สัดส่วนสินทรัพย์: ปิดอยู่เหลือบรรทัดเดียว · แตะเปิดดูแท่ง/รายละเอียด */
+  .rb2 .plan-card:not([open]) .pc-bar, .rb2 .plan-card:not([open]) .pc-legend { display: none; }
+}
