@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import AppNavigation from "./AppNavigation";
+import MacroCard, { type MacroStock } from "./MacroCard";
+import { displaySymbol, normalizeInput } from "@/lib/symbol";
+import type { WatchlistSignals } from "@/hooks/useSrWatchlistTags";
 import StockLogo from "./StockLogo";
 import { StarIcon } from "./Icons";
 import { appToast, nowHHMM } from "@/lib/app-toast";
@@ -63,6 +66,10 @@ export default function HotStocks() {
     document.addEventListener("visibilitychange", onVis);
     return () => { alive = false; unsub(); window.clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
   }, [liveKey]);
+  // วัน XD/งบของหุ้นใน Watchlist (ใช้ข้อมูลที่หน้า Watchlist เก็บไว้ล่าสุด)
+  const [sigs, setSigs] = useState<WatchlistSignals>({});
+  useEffect(() => { try { setSigs(JSON.parse(localStorage.getItem("wlSignals:v1") || "{}") as WatchlistSignals); } catch { /* ignore */ } }, []);
+  const calStocks: MacroStock[] = items.map(it => { const id = `${it.symbol}::${it.market}`; return { id, symbol: displaySymbol(normalizeInput(it.symbol)), dates: sigs[id]?.dates ?? null }; });
   const inList = (sym: string) => items.some(i => i.symbol === sym && i.market === market);
   const toggle = (sym: string) => {
     if (!loaded) return;
@@ -79,6 +86,7 @@ export default function HotStocks() {
           {(["US", "TH"] as const).map(m => <button key={m} type="button" aria-pressed={market === m} onClick={() => pickMarket(m)}>{m === "US" ? "USD" : "THB"}</button>)}
         </span>
       </div>
+      <MacroCard stocks={calStocks} onOpen={id => { window.location.href = `/?open=${encodeURIComponent(id)}`; }} />
       {data && <div className="hot-tabs" role="tablist">
         {data.sections.map(s => <button key={s.id} type="button" role="tab" aria-selected={section?.id === s.id} className={section?.id === s.id ? "on" : ""} onClick={() => setTab(s.id)}>{s.title}</button>)}
       </div>}
