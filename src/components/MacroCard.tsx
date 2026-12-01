@@ -54,7 +54,7 @@ export default function MacroCard({ stocks, onOpen }: { stocks: MacroStock[]; on
   return (
     <section className="mc-card">
       <button type="button" className="mc-head" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-        <span className="mc-title">📅 ข่าวเด่น</span>
+        <span className="mc-title">📅 ปฏิทินประกาศ</span>
         <small>{open ? "45 วันข้างหน้า · เวลาไทย" : `ข่าวเศรษฐกิจ US + XD/งบหุ้นของคุณ · ${list.length} รายการ`}</small>
         <i className={`td-caret${open ? " up" : ""}`} aria-hidden="true" />
       </button>

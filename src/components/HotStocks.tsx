@@ -32,7 +32,7 @@ export default function HotStocks() {
       if (!alive) return;
       if (j.error || !Array.isArray(j.sections)) { setError("โหลดไม่สำเร็จ ลองใหม่อีกครั้ง"); return; }
       setData(j);
-      appToast(`✓ อัปเดตหุ้นเด่นล่าสุด · ${nowHHMM()}`);
+      appToast(`✓ อัปเดตข่าวเด่นล่าสุด · ${nowHHMM()}`);
       setTab(t => (j.sections.some((s: HotSection) => s.id === t) ? t : j.sections[0]?.id ?? "gain"));
     }).catch(() => alive && setError("โหลดไม่สำเร็จ ลองใหม่อีกครั้ง"));
     return () => { alive = false; };
@@ -81,7 +81,7 @@ export default function HotStocks() {
     <main className="app-shell hot">
       <AppNavigation active="screener" />
       <div className="hot-head">
-        <h1>หุ้นเด่นวันนี้</h1>
+        <h1>ข่าวเด่นวันนี้</h1>
         <span className="wl-search-mkt" role="group" aria-label="ตลาด">
           {(["US", "TH"] as const).map(m => <button key={m} type="button" aria-pressed={market === m} onClick={() => pickMarket(m)}>{m === "US" ? "USD" : "THB"}</button>)}
         </span>

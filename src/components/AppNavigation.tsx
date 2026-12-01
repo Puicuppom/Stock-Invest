@@ -9,7 +9,7 @@ const ICONS = {
 const TABS = [
   { key: "stocks", href: "/", label: "วิเคราะห์หุ้น" },
   { key: "rebalance", href: "/rebalance", label: "ปรับพอร์ต" },
-  { key: "screener", href: "/screener", label: "หุ้นเด่น" },
+  { key: "screener", href: "/screener", label: "ข่าวเด่น" },
 ] as const;
 
 /** มือถือ: แถบล่าง (ปัดซ้าย/ขวาเปลี่ยนแท็บได้) · คอม: แถบบน */
