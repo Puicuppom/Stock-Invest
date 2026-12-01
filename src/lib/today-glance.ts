@@ -27,7 +27,7 @@ export function buildGlance(
       if (at - now > 7 * 86400_000) return;
       cands.push({ at, day: iso, time: null, title: `${sym(id)} ${what}`, id });
     };
-    add(d.xd, "ขึ้น XD"); add(d.earnings, "ประกาศงบ");
+    add(d.xd, "XD"); add(d.earnings, "งบ");
   }
   cands.sort((a, b) => a.at - b.at);
   const movers = heldIds.map(id => ({ id, symbol: sym(id), pct: pct(id) }))
@@ -46,16 +46,16 @@ export function usMarketClock(now = Date.now()): { open: boolean; label: string;
     return { date: `${g("year")}-${g("month")}-${g("day")}`, wd: g("weekday"), min: Number(g("hour")) * 60 + Number(g("minute")) };
   };
   const tradingDay = (n: ReturnType<typeof ny>) => !["Sat", "Sun"].includes(n.wd) && !US_HOLIDAYS.has(n.date);
-  const dur = (ms: number) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} นาที` : `${Math.floor(m / 60)} ชม. ${m % 60 ? `${m % 60} น.` : ""}`.trim(); };
+  const dur = (ms: number) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} นาที` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} ชม.`; };
   const n = ny(now);
-  if (tradingDay(n) && n.min >= 570 && n.min < 960) return { open: true, label: "เปิดอยู่ · ปิดอีก", text: dur(nyToMs(n.date, "16:00") - now) };
+  if (tradingDay(n) && n.min >= 570 && n.min < 960) return { open: true, label: "US ปิดอีก", text: dur(nyToMs(n.date, "16:00") - now) };
   // หาวันเปิดถัดไป
   for (let k = 0; k < 10; k++) {
     const d = ny(now + k * 86400_000);
     if (!tradingDay(d) || (k === 0 && d.min >= 570)) continue;
     const at = nyToMs(d.date, "09:30");
     if (at <= now) continue;
-    return at - now < 20 * 3600_000 ? { open: false, label: "เปิดอีก", text: dur(at - now) } : { open: false, label: "เปิด", text: `${new Intl.DateTimeFormat("th-TH", { timeZone: TZ, weekday: "short" }).format(new Date(at))} ${bkkTime(at)}` };
+    return at - now < 20 * 3600_000 ? { open: false, label: "US เปิดอีก", text: dur(at - now) } : { open: false, label: "US เปิด", text: `${new Intl.DateTimeFormat("th-TH", { timeZone: TZ, weekday: "short" }).format(new Date(at))} ${bkkTime(at)}` };
   }
-  return { open: false, label: "ตลาด", text: "ปิด" };
+  return { open: false, label: "US", text: "ปิด" };
 }

@@ -4336,8 +4336,8 @@ async function resendPush(t, btn) {
 /* ── ☀️ วันนี้ทำอะไรดี: ชุดเดียวกับหน้า Watchlist (คำนวณที่หน้าหลัก ส่งผ่าน todayPlan:v1) ── */
 let todayView = null;
 try { todayView = JSON.parse(localStorage.getItem('todayPlan:v1') || 'null'); } catch { /* ignore */ }
-let todayOpen = true;
-try { todayOpen = localStorage.getItem('todayOpen') !== '0'; } catch { /* ignore */ }
+let todayOpen = false;
+try { todayOpen = localStorage.getItem('todayOpen2') === '1'; } catch { /* ignore */ }
 const tdEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const tdMoney = n => '$' + Math.round(n).toLocaleString('en-US');
 function tdAssetIndex(id) {
@@ -4352,7 +4352,7 @@ function todayTap(id, kind) {
 }
 function toggleToday() {
     todayOpen = !todayOpen;
-    try { localStorage.setItem('todayOpen', todayOpen ? '1' : '0'); } catch { /* ignore */ }
+    try { localStorage.setItem('todayOpen2', todayOpen ? '1' : '0'); } catch { /* ignore */ }
     renderTodayCard();
 }
 /* แถบภาพรวม 3 ช่อง (สูตรเดียวกับหน้า Watchlist: src/lib/today-glance.ts) */
@@ -4371,18 +4371,18 @@ function tdMarketClock(now) {
         return { date: `${g('year')}-${g('month')}-${g('day')}`, wd: g('weekday'), min: Number(g('hour')) * 60 + Number(g('minute')) };
     };
     const trading = n => !['Sat', 'Sun'].includes(n.wd) && !TD_US_HOLIDAYS.has(n.date);
-    const dur = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} นาที` : `${Math.floor(m / 60)} ชม. ${m % 60 ? m % 60 + ' น.' : ''}`.trim(); };
+    const dur = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} นาที` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} ชม.`; };
     const n = ny(now);
-    if (trading(n) && n.min >= 570 && n.min < 960) return { open: true, label: 'เปิดอยู่ · ปิดอีก', text: dur(tdNyToMs(n.date, '16:00') - now) };
+    if (trading(n) && n.min >= 570 && n.min < 960) return { open: true, label: 'US ปิดอีก', text: dur(tdNyToMs(n.date, '16:00') - now) };
     for (let k = 0; k < 10; k++) {
         const d = ny(now + k * 86400000);
         if (!trading(d) || (k === 0 && d.min >= 570)) continue;
         const at = tdNyToMs(d.date, '09:30');
         if (at <= now) continue;
         const t = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(at));
-        return at - now < 20 * 3600000 ? { open: false, label: 'เปิดอีก', text: dur(at - now) } : { open: false, label: 'เปิด', text: `${new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', weekday: 'short' }).format(new Date(at))} ${t}` };
+        return at - now < 20 * 3600000 ? { open: false, label: 'US เปิดอีก', text: dur(at - now) } : { open: false, label: 'US เปิด', text: `${new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', weekday: 'short' }).format(new Date(at))} ${t}` };
     }
-    return { open: false, label: 'ตลาด', text: 'ปิด' };
+    return { open: false, label: 'US', text: 'ปิด' };
 }
 function tdRelDay(iso, now) {
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(new Date(now));
@@ -4397,11 +4397,11 @@ function tdGlanceHtml(v) {
     const mv = v.glance?.movers?.[0] || null;
     const go = url => `try{(window.top||window).location.href='${url}'}catch(e){location.href='${url}'}`;
     return `<div class="td-glance">
-        <div class="tg-tile${mk.open ? ' on' : ''}"><small><i class="tg-dot"></i>US ${mk.label}</small><b>${mk.text}</b></div>
+        <div class="tg-tile${mk.open ? ' on' : ''}"><small><i class="tg-dot"></i>${mk.label}</small><b>${mk.text}</b></div>
         ${nx ? `<button type="button" class="tg-tile" onclick="${go('/screener')}"><small>📅 ${tdRelDay(nx.day, now)}${nx.time ? ' ' + nx.time : ''}</small><b>${tdEsc(nx.title)}</b></button>`
-             : `<div class="tg-tile"><small>📅 ถัดไป</small><b>ไม่มีประกาศ 7 วัน</b></div>`}
-        ${mv ? `<button type="button" class="tg-tile" onclick="todayTap('${tdEsc(mv.id)}','watch')"><small>🔥 ขยับแรงสุด</small><b>${tdEsc(mv.symbol)} <span class="${mv.pct >= 0 ? 'up' : 'down'}">${mv.pct >= 0 ? '+' : ''}${mv.pct.toFixed(1)}%</span></b></button>`
-             : `<div class="tg-tile"><small>🔥 ขยับแรงสุด</small><b>—</b></div>`}
+             : ''}
+        ${mv ? `<button type="button" class="tg-tile" onclick="todayTap('${tdEsc(mv.id)}','watch')"><small>🔥</small><b>${tdEsc(mv.symbol)} <span class="${mv.pct >= 0 ? 'up' : 'down'}">${mv.pct >= 0 ? '+' : ''}${mv.pct.toFixed(1)}%</span></b></button>`
+             : ''}
     </div>`;
 }
 setInterval(() => { if (todayView && !document.hidden) renderTodayCard(); }, 60000);
@@ -4441,7 +4441,7 @@ function setTodayView(v) { todayView = v; renderTodayCard(); }
 try { new BroadcastChannel('investpui-today').onmessage = e => setTodayView(e.data); } catch { /* ignore */ }
 window.addEventListener('storage', e => {
     if (e.key === 'todayPlan:v1') { try { setTodayView(JSON.parse(e.newValue || 'null')); } catch { /* ignore */ } }
-    else if (e.key === 'todayOpen') { todayOpen = e.newValue !== '0'; renderTodayCard(); }
+    else if (e.key === 'todayOpen2') { todayOpen = e.newValue === '1'; renderTodayCard(); }
 });
 document.addEventListener('DOMContentLoaded', renderTodayCard);
 if (document.readyState !== 'loading') setTimeout(renderTodayCard, 0);

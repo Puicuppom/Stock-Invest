@@ -13,10 +13,10 @@ export default function TodayCard({ signals, tags, quotes, watchIds, onOpen }: {
   signals: WatchlistSignals; tags: WatchlistSrTags; quotes: WatchlistQuotes; watchIds: string[]; onOpen: (id: string) => void;
 }) {
   const plan = useTodayView({ signals, tags, quotes, watchIds });
-  const [open, setOpen] = useState(true);
-  useEffect(() => { try { setOpen(localStorage.getItem("todayOpen") !== "0"); } catch { /* ignore */ } }, []);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { try { setOpen(localStorage.getItem("todayOpen2") === "1"); } catch { /* ignore */ } }, []);
   if (!plan) return null;
-  const toggle = () => { setOpen(o => { try { localStorage.setItem("todayOpen", o ? "0" : "1"); } catch { /* ignore */ } return !o; }); };
+  const toggle = () => { setOpen(o => { try { localStorage.setItem("todayOpen2", o ? "0" : "1"); } catch { /* ignore */ } return !o; }); };
   const acts = plan.buy.length + plan.trim.length + plan.review.length;
   const quiet = !acts && !plan.watch.length; // ไม่มีอะไรต้องทำ → เหลือบรรทัดเดียว
   const Row = ({ it, kind }: { it: TodayViewItem; kind: "buy" | "trim" | "review" | "watch" }) => {
@@ -74,13 +74,13 @@ function Glance({ v, onOpen }: { v: TodayView; onOpen: (id: string) => void }) {
   const mv = v.glance?.movers?.[0] ?? null;
   return (
     <div className="td-glance">
-      <div className={`tg-tile${mk.open ? " on" : ""}`}><small><i className="tg-dot" />US {mk.label}</small><b>{mk.text}</b></div>
+      <div className={`tg-tile${mk.open ? " on" : ""}`}><small><i className="tg-dot" />{mk.label}</small><b>{mk.text}</b></div>
       {nx ? (
         <a className="tg-tile" href="/screener"><small>📅 {relDay(nx.day, now)}{nx.time ? ` ${nx.time}` : ""}</small><b>{nx.title}</b></a>
-      ) : <div className="tg-tile"><small>📅 ถัดไป</small><b>ไม่มีประกาศ 7 วัน</b></div>}
+      ) : null}
       {mv ? (
-        <button type="button" className="tg-tile" onClick={() => onOpen(mv.id)}><small>🔥 ขยับแรงสุด</small><b>{mv.symbol} <span className={mv.pct >= 0 ? "up" : "down"}>{mv.pct >= 0 ? "+" : ""}{mv.pct.toFixed(1)}%</span></b></button>
-      ) : <div className="tg-tile"><small>🔥 ขยับแรงสุด</small><b>—</b></div>}
+        <button type="button" className="tg-tile" onClick={() => onOpen(mv.id)}><small>🔥</small><b>{mv.symbol} <span className={mv.pct >= 0 ? "up" : "down"}>{mv.pct >= 0 ? "+" : ""}{mv.pct.toFixed(1)}%</span></b></button>
+      ) : null}
     </div>
   );
 }
