@@ -2020,7 +2020,7 @@ function extLineHtml(asset) {
     // มูลค่าที่เปลี่ยนจากราคาปิดปกติ ตามจำนวนหุ้นที่ถือ
     const extValue = (asset.shares || 0) * e.price;
     const amt = extValue > 0 ? extValue - extValue / (1 + e.changePercent / 100) : 0;
-    return `<small class="cr-ext ${up ? 'gain' : 'loss'}" title="${e.session === 'pre' ? 'ราคาก่อนตลาดเปิด' : 'ราคาหลังตลาดปิด'}"><span>${e.session === 'pre' ? 'ก่อนเปิด' : 'หลังปิด'}</span> ${fmtTrade(e.price)} <i class="cr-chg">${up ? '+' : ''}${fmt(e.changePercent, 2)}%</i>${amt ? `<em class="cr-amt"> (${up ? '+' : '−'}${fmtUsd(Math.abs(amt))})</em>` : ''}</small>`;
+    return `<small class="cr-ext ${up ? 'gain' : 'loss'}" title="${e.session === 'pre' ? 'ราคาก่อนตลาดเปิด' : 'ราคาหลังตลาดปิด'}"><span>${e.session === 'pre' ? '🌅' : '🌙'}</span> ${fmtTrade(e.price)} <i class="cr-chg">${up ? '+' : ''}${fmt(e.changePercent, 2)}%</i>${amt ? `<em class="cr-amt"> (${up ? '+' : '−'}${fmtUsd(Math.abs(amt))})</em>` : ''}</small>`;
 }
 
 function crValueHtml(asset) {
