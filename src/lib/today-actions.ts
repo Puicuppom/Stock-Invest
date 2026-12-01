@@ -9,6 +9,17 @@ export interface TodayPlan { pfName: string; buy: TodayItem[]; trim: TodayItem[]
 
 const CASH_NAMES = new Set(["USD", "THB", "CASH", "เงินสด"]);
 const isCash = (a: PfAsset) => a.kind === "cash" || CASH_NAMES.has(String(a.name).toUpperCase());
+/** เรต ฿/USD ที่หน้าปรับพอร์ตจำไว้ (เรตแบบ Dime) · 0 = ยังไม่มี */
+function fxRate(): number {
+  try { const m = Number(localStorage.getItem("fxMid:v1")); return m > 0 ? m * (1 - 0.0018) : 0; } catch { return 0; }
+}
+/** มูลค่าเงินสดเป็น USD: เงินสดบาท (THB) แปลงตามเรต */
+const cashUsd = (a: PfAsset) => {
+  const n = Math.max(0, a.shares || 0);
+  if (String(a.name).toUpperCase() !== "THB") return n;
+  const fx = fxRate();
+  return fx > 0 ? n / fx : 0;
+};
 
 /** พอร์ตที่เปิดล่าสุดในหน้าปรับพอร์ต (เฉพาะพอร์ตหุ้น USD) */
 export function readPortfolio(): { name: string; assets: PfAsset[] } | null {
@@ -42,7 +53,7 @@ export function buildTodayPlan(
   watchIds: string[],
 ): TodayPlan | null {
   const rows = pf.assets.map(a => {
-    if (isCash(a)) return { a, id: "", value: Math.max(0, a.shares || 0) };
+    if (isCash(a)) return { a, id: "", value: cashUsd(a) };
     const id = symId(a.name), p = price(id) ?? a.avgCost ?? 0;
     return { a, id, value: (a.shares || 0) * p };
   });
@@ -93,7 +104,7 @@ export function buildTodayPlan(
 export function suggestBudget(pf: { assets: PfAsset[] }, id: string, price: (id: string) => number | null): { amount: number; gapPct: number; cash: number } | null {
   let total = 0, cash = 0, mine: PfAsset | null = null, myVal = 0;
   for (const a of pf.assets) {
-    if (isCash(a)) { const v = Math.max(0, a.shares || 0); total += v; cash += v; continue; }
+    if (isCash(a)) { const v = cashUsd(a); total += v; cash += v; continue; }
     const sid = symId(a.name), v = (a.shares || 0) * (price(sid) ?? a.avgCost ?? 0);
     total += v;
     if (sid === id) { mine = a; myVal = v; }

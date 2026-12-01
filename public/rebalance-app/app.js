@@ -192,12 +192,14 @@ const defaultAssets = [
     { name: 'AVGO', kind: 'stock', group: 'growth', shares: 0, avgCost: 0, target: 15 },
     { name: 'META', kind: 'stock', group: 'alpha',  shares: 0, avgCost: 0, target: 12 },
     { name: 'PLTR', kind: 'stock', group: 'alpha',  shares: 0, avgCost: 0, target: 8 },
-    { name: 'USD',  kind: 'cash',  group: 'cash',   shares: 0, avgCost: 1, target: 0 }
+    { name: 'USD',  kind: 'cash',  group: 'cash',   shares: 0, avgCost: 1, target: 0 },
+    // เงินสดบาท (เติมบาทเข้าโบรกก่อนแลกเป็นดอลลาร์) · มูลค่าคิดเป็น USD ตามเรตแลกเงิน
+    { name: 'THB',  kind: 'cash',  group: 'cash',   shares: 0, avgCost: 1, target: 0 }
 ];
 
 const ETF_SYMBOLS = new Set(['QQQI', 'RDTE', 'JEPQ', 'SMH', 'IBIT', 'VOO', 'SPY', 'QQQ', 'VTI', 'ACWI']);
 
-const CASH_SYMBOLS = new Set(['USD', 'CASH', 'เงินสด']);
+const CASH_SYMBOLS = new Set(['USD', 'THB', 'CASH', 'เงินสด']);
 
 function inferKind(name, group) {
     if (isCashGroup(group)) return 'cash';
@@ -358,13 +360,25 @@ function getPrice(symbol) {
     return priceCache[symbol]?.price || 0;
 }
 
+/* เงินสดบาทในพอร์ตดอลลาร์ */
+function isThbCash(a) { return !IS_FUND_PF && isCashAsset(a) && String(a.name).toUpperCase() === 'THB'; }
+/* เรต ฿/USD ตอนนี้ (ถ้ายังโหลดไม่เสร็จ ใช้ค่าที่จำไว้) */
+function fxRateNow() {
+    if (usdThbRate > 0) return usdThbRate;
+    try { const m = Number(localStorage.getItem('fxMid:v1')); if (m > 0) return m * (1 - FX_SPREAD[fxMode()]); } catch { /* ignore */ }
+    return 0;
+}
+function cashAmt(a, n = a.shares || 0) { return isThbCash(a) ? '฿' + fmt(n, 2) : fmtTrade(n); }
+
 function syncAssetValues() {
     myPortfolio.forEach(a => {
         if (isCashAsset(a)) {
-            a.price = 1;
-            a.avgCost = 1;
-            a.value = a.shares || 0;
-            a.cost = a.shares || 0;
+            // เงินสดบาทในพอร์ต USD: จำนวนเป็นบาท · มูลค่าเป็น USD ตามเรต
+            const px = isThbCash(a) ? (fxRateNow() > 0 ? 1 / fxRateNow() : 0) : 1;
+            a.price = px;
+            a.avgCost = px;
+            a.value = (a.shares || 0) * px;
+            a.cost = a.value;
             return;
         }
         const price = getPrice(a.name);
@@ -2051,6 +2065,7 @@ function timeLineHtml(asset) {
 /* เปลี่ยนแปลงของวัน (ราคาปกติ): ตลาดเปิดอยู่ = วันนี้ · ปิดแล้ว = วันทำการล่าสุด
  * พอร์ตกองทุน = NAV ล่าสุดเทียบวันก่อน */
 function dayLineHtml(asset) {
+    if (isThbCash(asset)) return `<small class="cr-ext cr-day" title="เงินสดบาท · มูลค่าคิดเป็น USD ตามเรต ${fxRateNow().toFixed(2)}"><span>฿${fmt(asset.shares || 0, 2)}</span></small>`;
     if (isCashAsset(asset)) return '';
     const pc = priceCache[asset.name];
     const pct = pc?.changePercent;
@@ -3349,18 +3364,36 @@ function parseTradeNum(id) {
 }
 
 function renderCashBox(index, asset) {
+    const thb = isThbCash(asset), rate = fxRateNow();
     return `
         <div class="trade-box">
-            <div class="trade-head">💵 คงเหลือ <b>${fmtTrade(asset.shares || 0)}</b></div>
+            <div class="trade-head">💵 คงเหลือ <b>${cashAmt(asset)}</b>${thb && rate > 0 ? ` <small class="muted">≈ $${fmt((asset.shares || 0) / rate, 2)}</small>` : ''}</div>
             <div class="asset-sheet-field">
-                <label>จำนวนเงิน ($)</label>
+                <label>จำนวนเงิน (${thb ? '฿' : CUR_SIGN})</label>
                 <input type="text" inputmode="decimal" id="cash-amt" placeholder="0.00" autocomplete="off">
             </div>
             <div class="trade-btns">
                 <button type="button" class="tb-buy" onclick="cashMove(${index}, 1)">＋ เติม</button>
                 <button type="button" class="tb-sell" onclick="cashMove(${index}, -1)">− ถอน</button>
             </div>
+            ${thb ? `<button type="button" class="tb-fx" onclick="fxConvert(${index})"${rate > 0 ? '' : ' disabled'}>⇄ แลกเป็น USD${rate > 0 ? ` · เรต ${rate.toFixed(2)}` : ''}</button>` : ''}
         </div>`;
+}
+
+/* แลกบาท → ดอลลาร์: หักเงินสด THB แล้วเติม USD ตามเรตตอนนี้ (ปล่อยว่าง = แลกทั้งหมด) */
+function fxConvert(index) {
+    const thb = myPortfolio[index];
+    if (!thb || !isThbCash(thb)) return;
+    const rate = fxRateNow();
+    if (!(rate > 0)) { showToast('ยังโหลดเรตแลกเงินไม่ได้', 'error'); return; }
+    const amt = parseTradeNum('cash-amt') ?? (thb.shares || 0);
+    if (!(amt > 0)) { showToast('ไม่มีเงินบาทให้แลก', 'error'); return; }
+    if (amt > (thb.shares || 0) + 1e-9) { showToast(`แลกได้ไม่เกิน ฿${fmt(thb.shares || 0, 2)}`, 'error'); return; }
+    const usd = cashAssetUsd(true);
+    const got = Math.round(amt / rate * 100) / 100;
+    thb.shares = Math.round(((thb.shares || 0) - amt) * 100) / 100;
+    usd.shares = Math.round(((usd.shares || 0) + got) * 100) / 100;
+    afterTrade(thb.name, `แลก ฿${fmt(amt, 2)} → $${fmt(got, 2)} · เรต ${rate.toFixed(2)}`);
 }
 
 function renderTradeBox(index, asset) {
@@ -3619,9 +3652,9 @@ function cashMove(index, dir) {
     if (!cash || !isCashAsset(cash)) return;
     const amt = parseTradeNum('cash-amt');
     if (!amt) { showToast('ใส่จำนวนเงินก่อน', 'error'); return; }
-    if (dir < 0 && amt > (cash.shares || 0) + 1e-9) { showToast(`ถอนได้ไม่เกิน ${fmtTrade(cash.shares || 0)}`, 'error'); return; }
+    if (dir < 0 && amt > (cash.shares || 0) + 1e-9) { showToast(`ถอนได้ไม่เกิน ${cashAmt(cash)}`, 'error'); return; }
     cash.shares = Math.round(((cash.shares || 0) + dir * amt) * 100) / 100;
-    afterTrade(cash.name, `${dir > 0 ? 'เติม' : 'ถอน'}เงินสด ${fmtTrade(amt)} · คงเหลือ ${fmtTrade(cash.shares)}`);
+    afterTrade(cash.name, `${dir > 0 ? 'เติม' : 'ถอน'}เงินสด ${cashAmt(cash, amt)} · คงเหลือ ${cashAmt(cash)}`);
 }
 
 
