@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { WatchlistSignals, WatchlistSrTags, WatchlistQuotes } from "@/hooks/useSrWatchlistTags";
 import { getCachedStock } from "@/hooks/useSrWatchlistTags";
-import { buildTodayPlan, readPortfolio, heldIds, type TodayItem } from "@/lib/today-actions";
+import { buildTodayPlan, readAllPortfolios, heldIds, type TodayItem, type TodayPlan } from "@/lib/today-actions";
 import { buildGlance } from "@/lib/today-glance";
 import { getPrices, priceKey } from "@/lib/live-prices";
 import { buildBuyPlan } from "@/lib/buy-plan";
@@ -13,19 +13,30 @@ import { publishTodayView, toView, type TodayView } from "@/lib/today-view";
 export function useTodayView({ signals, tags, quotes, watchIds }: {
   signals: WatchlistSignals; tags: WatchlistSrTags; quotes: WatchlistQuotes; watchIds: string[];
 }): TodayView | null {
-  const [pf, setPf] = useState<ReturnType<typeof readPortfolio>>(null);
+  const [pfs, setPfs] = useState<ReturnType<typeof readAllPortfolios>>([]);
   useEffect(() => {
-    setPf(readPortfolio());
-    const onStore = (e: StorageEvent) => { if (!e.key || /myPortfolio|rbActivePortfolio|rbPortfolioIndex/.test(e.key)) setPf(readPortfolio()); };
+    setPfs(readAllPortfolios());
+    const onStore = (e: StorageEvent) => { if (!e.key || /myPortfolio|rbActivePortfolio|rbPortfolioIndex/.test(e.key)) setPfs(readAllPortfolios()); };
     window.addEventListener("storage", onStore);
     return () => window.removeEventListener("storage", onStore);
   }, []);
   const view = useMemo(() => {
-    if (!pf) return null;
+    if (!pfs.length) return null;
     const shared = getPrices();
     const price = (id: string) => quotes[id]?.price ?? shared[priceKey(id)]?.price ?? signals[id]?.price ?? null;
-    const plan = buildTodayPlan(pf, price, signals, tags, watchIds);
-    if (!plan) return null;
+    // รวมทุกพอร์ต: แต่ละเรื่องติดชื่อพอร์ตไว้ · น่าจับตา = หุ้นที่ไม่มีในพอร์ตไหนเลย
+    const held = new Set(pfs.flatMap(p => heldIds(p)));
+    const plans = pfs.map(p => ({ p, plan: buildTodayPlan(p, price, signals, tags, watchIds) })).filter((x): x is { p: typeof pfs[number]; plan: TodayPlan } => !!x.plan);
+    if (!plans.length) return null;
+    const multi = plans.length > 1;
+    const tag = (p: typeof pfs[number]) => (it: TodayItem) => ({ ...it, pf: { id: p.id, name: p.name } });
+    const plan: TodayPlan = {
+      pfName: multi ? `${plans.length} พอร์ต` : plans[0].plan.pfName,
+      buy: plans.flatMap(x => x.plan.buy.map(tag(x.p))), trim: plans.flatMap(x => x.plan.trim.map(tag(x.p))), review: plans.flatMap(x => x.plan.review.map(tag(x.p))),
+      hold: plans.reduce((s, x) => s + x.plan.hold, 0),
+      watch: plans[0].plan.watch.filter(it => !held.has(it.id)),
+      total: plans.reduce((s, x) => s + x.plan.total, 0),
+    };
     const tranchesOf = (it: TodayItem) => {
       const d = getCachedStock(it.id), p = price(it.id) ?? d?.lastClose;
       if (!d || !p || !it.amount) return null;
@@ -33,9 +44,9 @@ export function useTodayView({ signals, tags, quotes, watchIds }: {
     };
     const pct = (id: string) => quotes[id]?.changePercent ?? shared[priceKey(id)]?.changePercent ?? signals[id]?.changePercent ?? null;
     // ชั่วโมงละรอบพอ (ประกาศถัดไปเปลี่ยนช้า) · ไม่ใส่ Date.now() ตรง ๆ กันส่งซ้ำทุกครั้ง
-    const glance = buildGlance(heldIds(pf), watchIds, signals, id => { const v = pct(id); return v == null ? null : Math.round(v * 10) / 10; }, Math.floor(Date.now() / 3600_000) * 3600_000);
+    const glance = buildGlance([...held], watchIds, signals, id => { const v = pct(id); return v == null ? null : Math.round(v * 10) / 10; }, Math.floor(Date.now() / 3600_000) * 3600_000);
     return toView(plan, tranchesOf, glance);
-  }, [pf, signals, tags, quotes, watchIds]);
+  }, [pfs, signals, tags, quotes, watchIds]);
   useEffect(() => { if (view) publishTodayView(view); }, [view]);
   return view;
 }

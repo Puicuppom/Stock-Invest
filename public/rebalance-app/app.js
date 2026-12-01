@@ -4345,7 +4345,13 @@ function tdAssetIndex(id) {
     const want = (mkt === 'TH' ? sym + '.BK' : sym).toUpperCase();
     return myPortfolio.findIndex(a => String(a.name).toUpperCase() === want);
 }
-function todayTap(id, kind) {
+function todayTap(id, kind, pfId) {
+    // เรื่องของพอร์ตอื่น → สลับพอร์ตแล้วเปิดหน้าซื้อขายให้ต่อหลังโหลด
+    if (kind !== 'watch' && pfId && pfId !== activePortfolioId && portfolioIndex.list.some(p => p.id === pfId)) {
+        try { sessionStorage.setItem('tdOpenAfter', JSON.stringify({ id, kind })); } catch { /* ignore */ }
+        switchPortfolio(pfId);
+        return;
+    }
     const i = kind === 'watch' ? -1 : tdAssetIndex(id);
     if (i >= 0) { openAssetSheet(i, kind === 'review' ? 'settings' : 'trade'); return; }
     try { (window.top || window).location.href = '/?open=' + encodeURIComponent(id); } catch { location.href = '/?open=' + encodeURIComponent(id); }
@@ -4406,40 +4412,41 @@ function tdGlanceHtml(v) {
 }
 setInterval(() => { if (todayView && !document.hidden) renderTodayCard(); }, 60000);
 
+let todaySel = null;
+const TD_VERB = { buy: 'ซื้อ', trim: 'ลด', review: 'ทบทวน', watch: 'จับตา' };
+function todayPick(key) { todaySel = todaySel === key ? null : key; renderTodayCard(); }
 function renderTodayCard() {
     const el = document.getElementById('today-card');
     if (!el) return;
     const v = todayView;
-    if (IS_FUND_PF || !v) { el.hidden = true; return; }
+    if (!v) { el.hidden = true; return; }
     const acts = v.buy.length + v.trim.length + v.review.length;
-    const quiet = !acts && !v.watch.length;
-    const row = (it, kind) => {
-        const tr = kind === 'buy' && Array.isArray(it.tranches) ? it.tranches : null;
-        const amt = it.amount > 0 ? `<em>${kind === 'trim' ? 'ลด' : 'เติม'} ~${tdMoney(it.amount)}</em>` : '';
-        const trs = tr ? `<small class="td-tr">${tr.map(t => `ไม้${t.n} ${t.now ? 'ซื้อเลย' : '≤' + t.price.toFixed(2)} (${tdMoney(t.amount)})`).join(' · ')}</small>` : '';
-        return `<li><button type="button" class="td-row td-${kind}" onclick="todayTap('${tdEsc(it.id)}','${kind}')"><b>${tdEsc(it.symbol)}</b><span>${tdEsc(it.why)}</span>${amt}${trs}</button></li>`;
-    };
-    const group = (title, list, kind) => list.length ? `<h4>${title}</h4><ul>${list.map(it => row(it, kind)).join('')}</ul>` : '';
+    const items = [...v.buy.map(it => ({ it, kind: 'buy' })), ...v.trim.map(it => ({ it, kind: 'trim' })), ...v.review.map(it => ({ it, kind: 'review' })), ...v.watch.map(it => ({ it, kind: 'watch' }))];
+    const keyOf = (kind, it) => `${kind}:${it.pf?.id || ''}:${it.id}`;
+    const multi = new Set(items.map(x => x.it.pf?.id).filter(Boolean)).size > 1;
+    const cur = items.find(x => keyOf(x.kind, x.it) === todaySel) || null;
+    const chips = items.map(({ it, kind }) => {
+        const key = keyOf(kind, it);
+        return `<button type="button" class="tq tq-${kind}${todaySel === key ? ' on' : ''}" aria-expanded="${todaySel === key}" onclick="todayPick('${tdEsc(key)}')"><b>${TD_VERB[kind]}</b>${tdEsc(it.symbol)}${multi && it.pf ? `<small class="tq-pf">${tdEsc(it.pf.name)}</small>` : ''}${it.amount > 0 && kind !== 'watch' ? `<em>~${tdMoney(it.amount)}</em>` : ''}</button>`;
+    }).join('');
+    let detail = '';
+    if (cur) {
+        const it = cur.it, k = cur.kind;
+        const amt = it.amount > 0 && k !== 'watch' ? `<p>${k === 'trim' ? 'ลดลงราว' : 'เติมราว'} <b>${tdMoney(it.amount)}</b> ให้กลับเข้าเป้า</p>` : '';
+        const tr = k === 'buy' && Array.isArray(it.tranches) && it.tranches.length ? `<p class="td-tr">${it.tranches.map(t => `ไม้${t.n} ${t.now ? 'ซื้อเลย' : '≤' + t.price.toFixed(2)} (${tdMoney(t.amount)})`).join(' · ')}</p>` : '';
+        const other = it.pf && it.pf.id !== activePortfolioId;
+        const goLabel = k === 'watch' ? `เปิด ${tdEsc(it.symbol)} →` : other ? `ไปพอร์ต ${tdEsc(it.pf.name)} →` : tdAssetIndex(it.id) < 0 ? `เปิด ${tdEsc(it.symbol)} →` : (k === 'review' ? 'ตั้งค่า →' : 'ซื้อ/ขาย →');
+        const pfLine = it.pf ? `<p class="td-pf">พอร์ต ${tdEsc(it.pf.name)}${other ? ' (ไม่ใช่พอร์ตที่เปิดอยู่)' : ''}</p>` : '';
+        detail = `<div class="td-detail tq-${k}-d"><p><b>${tdEsc(it.symbol)}</b> · ${tdEsc(it.why)}</p>${pfLine}${amt}${tr}<button type="button" class="td-go" onclick="todayTap('${tdEsc(it.id)}','${k}','${tdEsc(it.pf?.id || '')}')">${goLabel}</button></div>`;
+    }
     el.innerHTML = `
-        <button type="button" class="td-head" onclick="toggleToday()" aria-expanded="${todayOpen}">
+        <div class="td-head">
             <span class="td-title">☀️ วันนี้ทำอะไรดี${acts ? `<i class="td-count" aria-label="${acts} เรื่องน่าทำ">${acts}</i>` : ''}</span>
-            <small>${quiet ? `✅ พอร์ตอยู่ในแผน · ไม่ต้องทำอะไร · ถือ ${v.hold} ตัว` : `${acts ? acts + ' เรื่องน่าทำ' : 'ไม่มีอะไรต้องทำ'} · ${tdEsc(v.pfName)}`}</small>
-            ${quiet ? '' : `<i class="td-caret${todayOpen ? ' up' : ''}" aria-hidden="true"></i>`}
-        </button>
-        ${acts && !todayOpen ? `<div class="td-quick">${[
-            ...v.buy.map(it => `<button type="button" class="tq tq-buy" onclick="todayTap('${tdEsc(it.id)}','buy')"><b>ซื้อ</b>${tdEsc(it.symbol)}${it.amount > 0 ? `<em>~${tdMoney(it.amount)}</em>` : ''}</button>`),
-            ...v.trim.map(it => `<button type="button" class="tq tq-trim" onclick="todayTap('${tdEsc(it.id)}','trim')"><b>ลด</b>${tdEsc(it.symbol)}${it.amount > 0 ? `<em>~${tdMoney(it.amount)}</em>` : ''}</button>`),
-            ...v.review.map(it => `<button type="button" class="tq tq-review" onclick="todayTap('${tdEsc(it.id)}','review')"><b>ทบทวน</b>${tdEsc(it.symbol)}</button>`)
-        ].join('')}</div>` : ''}
-        ${tdGlanceHtml(v)}
-        ${todayOpen && !quiet ? `<div class="td-body">
-            ${group('🟢 ซื้อเพิ่ม', v.buy, 'buy')}
-            ${group('🟠 ทยอยขาย', v.trim, 'trim')}
-            ${group('🔍 ทบทวน', v.review, 'review')}
-            ${v.hold > 0 ? `<p class="td-hold">⏸️ ถือไว้เฉย ๆ ${v.hold} ตัว</p>` : ''}
-            ${group('👀 น่าจับตา (ยังไม่มีในพอร์ต)', v.watch, 'watch')}
-            
-        </div>` : ''}`;
+            <small>${acts ? `${acts} เรื่องน่าทำ · แตะเพื่อดูรายละเอียด` : `✅ พอร์ตอยู่ในแผน · ไม่ต้องทำอะไร · ถือ ${v.hold} ตัว`}</small>
+        </div>
+        ${items.length ? `<div class="td-quick">${chips}</div>` : ''}
+        ${detail}
+        ${tdGlanceHtml(v)}`;
     el.classList.toggle('has-acts', !!acts);
     el.hidden = false;
 }
@@ -4450,6 +4457,15 @@ window.addEventListener('storage', e => {
     else if (e.key === 'todayOpen2') { todayOpen = e.newValue === '1'; renderTodayCard(); }
 });
 document.addEventListener('DOMContentLoaded', renderTodayCard);
+// เปิดหน้าซื้อขายต่อ หลังสลับพอร์ตจากการ์ดวันนี้
+setTimeout(() => {
+    try {
+        const p = JSON.parse(sessionStorage.getItem('tdOpenAfter') || 'null');
+        if (!p) return;
+        sessionStorage.removeItem('tdOpenAfter');
+        if (tdAssetIndex(p.id) >= 0) todayTap(p.id, p.kind);
+    } catch { /* ignore */ }
+}, 900);
 if (document.readyState !== 'loading') setTimeout(renderTodayCard, 0);
 
 /* วงแหวนเป้าสัดส่วนรวม (มือถือ) · ครบ 100 = เขียว */

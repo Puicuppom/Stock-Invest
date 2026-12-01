@@ -4,7 +4,7 @@ import type { ChipSignal } from "@/hooks/useSrWatchlistTags";
 import type { SrHit } from "./sr-levels";
 
 export interface PfAsset { name: string; shares: number; avgCost: number; target: number; kind?: string }
-export interface TodayItem { id: string; symbol: string; why: string; amount?: number; score?: number | null }
+export interface TodayItem { id: string; symbol: string; why: string; amount?: number; score?: number | null; /** พอร์ตที่เรื่องนี้อยู่ (เมื่อรวมหลายพอร์ต) */ pf?: { id: string; name: string } }
 export interface TodayPlan { pfName: string; buy: TodayItem[]; trim: TodayItem[]; review: TodayItem[]; hold: number; watch: TodayItem[]; total: number }
 
 const CASH_NAMES = new Set(["USD", "THB", "CASH", "เงินสด"]);
@@ -35,6 +35,19 @@ export function readPortfolio(): { name: string; assets: PfAsset[] } | null {
     if (!Array.isArray(assets) || !assets.length) return null;
     return { name: pf.name || "พอร์ตหลัก", assets };
   } catch { return null; }
+}
+
+/** ทุกพอร์ตหุ้น (USD) ที่มีสินทรัพย์ → แจ้งเตือนได้ครบไม่ว่ากำลังเปิดพอร์ตไหน */
+export function readAllPortfolios(): { id: string; name: string; assets: PfAsset[] }[] {
+  try {
+    const idx = JSON.parse(localStorage.getItem("rbPortfolioIndex") || "null") as { list?: { id: string; name: string; cur?: string }[] } | null;
+    const list = idx?.list?.length ? idx.list : [{ id: "main", name: "พอร์ตหลัก" }];
+    return list.filter(p => p.cur !== "THB").flatMap(p => {
+      const key = p.id === "main" ? "myPortfolio" : `pf:${p.id}:myPortfolio`;
+      const assets = JSON.parse(localStorage.getItem(key) || "null") as PfAsset[] | null;
+      return Array.isArray(assets) && assets.length ? [{ id: p.id, name: p.name || "พอร์ตหลัก", assets }] : [];
+    });
+  } catch { return []; }
 }
 
 const symId = (name: string) => {

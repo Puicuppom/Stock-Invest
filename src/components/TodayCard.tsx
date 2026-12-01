@@ -9,55 +9,53 @@ const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
 /** การ์ดเดียวทุกเช้า: ซื้อเพิ่ม / ถือไว้ / ทยอยขาย / ทบทวน — แตะชื่อหุ้นเพื่อเปิดดู
  * ข้อมูลชุดเดียวกับการ์ดในหน้าปรับพอร์ต (ส่งผ่าน todayPlan:v1) */
+type Kind = "buy" | "trim" | "review" | "watch";
+const VERB: Record<Kind, string> = { buy: "ซื้อ", trim: "ลด", review: "ทบทวน", watch: "จับตา" };
+
+/** การ์ดแจ้งเตือนบนสุด: ปุ่มเรื่องน่าทำ (แตะ = ขยายรายละเอียดเรื่องนั้น) + แถบภาพรวม
+ * ข้อมูลชุดเดียวกับการ์ดในหน้าปรับพอร์ต (ส่งผ่าน todayPlan:v1) */
 export default function TodayCard({ signals, tags, quotes, watchIds, onOpen }: {
   signals: WatchlistSignals; tags: WatchlistSrTags; quotes: WatchlistQuotes; watchIds: string[]; onOpen: (id: string) => void;
 }) {
   const plan = useTodayView({ signals, tags, quotes, watchIds });
-  const [open, setOpen] = useState(false);
-  useEffect(() => { try { setOpen(localStorage.getItem("todayOpen2") === "1"); } catch { /* ignore */ } }, []);
+  const [sel, setSel] = useState<string | null>(null);
   if (!plan) return null;
-  const toggle = () => { setOpen(o => { try { localStorage.setItem("todayOpen2", o ? "0" : "1"); } catch { /* ignore */ } return !o; }); };
   const acts = plan.buy.length + plan.trim.length + plan.review.length;
-  const quiet = !acts && !plan.watch.length; // ไม่มีอะไรต้องทำ → เหลือบรรทัดเดียว
-  const Row = ({ it, kind }: { it: TodayViewItem; kind: "buy" | "trim" | "review" | "watch" }) => {
-    const tr = kind === "buy" ? it.tranches : null;
-    return (
-      <li>
-        <button type="button" className={`td-row td-${kind}`} onClick={() => onOpen(it.id)}>
-          <b>{it.symbol}</b>
-          <span>{it.why}</span>
-          {it.amount != null && it.amount > 0 && <em>{kind === "trim" ? "ลด" : "เติม"} ~{money(it.amount)}</em>}
-          {tr && <small className="td-tr">{tr.map(t => `ไม้${t.n} ${t.now ? "ซื้อเลย" : `≤${t.price.toFixed(2)}`} (${money(t.amount)})`).join(" · ")}</small>}
-        </button>
-      </li>
-    );
-  };
+  const items: { it: TodayViewItem; kind: Kind }[] = [
+    ...plan.buy.map(it => ({ it, kind: "buy" as Kind })), ...plan.trim.map(it => ({ it, kind: "trim" as Kind })),
+    ...plan.review.map(it => ({ it, kind: "review" as Kind })), ...plan.watch.map(it => ({ it, kind: "watch" as Kind })),
+  ];
+  const keyOf = (kind: Kind, it: TodayViewItem) => `${kind}:${it.pf?.id ?? ""}:${it.id}`;
+  const multi = new Set(items.map(x => x.it.pf?.id).filter(Boolean)).size > 1;
+  const cur = items.find(x => keyOf(x.kind, x.it) === sel) ?? null;
   return (
     <section className={`td-card${acts ? " has-acts" : ""}`}>
-      <button type="button" className="td-head" onClick={toggle} aria-expanded={open}>
+      <div className="td-head">
         <span className="td-title">☀️ วันนี้ทำอะไรดี{acts > 0 && <i className="td-count" aria-label={`${acts} เรื่องน่าทำ`}>{acts}</i>}</span>
-        <small>{quiet ? `✅ พอร์ตอยู่ในแผน · ไม่ต้องทำอะไร · ถือ ${plan.hold} ตัว` : `${acts ? `${acts} เรื่องน่าทำ` : "ไม่มีอะไรต้องทำ"} · ${plan.pfName}`}</small>
-        {!quiet && <i className={`td-caret${open ? " up" : ""}`} aria-hidden="true" />}
-      </button>
-      {/* มีเรื่องน่าทำ: โชว์ปุ่มลัดเด่น ๆ แม้การ์ดหุบอยู่ */}
-      {acts > 0 && !open && (
+        <small>{acts ? `${acts} เรื่องน่าทำ · แตะเพื่อดูรายละเอียด` : `✅ พอร์ตอยู่ในแผน · ไม่ต้องทำอะไร · ถือ ${plan.hold} ตัว`}</small>
+      </div>
+      {items.length > 0 && (
         <div className="td-quick">
-          {plan.buy.map(it => <button key={`b${it.id}`} type="button" className="tq tq-buy" onClick={() => onOpen(it.id)}><b>ซื้อ</b>{it.symbol}{it.amount ? <em>~{money(it.amount)}</em> : null}</button>)}
-          {plan.trim.map(it => <button key={`t${it.id}`} type="button" className="tq tq-trim" onClick={() => onOpen(it.id)}><b>ลด</b>{it.symbol}{it.amount ? <em>~{money(it.amount)}</em> : null}</button>)}
-          {plan.review.map(it => <button key={`r${it.id}`} type="button" className="tq tq-review" onClick={() => onOpen(it.id)}><b>ทบทวน</b>{it.symbol}</button>)}
+          {items.map(({ it, kind }) => {
+            const key = keyOf(kind, it);
+            return (
+              <button key={key} type="button" className={`tq tq-${kind}${sel === key ? " on" : ""}`} aria-expanded={sel === key} onClick={() => setSel(sel === key ? null : key)}>
+                <b>{VERB[kind]}</b>{it.symbol}{multi && it.pf ? <small className="tq-pf">{it.pf.name}</small> : null}{it.amount != null && it.amount > 0 && kind !== "watch" ? <em>~{money(it.amount)}</em> : null}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {cur && (
+        <div className={`td-detail tq-${cur.kind}-d`}>
+          <p><b>{cur.it.symbol}</b> · {cur.it.why}</p>
+          {cur.it.pf && <p className="td-pf">พอร์ต {cur.it.pf.name}</p>}
+          {cur.it.amount != null && cur.it.amount > 0 && cur.kind !== "watch" && <p>{cur.kind === "trim" ? "ลดลงราว" : "เติมราว"} <b>{money(cur.it.amount)}</b> ให้กลับเข้าเป้า</p>}
+          {cur.kind === "buy" && cur.it.tranches?.length ? <p className="td-tr">{cur.it.tranches.map(t => `ไม้${t.n} ${t.now ? "ซื้อเลย" : `≤${t.price.toFixed(2)}`} (${money(t.amount)})`).join(" · ")}</p> : null}
+          <button type="button" className="td-go" onClick={() => onOpen(cur.it.id)}>เปิด {cur.it.symbol} →</button>
         </div>
       )}
       <Glance v={plan} onOpen={onOpen} />
-      {open && !quiet && (
-        <div className="td-body">
-          {plan.buy.length > 0 && <><h4>🟢 ซื้อเพิ่ม</h4><ul>{plan.buy.map(it => <Row key={it.id} it={it} kind="buy" />)}</ul></>}
-          {plan.trim.length > 0 && <><h4>🟠 ทยอยขาย</h4><ul>{plan.trim.map(it => <Row key={it.id} it={it} kind="trim" />)}</ul></>}
-          {plan.review.length > 0 && <><h4>🔍 ทบทวน</h4><ul>{plan.review.map(it => <Row key={it.id} it={it} kind="review" />)}</ul></>}
-          {plan.hold > 0 && <p className="td-hold">⏸️ ถือไว้เฉย ๆ {plan.hold} ตัว</p>}
-          {plan.watch.length > 0 && <><h4>👀 น่าจับตา (ยังไม่มีในพอร์ต)</h4><ul>{plan.watch.map(it => <Row key={it.id} it={it} kind="watch" />)}</ul></>}
-          
-        </div>
-      )}
     </section>
   );
 }
