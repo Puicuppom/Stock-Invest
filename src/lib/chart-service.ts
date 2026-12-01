@@ -11,6 +11,8 @@ interface YahooChartResponse {
         shortName?: string;
         instrumentType?: string;
         quoteType?: string;
+        /** ช่วงเวลาซื้อขายของวันนี้ตามตลาดจริง (Yahoo ปรับตามเวลาฤดูร้อน/วันหยุด/ตารางใหม่ให้เอง) */
+        currentTradingPeriod?: { regular?: { start?: number; end?: number } };
       };
       timestamp?: number[];
       indicators?: {
@@ -32,6 +34,8 @@ export interface YahooChartData {
   longName: string | null;
   shortName: string | null;
   instrumentType: string | null;
+  /** unix วินาที เวลาปิดตลาดรอบปกติของวันล่าสุด (null = ไม่ทราบ) */
+  regularEnd?: number | null;
 }
 
 function formatCandleDate(timestamp: number, intraday: boolean): string {
@@ -113,6 +117,7 @@ export async function fetchYahooCandles(
     longName: result.meta?.longName ?? null,
     shortName: result.meta?.shortName ?? null,
     instrumentType: result.meta?.instrumentType ?? null,
+    regularEnd: result.meta?.currentTradingPeriod?.regular?.end ?? null,
   };
 }
 

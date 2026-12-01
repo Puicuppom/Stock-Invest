@@ -155,6 +155,8 @@ export interface StockData {
   company?: import("./financials").CompanyInfo | null;
   /** ราคาก่อนเปิด/หลังปิด (หุ้นสหรัฐ) */
   extended?: import("./yahoo-quote").ExtendedQuote | null;
+  /** unix วินาที เวลาปิดตลาดรอบปกติของวันล่าสุดจาก Yahoo (รองรับเวลาเปิดปิดที่เปลี่ยนในอนาคต) */
+  sessionEnd?: number | null;
   /** ข้อมูลเฉพาะ ETF: ค่าธรรมเนียม ขนาด หุ้นที่ถือ สัดส่วนกลุ่ม */
   etf?: import("./etf").EtfInfo | null;
   /** ข้อมูลเชิงลึก (เฉพาะหน้าวิเคราะห์): ช่วง P/E · งบรายไตรมาส · ปันผล · P/S */

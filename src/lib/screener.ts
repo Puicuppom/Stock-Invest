@@ -16,7 +16,8 @@ export const screeningStyles = {
 };
 export interface ScreeningCheck { label: string; value: string; passed: boolean | null; reason?: string }
 
-/* ── วันที่ตลาดปิดแล้ว ── ข้อมูลรายวันจาก Yahoo มีแท่งของวันที่ยังซื้อขายอยู่ (ปริมาณยังไม่ครบวัน) */
+/* ── วันที่ตลาดปิดแล้ว ── ข้อมูลรายวันจาก Yahoo มีแท่งของวันที่ยังซื้อขายอยู่ (ปริมาณยังไม่ครบวัน)
+ * ใช้เวลาปิดจริงจาก Yahoo (sessionEnd) ก่อน → ตลาดเปลี่ยนเวลา/ขยายเวลาก็ตามได้เอง · ไม่มีค่อยใช้ค่าคงที่สำรองด้านล่าง */
 const MARKET_SESSION = {
   US: { timeZone: "America/New_York", closeMinutes: 16 * 60 + 15 },
   TH: { timeZone: "Asia/Bangkok", closeMinutes: 16 * 60 + 45 },
@@ -36,6 +37,7 @@ export function isLastCandleComplete(data: StockData, now = new Date()): boolean
   const last = data.candles.at(-1);
   if (!last) return true;
   const { date, minutes } = marketNow(data.market, now);
+  if (last.date === date && data.sessionEnd && data.sessionEnd > 0) return now.getTime() >= (data.sessionEnd + 15 * 60) * 1000;
   return last.date !== date || minutes >= MARKET_SESSION[data.market].closeMinutes;
 }
 

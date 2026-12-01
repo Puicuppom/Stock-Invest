@@ -127,8 +127,11 @@ export function pickExtended(row: V7ExtRow, nowSec = Date.now() / 1000): Extende
     price != null && price > 0 && time != null && time > baseTime && nowSec - time < 16 * 3600
       ? { session, price, changePercent: (price / base - 1) * 100, time }
       : null;
-  if (state.startsWith("PRE")) return make("pre", row.preMarketPrice, row.preMarketTime) ?? make("post", row.postMarketPrice, row.postMarketTime);
-  return make("post", row.postMarketPrice, row.postMarketTime);
+  // ไม่ผูกกับชื่อสถานะ/เวลาตายตัว: เลือกราคานอกเวลาที่ "ใหม่กว่าราคาปิด" และล่าสุดที่สุด
+  // → ตลาดเปลี่ยนเวลาเปิดปิด เวลาฤดูร้อน หรือเพิ่มรอบใหม่ ก็ยังแสดงถูก
+  const pre = make("pre", row.preMarketPrice, row.preMarketTime), post = make("post", row.postMarketPrice, row.postMarketTime);
+  if (pre && post) return pre.time >= post.time ? pre : post;
+  return pre ?? post;
 }
 
 /** ราคาแบบเร็วสำหรับ Watchlist — ดึงหลายตัวในคำขอเดียว */

@@ -177,5 +177,6 @@ async function getStockDataRaw(
     extended,
     etf,
     deep: deepInfo,
+    sessionEnd: daily.regularEnd ?? null,
   };
 }
