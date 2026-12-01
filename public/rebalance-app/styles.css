@@ -2285,3 +2285,15 @@ html body #today-card.td-card { margin-top: 8px !important; }
 @media (max-width: 359px) { .hero-mascot { display: none !important; } }
 .hero-mascot { width: 108px !important; height: 92px !important; right: 82px !important; top: 34px !important; }
 .hero-mascot { top: 42px !important; } .hero > :not(.hero-mascot):not(.hero-ring) { position: relative; z-index: 1; }
+
+/* แพะเป็นภาพพื้นหลังการ์ดมูลค่าพอร์ต (ครึ่งขวา จางเข้าหาตัวเลข) + สีพื้นตามอารมณ์วันนี้ */
+.hero { overflow: hidden; isolation: isolate; }
+.hero[data-mood="up"] { background: linear-gradient(105deg, var(--ui-surface, #15111f) 38%, rgba(34, 197, 94, .26) 100%) !important; border-color: rgba(34, 197, 94, .35) !important; }
+.hero[data-mood="down"] { background: linear-gradient(105deg, var(--ui-surface, #15111f) 38%, rgba(59, 130, 246, .28) 100%) !important; border-color: rgba(59, 130, 246, .35) !important; }
+.hero[data-mood="flat"] { background: linear-gradient(105deg, var(--ui-surface, #15111f) 38%, rgba(251, 191, 36, .16) 100%) !important; }
+.hero .hero-mascot { top: auto !important; bottom: -6px !important; right: -8px !important; width: 64% !important; height: auto !important; max-height: 112% !important; aspect-ratio: 160 / 136; z-index: 0 !important; opacity: .95;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 38%); mask-image: linear-gradient(90deg, transparent 0, #000 38%); }
+.hero > :not(.hero-mascot) { position: relative; z-index: 1; }
+.hero .hero-ring { z-index: 2; }
+.hero .hero-ring { background: radial-gradient(circle, var(--ui-surface, #15111f) 62%, transparent 63%); border-radius: 50%; box-shadow: 0 0 0 4px rgba(21,17,31,.55), 0 6px 18px rgba(0,0,0,.35); }
+.hero .hero-mascot { right: -20px !important; width: 66% !important; }

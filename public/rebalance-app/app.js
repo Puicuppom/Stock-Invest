@@ -1719,12 +1719,13 @@ function updateDayChange() {
     if (!el) return;
     const { change, pct, known, open } = computeDayChange();
     const mascot = document.getElementById('hero-mascot');
-    if (!(known > 0)) { el.hidden = true; if (mascot) mascot.hidden = true; return; }
+    if (!(known > 0)) { el.hidden = true; if (mascot) { mascot.hidden = true; const h = mascot.closest('.hero'); if (h) delete h.dataset.mood; } return; }
     const up = change >= 0;
     // ตัวการ์ตูนตามอารมณ์พอร์ตวันนี้: ขึ้น ≥1% จรวด · ลง ≤−1% ร่มกันฝน · นิ่ง ๆ จิบกาแฟ
     if (mascot) {
         const mood = pct >= 1 ? 'up' : pct <= -1 ? 'down' : 'flat';
         if (mascot.dataset.mood !== mood) { mascot.dataset.mood = mood; mascot.src = `/mascot/${mood}.svg`; }
+        const hero = mascot.closest('.hero'); if (hero) hero.dataset.mood = mood;
         mascot.hidden = false;
     }
     const label = IS_FUND_PF ? 'NAV ล่าสุด' : open ? 'วันนี้' : 'ปิดล่าสุด';
