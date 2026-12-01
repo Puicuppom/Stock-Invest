@@ -2008,3 +2008,21 @@ html:root { font-size: 16px; }
 /* ป๊อปอัปแจ้งผล: หน้าตาเดียวกับทุกหน้า (เม็ดยาวขอบทองแดง ด้านบน) */
 .rb2 .toast { border-radius: 999px; padding: 10px 16px; font-weight: 600; color: #ffd9b8; border: 1px solid rgba(240, 149, 74, .45); background: color-mix(in srgb, var(--ui-surface) 92%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 10px 24px -8px rgba(0, 0, 0, .7); transition: opacity .25s, transform .3s cubic-bezier(.16, 1, .3, 1); }
 .rb2 .toast.error { color: #fca5a5; border-color: rgba(248, 113, 113, .55); }
+
+/* แผนซื้อ 3 ไม้ (หน้าต่างซื้อ/ขาย) — หน้าตาเดียวกับหน้าหุ้น */
+.rb2 .bp-box { border-color: rgba(34, 197, 94, .35); background: linear-gradient(135deg, rgba(34, 197, 94, .07), transparent 60%); }
+.rb2 .bp-budget { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ui-muted); }
+.rb2 .bp-budget input { width: 92px; height: 34px !important; min-height: 0 !important; padding: 0 10px; border-radius: 10px; border: 1px solid var(--ui-border); background: var(--ui-surface); color: var(--ui-text); font: inherit; font-weight: 700; text-align: right; }
+.rb2 .bp-hint { margin: 2px 0 8px; font-size: 12.5px; color: #ffd9b8; }
+.rb2 .bp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rb2 .bp-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--ui-border); background: var(--ui-surface); cursor: pointer; transition: border-color .2s, transform .12s; }
+.rb2 .bp-list li:hover { border-color: rgba(240, 149, 74, .55); }
+.rb2 .bp-list li:active { transform: scale(.98); }
+.rb2 .bp-list li.now { border-color: rgba(34, 197, 94, .55); }
+.rb2 .bp-n { font-size: 11.5px; font-weight: 800; color: var(--ui-muted); padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ui-text) 7%, transparent); white-space: nowrap; }
+.rb2 .bp-list li.now .bp-n { color: #4ade80; background: rgba(34, 197, 94, .14); }
+.rb2 .bp-what, .rb2 .bp-qty { display: grid; min-width: 0; }
+.rb2 .bp-what b { font-size: 14px; } .rb2 .bp-what small, .rb2 .bp-qty small { font-size: 11.5px; color: var(--ui-muted); }
+.rb2 .bp-qty { text-align: right; } .rb2 .bp-qty b { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.rb2 .bp-sum { margin: 10px 0 0; font-size: 13px; }
+.rb2 .bp-sum em { font-style: normal; color: #4ade80; font-size: 12px; margin-left: 4px; }

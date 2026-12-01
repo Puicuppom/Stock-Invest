@@ -19,21 +19,26 @@ export function supportZones(candles: Candle[]): PriceZone[] {
   return topZones(clusterZones(findSwingPoints(c, 5)), last, 4).filter(z => z.type === "support");
 }
 
-/** ราคาตั้งซื้อ 3 ไม้: ถ้าใกล้แนวรับอยู่แล้ว (≤2%) ไม้แรกซื้อได้เลย · แนวรับไม่พอ ใช้ระยะความผันผวน (ATR) แทน */
-export function trancheLevels(price: number, supports: PriceZone[], atr: number | null): { price: number; now: boolean; why: string }[] {
-  const sup = supports.map(z => z.price).filter(p => p < price * 1.02).sort((a, b) => b - a);
-  const step = atr && atr > 0 ? atr : price * 0.03;
+/** ราคาตั้งซื้อ 3 ไม้: ถ้าใกล้แนวรับอยู่แล้ว (≤2%) ไม้แรกซื้อได้เลย · ใช้แนวรับที่ไม่ลึกเกิน 25%
+ *  ระยะห่างแต่ละไม้ = ความผันผวนรายวัน (ATR) แต่ไม่น้อยกว่า 3% และไม่เกิน 7% ของราคา (หุ้นผันผวนสูงจะไม่ลึกเกินจริง)
+ *  (สูตรเดียวกับ public/rebalance-app/app.js › trancheLevels) */
+export const MAX_DEPTH = 0.25;
+export function trancheLevels(price: number, supports: PriceZone[] | number[], atr: number | null): { price: number; now: boolean; why: string }[] {
+  const floor = price * (1 - MAX_DEPTH);
+  const sup = (supports as (PriceZone | number)[]).map(z => (typeof z === "number" ? z : z.price))
+    .filter(p => p < price * 1.02 && p >= floor).sort((a, b) => b - a);
+  const step = Math.min(price * 0.07, Math.max(price * 0.03, atr && atr > 0 ? atr : price * 0.04));
   const out: { price: number; now: boolean; why: string }[] = [];
   if (sup[0] != null && price <= sup[0] * 1.02) out.push({ price, now: true, why: "ใกล้แนวรับแล้ว ซื้อได้เลย" });
+  let n = 0;
   for (const s of sup) {
     if (out.length >= 3) break;
-    if (out.some(o => Math.abs(o.price - s) / s < 0.015)) continue;
-    if (s >= price) continue;
-    out.push({ price: s, now: false, why: `แนวรับ ${out.filter(o => !o.now).length + 1}` });
+    if (s >= price || out.some(o => Math.abs(o.price - s) / s < 0.025)) continue;
+    out.push({ price: s, now: false, why: `แนวรับ ${++n}` });
   }
   while (out.length < 3) {
     const base = out.length ? out[out.length - 1].price : price;
-    out.push({ price: base - step * 1.5, now: false, why: "ต่ำลงอีก ~1.5 เท่าความผันผวนรายวัน" });
+    out.push({ price: Math.max(floor, base - step), now: false, why: `ต่ำลงอีก ${((step / price) * 100).toFixed(0)}% (ตามความผันผวน)` });
   }
   return out.slice(0, 3);
 }

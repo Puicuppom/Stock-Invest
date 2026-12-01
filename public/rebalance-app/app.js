@@ -383,7 +383,8 @@ function syncAssetValues() {
 const ANALYSIS_FRESH_MS = 5 * 60 * 1000;
 const analysisFresh = sym => {
     const c = priceCache[sym];
-    return !!(c && !c.error && c.analysisAt && Date.now() - c.analysisAt < ANALYSIS_FRESH_MS);
+    // ข้อมูลรุ่นเก่า (ยังไม่มีแนวรับทุกระดับสำหรับแผนซื้อ) → ดึงใหม่
+    return !!(c && !c.error && c.analysisAt && Array.isArray(c.supports) && Date.now() - c.analysisAt < ANALYSIS_FRESH_MS);
 };
 
 async function fetchPrices(fullRender = false, force = false) {
@@ -425,6 +426,9 @@ async function fetchPrices(fullRender = false, force = false) {
                     fairValue: data.fairValue || null,
                     srLevels: data.srLevels || null,
                     plan: data.plan || null,
+                    // แผนซื้อ 3 ไม้: แนวรับทุกระดับ + ความผันผวนรายวัน
+                    supports: Array.isArray(data.supports) ? data.supports : [],
+                    atr: Number.isFinite(data.atr) ? data.atr : null,
                 };
                 rememberPlan(symbol, data.plan);
             } else {
@@ -1706,6 +1710,7 @@ let assetSheetIndex = null;
 /* แผ่นของสินทรัพย์: 'trade' = ซื้อ/ขาย (เงินสด: เติม/ถอน) · 'settings' = ตั้งค่า */
 let assetSheetMode = 'settings';
 function openAssetSheet(index, mode = 'settings') {
+    buyPlanBudget = null;
     assetSheetIndex = index;
     assetSheetMode = mode;
     const a = myPortfolio[index];
@@ -1800,7 +1805,7 @@ function updateAssetGroup(index, newGroup) {
 function renderAssetSheetBody({ index, asset, cost, profit, profitPct, tradeSignal, action }) {
     const doneBtn = `<button class="btn-settings-done" type="button" onclick="closeAssetSheet()">เสร็จสิ้น</button>`;
     if (assetSheetMode === 'trade') {
-        return (isCashAsset(asset) ? renderCashBox(index, asset) : renderTradeBox(index, asset) + renderAvgCalc(asset)) + doneBtn;
+        return (isCashAsset(asset) ? renderCashBox(index, asset) : renderTradeBox(index, asset) + renderBuyPlan(asset) + renderAvgCalc(asset)) + doneBtn;
     }
     if (isCashAsset(asset)) {
         const adviceText = action ? action.text : '—';
@@ -3383,6 +3388,101 @@ function updateTradeTotal() {
     const el = document.getElementById('trade-total');
     if (el) el.textContent = q && p ? `รวม ${fmtTrade(q * p)}` : 'รวม —';
     updateAvgCalc();
+}
+
+/* ── แผนซื้อ 3 ไม้: งบที่ขาดจากเป้าสัดส่วน → ตั้งซื้อที่แนวรับ 3 ระดับ (40/30/30)
+ *    สูตรเดียวกับ src/lib/buy-plan.ts › trancheLevels · แตะไม้ = กรอกจำนวน/ราคาลงช่องซื้อ ── */
+const BUY_SPLIT = [0.4, 0.3, 0.3];
+function trancheLevels(price, supports, atr) {
+    const floor = price * 0.75;
+    const sup = (supports || []).filter(p => p < price * 1.02 && p >= floor).sort((a, b) => b - a);
+    const step = Math.min(price * 0.07, Math.max(price * 0.03, atr > 0 ? atr : price * 0.04));
+    const out = [];
+    if (sup[0] != null && price <= sup[0] * 1.02) out.push({ price, now: true, why: 'ใกล้แนวรับแล้ว ซื้อได้เลย' });
+    let n = 0;
+    for (const s of sup) {
+        if (out.length >= 3) break;
+        if (s >= price || out.some(o => Math.abs(o.price - s) / s < 0.025)) continue;
+        out.push({ price: s, now: false, why: `แนวรับ ${++n}` });
+    }
+    while (out.length < 3) {
+        const base = out.length ? out[out.length - 1].price : price;
+        out.push({ price: Math.max(floor, base - step), now: false, why: `ต่ำลงอีก ${Math.round(step / price * 100)}% (ตามความผันผวน)` });
+    }
+    return out.slice(0, 3);
+}
+let buyPlanBudget = null; // null = ใช้งบที่ขาดจากเป้าอัตโนมัติ
+function buyPlanDefault(asset) {
+    const total = myPortfolio.reduce((s, a) => s + (a.value || 0), 0);
+    const cash = myPortfolio.filter(isCashAsset).reduce((s, a) => s + (a.value || 0), 0);
+    if (!(total > 0) || !(asset.target > 0)) return null;
+    const gap = asset.target - (asset.value / total) * 100;
+    if (gap <= 0.5) return null;
+    const amt = gap / 100 * total;
+    return { amount: Math.round(cash > 0 ? Math.min(amt, cash) : amt), gap };
+}
+function renderBuyPlan(asset) {
+    if (IS_FUND_PF) return '';
+    const c = priceCache[asset.name], price = getPrice(asset.name);
+    if (!c || !(price > 0) || !Array.isArray(c.supports)) return '';
+    const def = buyPlanDefault(asset);
+    let saved = 0;
+    try { saved = Number(localStorage.getItem('buyBudget')) || 0; } catch { /* ignore */ }
+    const budget = buyPlanBudget ?? def?.amount ?? (saved || 500);
+    if (!(budget > 0)) return '';
+    const lv = trancheLevels(price, c.supports, c.atr);
+    const tr = lv.map((l, i) => ({ ...l, n: i + 1, amount: budget * BUY_SPLIT[i], shares: budget * BUY_SPLIT[i] / l.price }));
+    const sh = tr.reduce((s, t) => s + t.shares, 0), avg = budget / sh;
+    const hint = buyPlanBudget == null && def ? `💡 ต่ำกว่าเป้าสัดส่วน ${def.gap.toFixed(1)}% → งบที่ควรเติม` : buyPlanBudget == null && !def ? '✅ ถึงเป้าสัดส่วนแล้ว · ใส่งบเองได้ถ้าอยากซื้อเพิ่ม' : '';
+    return `
+        <div class="trade-box bp-box">
+            <div class="avg-top">
+                <span class="avg-title">แผนซื้อ 3 ไม้</span>
+                <label class="bp-budget">งบ ${CUR_SIGN}<input type="number" inputmode="decimal" min="0" value="${Math.round(budget)}" oninput="setBuyPlanBudget(this.value)" aria-label="งบซื้อ"></label>
+            </div>
+            ${hint ? `<p class="bp-hint">${hint}</p>` : ''}
+            <ol class="bp-list">
+                ${tr.map(t => `
+                <li class="${t.now ? 'now' : ''}" onclick="useTranche(${t.price}, ${t.shares})" role="button" tabindex="0" title="แตะเพื่อกรอกลงช่องซื้อ">
+                    <span class="bp-n">ไม้ ${t.n}</span>
+                    <span class="bp-what"><b>${t.now ? 'ซื้อได้เลย' : `ตั้งซื้อที่ ${CUR_SIGN}${fmt(t.price)}`}</b><small>${t.why}</small></span>
+                    <span class="bp-qty"><b>${t.shares >= 10 ? t.shares.toFixed(1) : t.shares.toFixed(2)} หุ้น</b><small>${CUR_SIGN}${Math.round(t.amount).toLocaleString('en-US')}</small></span>
+                </li>`).join('')}
+            </ol>
+            <p class="bp-sum">ทุนเฉลี่ยถ้าได้ครบ <b>${CUR_SIGN}${fmt(avg)}</b> <em>ถูกกว่าตอนนี้ ${((1 - avg / price) * 100).toFixed(1)}%</em></p>
+            <p class="avg-note">แตะไม้ = กรอกจำนวน/ราคาลงช่องซื้อด้านบน · ไม้ที่ราคาไม่ลงมาถึงเก็บเป็นเงินสด · ทบทวนเดือนละครั้ง</p>
+        </div>`;
+}
+function setBuyPlanBudget(v) {
+    const n = Number(v);
+    buyPlanBudget = n > 0 ? n : null;
+    if (n > 0) { try { localStorage.setItem('buyBudget', String(n)); } catch { /* ignore */ } }
+    clearTimeout(setBuyPlanBudget.t);
+    setBuyPlanBudget.t = setTimeout(() => {
+        const asset = myPortfolio[assetSheetIndex];
+        const box = document.querySelector('.bp-box');
+        if (!asset || !box) return;
+        const focused = document.activeElement && box.contains(document.activeElement);
+        const tmp = document.createElement('div');
+        tmp.innerHTML = renderBuyPlan(asset);
+        const fresh = tmp.firstElementChild;
+        if (!fresh) return;
+        // อัปเดตเฉพาะรายการไม้ ไม่ทับช่องที่กำลังพิมพ์
+        box.querySelector('.bp-list').replaceWith(fresh.querySelector('.bp-list'));
+        box.querySelector('.bp-sum').replaceWith(fresh.querySelector('.bp-sum'));
+        const h = box.querySelector('.bp-hint'); if (h) h.remove();
+        if (!focused) box.replaceWith(fresh);
+    }, 250);
+}
+function useTranche(price, shares) {
+    const q = document.getElementById('trade-qty'), p = document.getElementById('trade-price');
+    if (!q || !p) return;
+    q.value = formatInputVal(shares, 4).replace(/\.?0+$/, '');
+    p.value = formatInputVal(price, 2);
+    p.dataset.touched = '1';
+    updateTradeTotal();
+    q.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    showToast(`กรอกแล้ว: ${q.value} หุ้น ที่ ${CUR_SIGN}${fmt(price)} · กดซื้อเมื่อได้ราคานี้`);
 }
 
 /* ── คำนวณถัวเฉลี่ย: เติมเงินเท่านี้ที่ราคานี้ ต้นทุนเหลือเท่าไหร่ / อยากให้ทุนเหลือเท่านี้ ต้องเติมเท่าไหร่ ── */
