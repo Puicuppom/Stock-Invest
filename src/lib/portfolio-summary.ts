@@ -51,7 +51,12 @@ export async function computeSummary(): Promise<PortfolioSummary> {
     const missing: string[] = [];
     for (const a of p.assets) {
       const shares = a.shares ?? 0;
-      if (isCash(a)) { cash += shares; continue; }
+      if (isCash(a)) {
+        // เงินสดบาทในพอร์ต USD: จำนวนเป็นบาท → แปลงเป็น USD ก่อน (เดี๋ยวคูณเรตกลับเป็นบาทด้านล่าง)
+        const thbInUsdPf = p.cur === "USD" && /^THB$/i.test(String(a.name ?? ""));
+        cash += thbInUsdPf ? (usdThb ? shares / usdThb : 0) : shares;
+        continue;
+      }
       const sym = String(a.name).toUpperCase();
       const px = price.get(p.cur === "USD" ? resolveSymbol(sym, /\.BK$/i.test(sym) ? "TH" : "US").toUpperCase() : sym);
       if (!px) { missing.push(sym); continue; }
