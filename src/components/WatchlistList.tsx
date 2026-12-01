@@ -4,6 +4,7 @@ import { attachRowGestures } from "@/lib/row-gestures";
 import StockLogo from "./StockLogo";
 import { StockFoundCard, useStockLookupAll } from "./StockLookup";
 import TodayCard from "./TodayCard";
+import ExtIcon from "./ExtIcon";
 import { STAGE_INFO } from "@/lib/stage";
 import RevIcon from "./RevIcon";
 import { displaySymbol, normalizeInput } from "@/lib/symbol";
@@ -167,7 +168,7 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
                 <Spark values={sig?.spark} />
                 <span className="wl-price">
                   <b>{hasPrice ? `${currency}${fmtPrice(price)}` : <i className="sk sk-price" />}</b>
-                  {ext && <small className={`wl-ext ${ext.changePercent >= 0 ? "up" : "down"}`}><span title={ext.session === "pre" ? "ก่อนเปิด" : "หลังปิด"}>{ext.session === "pre" ? "🌅" : "🌙"} {fmtPrice(ext.price)} {ext.changePercent >= 0 ? "+" : ""}{ext.changePercent.toFixed(2)}%</span></small>}
+                  {ext && <small className={`wl-ext ${ext.changePercent >= 0 ? "up" : "down"}`}><span><ExtIcon session={ext.session} size={11} /> {fmtPrice(ext.price)} {ext.changePercent >= 0 ? "+" : ""}{ext.changePercent.toFixed(2)}%</span></small>}
                 </span>
                 <span className={`wl-chg ${hasPrice ? (up ? "up" : "down") : ""}`}>
                   {hasPrice ? `${up ? "+" : ""}${change.toFixed(2)}%` : <i className="sk sk-chg" />}

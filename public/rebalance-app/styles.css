@@ -2116,3 +2116,5 @@ html:root { font-size: 16px; }
 .st-1 { --stg: #eab308; } .st-2 { --stg: #22c55e; } .st-3 { --stg: #fb923c; } .st-4 { --stg: #ef4444; }
 .rb2 .cr-stage { display: inline-grid; place-items: center; min-width: 24px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: 10.5px; font-weight: 800; color: var(--stg); background: color-mix(in srgb, var(--stg) 15%, transparent); border: 1px solid color-mix(in srgb, var(--stg) 40%, transparent); }
 .rb2 .bp-stage4 { margin: 4px 0 0; font-size: 12.5px; font-weight: 600; color: #fca5a5; }
+/* ไอคอนก่อนเปิด/หลังปิด: เส้นเรียบ ไม่มีสี (เหมือน Watchlist) */
+.ext-ico { display: inline-block; vertical-align: -1px; color: var(--ui-muted); flex: none; margin-right: 2px; }

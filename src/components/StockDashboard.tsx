@@ -1,3 +1,4 @@
+import ExtIcon from "./ExtIcon";
 import StockLogo from "./StockLogo";
 import RevIcon from "./RevIcon";
 import type { ReversalTag } from "@/lib/reversal";
@@ -149,7 +150,7 @@ export default function StockDashboard({
           </div>
           {extended && (
             <p className="dash-ext" title="ราคานอกเวลาทำการ คนซื้อขายน้อย ราคาเหวี่ยงง่าย · สัญญาณต่าง ๆ ยังใช้ราคาปิด">
-              <span title={extended.session === "pre" ? "ก่อนเปิด" : "หลังปิด"}>{extended.session === "pre" ? "🌅" : "🌙"}</span> <b>{formatPrice(extended.price)}</b>{" "}
+              <ExtIcon session={extended.session} size={13} /> <b>{formatPrice(extended.price)}</b>{" "}
               <em className={extended.changePercent >= 0 ? "change-up" : "change-down"}>{extended.changePercent >= 0 ? "+" : ""}{extended.changePercent.toFixed(2)}%</em>
             </p>
           )}

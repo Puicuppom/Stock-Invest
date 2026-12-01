@@ -2016,7 +2016,7 @@ function extLineHtml(asset) {
     // มูลค่าที่เปลี่ยนจากราคาปิดปกติ ตามจำนวนหุ้นที่ถือ
     const extValue = (asset.shares || 0) * e.price;
     const amt = extValue > 0 ? extValue - extValue / (1 + e.changePercent / 100) : 0;
-    return `<small class="cr-ext ${up ? 'gain' : 'loss'}" title="${e.session === 'pre' ? 'ราคาก่อนตลาดเปิด' : 'ราคาหลังตลาดปิด'}"><span>${e.session === 'pre' ? '🌅' : '🌙'}</span> ${fmtTrade(e.price)} <i class="cr-chg">${up ? '+' : ''}${fmt(e.changePercent, 2)}%</i>${amt ? `<em class="cr-amt"> (${up ? '+' : '−'}${fmtUsd(Math.abs(amt))})</em>` : ''}</small>`;
+    return `<small class="cr-ext ${up ? 'gain' : 'loss'}" title="${e.session === 'pre' ? 'ราคาก่อนตลาดเปิด' : 'ราคาหลังตลาดปิด'}">${extIco(e.session)} ${fmtTrade(e.price)} <i class="cr-chg">${up ? '+' : ''}${fmt(e.changePercent, 2)}%</i>${amt ? `<em class="cr-amt"> (${up ? '+' : '−'}${fmtUsd(Math.abs(amt))})</em>` : ''}</small>`;
 }
 
 function crValueHtml(asset) {
@@ -2122,11 +2122,18 @@ function appendAssetCard(list, payload) {
 }
 
 /* โลโก้หุ้นจาก Financial Modeling Prep — โหลดไม่ได้ก็ลบรูปทิ้ง เหลือกล่องชื่อย่อเดิม */
+/* ไอคอนราคานอกเวลา (ไม่มีสี) · แบบเดียวกับหน้า Watchlist */
+function extIco(session) {
+    const pre = session === 'pre';
+    const d = pre ? '<path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 2v5M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M8 6l4-4 4 4"/>' : '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>';
+    return `<svg class="ext-ico" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${pre ? 'ก่อนเปิด' : 'หลังปิด'}"><title>${pre ? 'ก่อนตลาดเปิด' : 'หลังตลาดปิด'}</title>${d}</svg>`;
+}
+
 function logoImg(asset) {
     if (isCashAsset(asset) || IS_FUND_PF) return '';
     const raw = String(asset.name || '').toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
     // DR ไทย (NVDA01.BK) → โลโก้หุ้นแม่
-    const sym = (/^([A-Z]{1,8})\d{2}\.BK$/.exec(raw) || [])[1] || raw;
+    const sym = (/^([A-Z]{1,8})\d{2}(\.BK)?$/.exec(raw) || [])[1] || raw;
     if (!sym) return '';
     const ok = logoSeenSet().has(sym) ? ' ok' : '';
     return `<img class="asset-logo${ok}" src="/api/logo/${encodeURIComponent(sym)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add('ok');logoMarkSeen('${sym}')" onerror="this.remove()">`;

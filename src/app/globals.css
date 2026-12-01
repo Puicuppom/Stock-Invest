@@ -2273,3 +2273,5 @@ html body .dash-top .dash-refresh { display: none !important; }
 /* DR ไทย → หุ้นแม่ */
 .dr-badge { display: inline-flex; align-items: center; margin-top: 4px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(167, 139, 250, .45); background: rgba(167, 139, 250, .12); color: #c4b5fd; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .dr-badge.muted { cursor: default; color: var(--muted); border-color: var(--border); background: transparent; }
+/* ไอคอนก่อนเปิด/หลังปิด: เส้นเรียบ ไม่มีสี */
+.ext-ico { display: inline-block; vertical-align: -1px; color: var(--muted); flex: none; }
