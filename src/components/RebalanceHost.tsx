@@ -7,7 +7,8 @@ import { usePathname } from "next/navigation";
 export default function RebalanceHost() {
   const path = usePathname();
   const active = path === "/rebalance";
-  const [mounted, setMounted] = useState(active);
+  // เริ่ม false เสมอ (ฝั่งเซิร์ฟเวอร์ไม่มี window) แล้วเปิดใน effect
+  const [mounted, setMounted] = useState(false);
   const [rect, setRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
