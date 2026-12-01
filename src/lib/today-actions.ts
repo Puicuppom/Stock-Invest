@@ -30,6 +30,8 @@ const symId = (name: string) => {
   const s = String(name).toUpperCase();
   return s.endsWith(".BK") ? `${s.slice(0, -3)}::TH` : `${s}::US`;
 };
+/** พอร์ตนี้ถือหุ้น id อยู่ไหม */
+export const holdsStock = (pf: { assets: PfAsset[] }, id: string) => pf.assets.some(a => !isCash(a) && symId(a.name) === id);
 const near = (hits: SrHit[] | undefined, kind: SrHit["kind"]) => (hits ?? []).find(h => h.kind === kind) ?? null;
 
 export function buildTodayPlan(

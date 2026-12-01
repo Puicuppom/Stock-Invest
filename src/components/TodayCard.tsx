@@ -1,44 +1,24 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { WatchlistSignals, WatchlistSrTags, WatchlistQuotes } from "@/hooks/useSrWatchlistTags";
-import { buildTodayPlan, readPortfolio, type TodayItem } from "@/lib/today-actions";
-import { getPrices, priceKey } from "@/lib/live-prices";
-import { getCachedStock } from "@/hooks/useSrWatchlistTags";
-import { buildBuyPlan } from "@/lib/buy-plan";
-import { completedCandles } from "@/lib/screener";
+import { useTodayView } from "@/hooks/useTodayView";
+import type { TodayViewItem } from "@/lib/today-view";
 
 const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
-/** การ์ดเดียวทุกเช้า: ซื้อเพิ่ม / ถือไว้ / ทยอยขาย / ทบทวน — แตะชื่อหุ้นเพื่อเปิดดู */
+/** การ์ดเดียวทุกเช้า: ซื้อเพิ่ม / ถือไว้ / ทยอยขาย / ทบทวน — แตะชื่อหุ้นเพื่อเปิดดู
+ * ข้อมูลชุดเดียวกับการ์ดในหน้าปรับพอร์ต (ส่งผ่าน todayPlan:v1) */
 export default function TodayCard({ signals, tags, quotes, watchIds, onOpen }: {
   signals: WatchlistSignals; tags: WatchlistSrTags; quotes: WatchlistQuotes; watchIds: string[]; onOpen: (id: string) => void;
 }) {
-  const [pf, setPf] = useState<ReturnType<typeof readPortfolio>>(null);
+  const plan = useTodayView({ signals, tags, quotes, watchIds });
   const [open, setOpen] = useState(true);
-  useEffect(() => {
-    setPf(readPortfolio());
-    try { setOpen(localStorage.getItem("todayOpen") !== "0"); } catch { /* ignore */ }
-    const onStore = (e: StorageEvent) => { if (!e.key || /myPortfolio|rbActivePortfolio/.test(e.key)) setPf(readPortfolio()); };
-    window.addEventListener("storage", onStore);
-    return () => window.removeEventListener("storage", onStore);
-  }, []);
-  const plan = useMemo(() => {
-    if (!pf) return null;
-    const shared = getPrices();
-    const price = (id: string) => quotes[id]?.price ?? shared[priceKey(id)]?.price ?? signals[id]?.price ?? null;
-    return buildTodayPlan(pf, price, signals, tags, watchIds);
-  }, [pf, signals, tags, quotes, watchIds]);
+  useEffect(() => { try { setOpen(localStorage.getItem("todayOpen") !== "0"); } catch { /* ignore */ } }, []);
   if (!plan) return null;
   const toggle = () => { setOpen(o => { try { localStorage.setItem("todayOpen", o ? "0" : "1"); } catch { /* ignore */ } return !o; }); };
   const acts = plan.buy.length + plan.trim.length + plan.review.length;
-  // ซื้อเพิ่ม: บอกราคาตั้งซื้อ 3 ไม้ (แนวรับ) ด้วย ไม่ใช่แค่ยอดเงิน
-  const tranchesOf = (it: TodayItem) => {
-    const d = getCachedStock(it.id), p = quotes[it.id]?.price ?? d?.lastClose;
-    if (!d || !p || !it.amount) return null;
-    return buildBuyPlan(it.amount, p, completedCandles(d))?.tranches ?? null;
-  };
-  const Row = ({ it, kind }: { it: TodayItem; kind: "buy" | "trim" | "review" | "watch" }) => {
-    const tr = kind === "buy" ? tranchesOf(it) : null;
+  const Row = ({ it, kind }: { it: TodayViewItem; kind: "buy" | "trim" | "review" | "watch" }) => {
+    const tr = kind === "buy" ? it.tranches : null;
     return (
       <li>
         <button type="button" className={`td-row td-${kind}`} onClick={() => onOpen(it.id)}>

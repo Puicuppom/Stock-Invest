@@ -3,6 +3,7 @@ import { getStockData } from "@/lib/stock-service";
 import { classifyAsset } from "@/lib/portfolio-plan";
 import { supportZones } from "@/lib/buy-plan";
 import { atrSeries } from "@/lib/indicators";
+import { completedCandles } from "@/lib/screener";
 import { buildSrLevels, nearestSrLevels, type SrLevel } from "@/lib/sr-levels";
 import type { PivotLevels, PriceZone, SrMode } from "@/lib/types";
 
@@ -48,8 +49,9 @@ export async function GET(request: NextRequest) {
       // จัดกลุ่มอัตโนมัติ (หน้าปรับพอร์ต)
       plan: classifyAsset(data),
       // แผนซื้อ 3 ไม้ในหน้าปรับพอร์ต: แนวรับทุกระดับ + ความผันผวนรายวัน
-      supports: supportZones(data.candles).map(z => Math.round(z.price * 10000) / 10000),
-      atr: (() => { const a = atrSeries(data.candles).at(-1); return a != null && Number.isFinite(a) ? Math.round(a * 10000) / 10000 : null; })(),
+      // ใช้แท่งที่ปิดแล้วเหมือนหน้าหุ้น/Watchlist → ไม้ซื้อตรงกันทุกหน้า
+      supports: supportZones(completedCandles(data)).map(z => Math.round(z.price * 10000) / 10000),
+      atr: (() => { const a = atrSeries(completedCandles(data)).at(-1); return a != null && Number.isFinite(a) ? Math.round(a * 10000) / 10000 : null; })(),
     }, { headers: { "Cache-Control": CDN_CACHE } });
   } catch {
     return NextResponse.json({ error: "โหลดราคาไม่สำเร็จ" }, { status: 502 });

@@ -4088,3 +4088,63 @@ async function resendPush(t, btn) {
     } catch { showToast('ส่งไม่สำเร็จ', 'error'); }
     finally { if (btn) setTimeout(() => { btn.disabled = false; }, 20000); }
 }
+
+/* ── ☀️ วันนี้ทำอะไรดี: ชุดเดียวกับหน้า Watchlist (คำนวณที่หน้าหลัก ส่งผ่าน todayPlan:v1) ── */
+let todayView = null;
+try { todayView = JSON.parse(localStorage.getItem('todayPlan:v1') || 'null'); } catch { /* ignore */ }
+let todayOpen = true;
+try { todayOpen = localStorage.getItem('todayOpen') !== '0'; } catch { /* ignore */ }
+const tdEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const tdMoney = n => '$' + Math.round(n).toLocaleString('en-US');
+function tdAssetIndex(id) {
+    const [sym, mkt] = String(id).split('::');
+    const want = (mkt === 'TH' ? sym + '.BK' : sym).toUpperCase();
+    return myPortfolio.findIndex(a => String(a.name).toUpperCase() === want);
+}
+function todayTap(id, kind) {
+    const i = kind === 'watch' ? -1 : tdAssetIndex(id);
+    if (i >= 0) { openAssetSheet(i, kind === 'review' ? 'settings' : 'trade'); return; }
+    try { (window.top || window).location.href = '/?open=' + encodeURIComponent(id); } catch { location.href = '/?open=' + encodeURIComponent(id); }
+}
+function toggleToday() {
+    todayOpen = !todayOpen;
+    try { localStorage.setItem('todayOpen', todayOpen ? '1' : '0'); } catch { /* ignore */ }
+    renderTodayCard();
+}
+function renderTodayCard() {
+    const el = document.getElementById('today-card');
+    if (!el) return;
+    const v = todayView;
+    if (IS_FUND_PF || !v) { el.hidden = true; return; }
+    const acts = v.buy.length + v.trim.length + v.review.length;
+    const row = (it, kind) => {
+        const tr = kind === 'buy' && Array.isArray(it.tranches) ? it.tranches : null;
+        const amt = it.amount > 0 ? `<em>${kind === 'trim' ? 'ลด' : 'เติม'} ~${tdMoney(it.amount)}</em>` : '';
+        const trs = tr ? `<small class="td-tr">${tr.map(t => `ไม้${t.n} ${t.now ? 'ซื้อเลย' : '≤' + t.price.toFixed(2)} (${tdMoney(t.amount)})`).join(' · ')}</small>` : '';
+        return `<li><button type="button" class="td-row td-${kind}" onclick="todayTap('${tdEsc(it.id)}','${kind}')"><b>${tdEsc(it.symbol)}</b><span>${tdEsc(it.why)}</span>${amt}${trs}</button></li>`;
+    };
+    const group = (title, list, kind) => list.length ? `<h4>${title}</h4><ul>${list.map(it => row(it, kind)).join('')}</ul>` : '';
+    el.innerHTML = `
+        <button type="button" class="td-head" onclick="toggleToday()" aria-expanded="${todayOpen}">
+            <span class="td-title">☀️ วันนี้ทำอะไรดี</span>
+            <small>${acts ? acts + ' เรื่องน่าทำ' : 'ไม่มีอะไรต้องทำ'} · ${tdEsc(v.pfName)}</small>
+            <i class="td-caret${todayOpen ? ' up' : ''}" aria-hidden="true"></i>
+        </button>
+        ${todayOpen ? `<div class="td-body">
+            ${group('🟢 ซื้อเพิ่ม', v.buy, 'buy')}
+            ${group('🟠 ทยอยขาย', v.trim, 'trim')}
+            ${group('🔍 ทบทวน', v.review, 'review')}
+            <p class="td-hold">⏸️ ถือไว้เฉย ๆ ${v.hold} ตัว${!acts ? ' · พอร์ตอยู่ในแผน ไม่ต้องทำอะไร 👍' : ''}</p>
+            ${group('👀 น่าจับตา (ยังไม่มีในพอร์ต)', v.watch, 'watch')}
+            <p class="td-foot">ข้อมูลชุดเดียวกับหน้า Watchlist · คิดจากเป้าสัดส่วน + คะแนนหุ้น + แนวรับ/ต้าน · ใช้ช่วยตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
+        </div>` : ''}`;
+    el.hidden = false;
+}
+function setTodayView(v) { todayView = v; renderTodayCard(); }
+try { new BroadcastChannel('investpui-today').onmessage = e => setTodayView(e.data); } catch { /* ignore */ }
+window.addEventListener('storage', e => {
+    if (e.key === 'todayPlan:v1') { try { setTodayView(JSON.parse(e.newValue || 'null')); } catch { /* ignore */ } }
+    else if (e.key === 'todayOpen') { todayOpen = e.newValue !== '0'; renderTodayCard(); }
+});
+document.addEventListener('DOMContentLoaded', renderTodayCard);
+if (document.readyState !== 'loading') setTimeout(renderTodayCard, 0);

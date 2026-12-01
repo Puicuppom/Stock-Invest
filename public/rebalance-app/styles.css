@@ -2026,3 +2026,27 @@ html:root { font-size: 16px; }
 .rb2 .bp-qty { text-align: right; } .rb2 .bp-qty b { font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .rb2 .bp-sum { margin: 10px 0 0; font-size: 13px; }
 .rb2 .bp-sum em { font-style: normal; color: #4ade80; font-size: 12px; margin-left: 4px; }
+
+/* ☀️ วันนี้ทำอะไรดี (เหมือนหน้า Watchlist) */
+.td-card { margin: 4px 0 12px; border-radius: 18px; border: 1px solid rgba(240, 149, 74, .4); background: linear-gradient(135deg, rgba(240, 149, 74, .10), rgba(236, 111, 154, .05) 60%, var(--surface)); overflow: hidden; }
+.td-head { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 10px; width: 100%; padding: 12px 14px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.td-title { font-weight: 800; font-size: 15.5px; }
+.td-head small { grid-row: 2; color: var(--muted); font-size: 12px; }
+.td-caret { grid-row: 1 / span 2; grid-column: 2; align-self: center; width: 14px; height: 14px; transition: transform .25s; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0954a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / 14px; }
+.td-caret.up { transform: rotate(180deg); }
+.td-body { padding: 0 14px 12px; display: grid; gap: 6px; }
+.td-body h4 { margin: 6px 0 2px; font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.td-body ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.td-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 9px 11px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.td-row b { font-size: 14px; }
+.td-row span { font-size: 12px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-row em { font-style: normal; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.td-buy { border-left: 3px solid #22c55e; } .td-buy em { color: #4ade80; background: rgba(34, 197, 94, .12); }
+.td-trim { border-left: 3px solid #fb923c; } .td-trim em { color: #fdba74; background: rgba(251, 146, 60, .12); }
+.td-review { border-left: 3px solid #a78bfa; }
+.td-watch { border-left: 3px solid #ec6f9a; }
+.td-hold { margin: 4px 0 0; font-size: 13px; }
+.td-foot { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+.td-row .td-tr { grid-column: 1 / -1; font-size: 11.5px; color: #86efac; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#today-card { margin: 12px 0 4px; }
+#today-card[hidden] { display: none; }

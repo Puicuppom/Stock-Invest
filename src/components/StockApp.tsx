@@ -466,7 +466,7 @@ export default function StockApp() {
         />
       )}
       {/* หุ้นที่ถืออยู่ → แผนซื้ออยู่ในหน้าปรับพอร์ต (หน้าต่างซื้อ/ขาย) · ที่นี่แสดงเฉพาะหุ้นที่ยังไม่ได้ถือ */}
-      {tab === "overview" && selectedData && activeItem && selectedData.assetKind !== "gold-spot" && !held.includes(watchlistId(activeItem)) && (
+      {tab === "overview" && selectedData && activeItem && selectedData.assetKind !== "gold-spot" && (
         <BuyPlanCard id={watchlistId(activeItem)} price={selectedData.lastClose} candles={doneCandles} stop={tradePlan?.stopLoss ?? null} fmt={fmtMoney} cur={curSign} />
       )}
       {tab === "overview" && dca && selectedData && <DcaTimingCard t={dca} market={selectedData.market} />}

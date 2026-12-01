@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Candle } from "@/lib/types";
 import { buildBuyPlan } from "@/lib/buy-plan";
-import { readPortfolio, suggestBudget } from "@/lib/today-actions";
+import { holdsStock, readPortfolio, suggestBudget } from "@/lib/today-actions";
 import { getPrices, priceKey } from "@/lib/live-prices";
 
 const PRESETS = [250, 500, 1000, 2000];
@@ -18,8 +18,8 @@ export default function BuyPlanCard({ id, price, candles, stop, fmt, cur }: {
     const pf = readPortfolio();
     const shared = getPrices();
     const s = pf ? suggestBudget(pf, id, sid => shared[priceKey(sid)]?.price ?? (sid === id ? price : null)) : null;
-    if (s && s.amount > 0) { setBudget(s.amount); setHint(`ต่ำกว่าเป้าสัดส่วน ${s.gapPct.toFixed(1)}% → งบที่ควรเติม`); return; }
-    setHint(null);
+    if (s && s.amount > 0) { setBudget(s.amount); setHint(`💡 ต่ำกว่าเป้าสัดส่วน ${s.gapPct.toFixed(1)}% → งบที่ควรเติม`); return; }
+    setHint(pf && holdsStock(pf, id) ? "✅ ถึงเป้าสัดส่วนแล้ว · ใส่งบเองได้ถ้าอยากซื้อเพิ่ม" : null);
     try { const v = Number(localStorage.getItem("buyBudget")); if (v > 0) setBudget(v); } catch { /* ignore */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -37,7 +37,7 @@ export default function BuyPlanCard({ id, price, candles, stop, fmt, cur }: {
         </label>
       </div>
       <div className="bp-presets">{PRESETS.map(v => <button key={v} type="button" className={budget === v ? "on" : ""} onClick={() => pick(v)}>{cur}{v.toLocaleString("en-US")}</button>)}</div>
-      {hint && <p className="bp-hint">💡 {hint}</p>}
+      {hint && <p className="bp-hint">{hint}</p>}
       <ol className="bp-list">
         {plan.tranches.map(t => (
           <li key={t.n} className={t.now ? "now" : ""}>
