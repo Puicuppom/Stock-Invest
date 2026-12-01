@@ -1587,6 +1587,9 @@ function getAction(diff, asset) {
     return { cls: 'hold', text: 'สมดุล' };
 }
 
+/* เงินสดทุกสกุล (USD + THB) ใช้เป้าร่วมกัน */
+function cashTargetTotal() { return myPortfolio.filter(isCashAsset).reduce((s, a) => s + (a.target || 0), 0); }
+
 function computePortfolio() {
     updatePeakValues();
     let totalValue = 0, totalTarget = 0;
@@ -1605,6 +1608,26 @@ function computePortfolio() {
         const tradeSignal = getTradeSignal(asset);
         return { index, asset, curPct, ideal, diff, action: getAction(diff, asset), cost, profit, profitPct, tradeSignal };
     });
+
+    // เงินสดรวม: เทียบยอดรวม USD+THB กับเป้ารวม · ขาด → เติมที่แถวบาท (เงินเข้าเป็นบาท) · เกิน → ลดที่แถวที่มีเงินมากสุด
+    const cashRows = assets.filter(x => isCashAsset(x.asset));
+    if (cashRows.length > 1) {
+        const cv = cashRows.reduce((s, x) => s + (x.asset.value || 0), 0);
+        const ct = cashRows.reduce((s, x) => s + (x.asset.target || 0), 0);
+        const diff = totalValue * ct / 100 - cv;
+        const pick = diff > 0
+            ? (cashRows.find(x => isThbCash(x.asset)) || cashRows[0])
+            : cashRows.reduce((a, b) => ((b.asset.value || 0) > (a.asset.value || 0) ? b : a));
+        const pct = totalValue > 0 ? cv / totalValue * 100 : 0;
+        cashRows.forEach(x => {
+            x.cashPool = { pct, target: ct };
+            x.diff = x === pick ? diff : 0;
+            x.ideal = (x.asset.value || 0) + x.diff;
+            x.action = x === pick ? getAction(diff, x.asset) : { cls: 'hold', text: 'พอดี' };
+            // แถวบาท: บอกจำนวนเป็นบาท
+            if (x === pick && isThbCash(x.asset) && Math.abs(diff) > 0.01 && fxRateNow() > 0) x.action = { cls: diff > 0 ? 'buy' : 'sell', text: `${diff > 0 ? 'เติม' : 'ลด'} ฿${fmt(Math.abs(diff) * fxRateNow(), 0)}` };
+        });
+    }
 
     return { totalValue, totalTarget, assets };
 }
@@ -1885,13 +1908,13 @@ function renderAssetSheetBody({ index, asset, cost, profit, profitPct, tradeSign
         ${renderGroupSelectHtml(index, asset)}
         <div class="asset-sheet-grid">
             <div class="asset-sheet-field">
-                <label>จำนวนเงิน ($)</label>
+                <label>จำนวนเงิน (${isThbCash(asset) ? '฿' : CUR_SIGN})</label>
                 <input type="text" inputmode="decimal" value="${asset.shares ? formatSharesInput(asset.shares) : ''}" placeholder="0.00" autocomplete="off"
                     oninput="updateAsset(${index}, 'shares', this.value)">
             </div>
             <div class="asset-sheet-field">
-                <label>เป้าหมายสัดส่วน (%)</label>
-                <input type="text" inputmode="decimal" value="${asset.target ? formatInputVal(asset.target) : ''}" placeholder="0.00" autocomplete="off"
+                <label>เป้าเงินสดรวม (%)</label>
+                <input type="text" inputmode="decimal" value="${cashTargetTotal() ? formatInputVal(cashTargetTotal()) : ''}" placeholder="0.00" autocomplete="off"
                     oninput="updateAsset(${index}, 'target', this.value)">
             </div>
             <div class="asset-sheet-field">
@@ -2055,6 +2078,12 @@ function renderAssetGrid(index, asset, curPct, ideal, profitFmt, cost, profit, p
 
 /* ส่วนบนของแถว (แสดงตอนพับ) — ใช้ทั้งตอนวาดใหม่และตอนอัปเดตสด */
 function crPctHtml(asset, curPct) {
+    // เงินสด: แสดงสัดส่วนรวม USD+THB เทียบเป้ารวม (ทั้ง 2 แถวเหมือนกัน)
+    if (isCashAsset(asset) && myPortfolio.filter(isCashAsset).length > 1) {
+        const tv = myPortfolio.reduce((s, a) => s + (a.value || 0), 0);
+        const cv = myPortfolio.filter(isCashAsset).reduce((s, a) => s + (a.value || 0), 0);
+        return `<span title="เงินสดรวม USD + THB">${fmtPct(tv > 0 ? cv / tv * 100 : 0)} <span class="cr-target">/ ${fmtPct(cashTargetTotal())} · รวม</span></span>`;
+    }
     const b = assetBucket(asset);
     const ico = b ? `<i class="cr-bucket" style="background:${PLAN_BUCKETS[b.bucket].color}" title="${PLAN_BUCKETS[b.bucket].name}${b.reason ? ' · ' + b.reason : ''}"></i>` : '';
     return `${ico}${fmtPct(curPct)} <span class="cr-target">/ ${fmtPct(asset.target || 0)}</span>`;
@@ -2329,6 +2358,10 @@ function updateAsset(index, field, val) {
     const num = parseFloat(trimmed);
     if (isNaN(num)) return;
     myPortfolio[index][field] = num;
+    // เป้าเงินสดใช้ร่วมกัน (USD + THB): เก็บไว้ที่แถวที่แก้ แถวเงินสดอื่นเป็น 0
+    if (field === 'target' && isCashAsset(myPortfolio[index])) {
+        myPortfolio.forEach((a, i) => { if (i !== index && isCashAsset(a)) a.target = 0; });
+    }
     syncAssetValues();
     scheduleRecalculate();
     schedulePersistPortfolio();
