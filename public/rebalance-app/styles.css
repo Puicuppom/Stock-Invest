@@ -2129,3 +2129,10 @@ html:root { font-size: 16px; }
 .cash-logo.usd { background: radial-gradient(circle at 30% 25%, #4ade80, #15803d 70%); }
 .cash-logo.thb { background: linear-gradient(180deg, #ef4444 0 18%, #f8fafc 18% 30%, #1e3a8a 30% 70%, #f8fafc 70% 82%, #ef4444 82%); }
 .cash-logo.thb { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+
+/* รายการเงินลงทุนเพิ่มที่ส่งให้ลงทุนแมน */
+.rb2 .dep-list { margin-top: 12px; border-top: 1px solid var(--rb-line); padding-top: 8px; }
+.rb2 .dep-title { font-size: 12px; color: var(--ui-muted); margin-bottom: 4px; }
+.rb2 .dep-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; padding: 4px 0; font-size: 13px; }
+.rb2 .dep-row span { color: var(--ui-muted); }
+.rb2 .dep-row button { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--ui-border); background: transparent; color: var(--ui-muted); cursor: pointer; }

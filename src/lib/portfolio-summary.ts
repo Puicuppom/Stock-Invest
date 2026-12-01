@@ -7,7 +7,7 @@ import { cloudConfig, readRows } from "./cloud-store";
 /** มูลค่ารวมของทุกพอร์ตในหน้าปรับพอร์ต (ราคาสด) — ใช้ทั้ง /api/portfolio-summary และบันทึกรายวัน */
 export type Asset = { name?: string; kind?: string; group?: string; shares?: number; avgCost?: number };
 type IndexData = { list?: { id: string; name: string; cur?: string }[]; deleted?: string[]; fx?: string };
-export type Deposit = { id: string; at: number; thb: number };
+export type Deposit = { id: string; at: number; thb: number; cancel?: string };
 type PfData = { portfolio?: Asset[]; deposits?: Deposit[] };
 
 export const isCash = (a: Asset) => a.kind === "cash" || /^(USD|THB|CASH|เงินสด)$/i.test(String(a.name ?? ""));
@@ -22,7 +22,8 @@ export type PortfolioSummary = { at: number; usdThb: number | null; usdThbMid: n
 /** รายการเติมเงินที่ยังเหลือจริง: การถอนหักล้างรายการเติมล่าสุดก่อน (เติมผิด/ถอนคืน → ไม่ถูกนับ) */
 export function effectiveDeposits(ledger: Deposit[]): Deposit[] {
   const stack: Deposit[] = [];
-  for (const d of [...ledger].filter(x => x && x.id && Number.isFinite(x.thb) && x.thb !== 0).sort((a, b) => a.at - b.at)) {
+  const cancelled = new Set(ledger.filter(x => x && x.cancel).map(x => x.cancel));
+  for (const d of [...ledger].filter(x => x && x.id && !x.cancel && !cancelled.has(x.id) && Number.isFinite(x.thb) && x.thb !== 0).sort((a, b) => a.at - b.at)) {
     if (d.thb > 0) { stack.push({ ...d }); continue; }
     let w = -d.thb;
     while (w > 0.004 && stack.length) {

@@ -339,11 +339,35 @@ function recordDeposit(thb) {
     deposits.push({ id: Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 5), at: Date.now(), thb: Math.round(thb * 100) / 100 });
     saveDeposits();
 }
+/* ยกเลิกรายการเติม (ใส่ผิด/ทดลอง) → ลงทุนแมนลบรายการนั้นตอน sync · เก็บเป็นรายการ "ยกเลิก" เพื่อไม่ให้เครื่องอื่นดึงกลับมา */
+function cancelDeposit(id) {
+    if (!deposits.some(d => d.id === id) || deposits.some(d => d.cancel === id)) return;
+    deposits.push({ id: 'c' + id, at: Date.now(), thb: 0, cancel: id });
+    saveDeposits();
+    persistPortfolio();
+    flushCloudSave();
+    if (assetSheetIndex != null) refreshAssetSheet();
+    showToast('ยกเลิกรายการแล้ว · ลงทุนแมนจะลบให้ตอน sync');
+}
+/* รายการเติมที่ยังนับอยู่ (หักถอน/ยกเลิกแล้ว) · สูตรเดียวกับ src/lib/portfolio-summary.ts › effectiveDeposits */
+function liveDeposits() {
+    const cancelled = new Set(deposits.filter(d => d.cancel).map(d => d.cancel));
+    const stack = [];
+    for (const d of [...deposits].filter(x => !x.cancel && x.thb && !cancelled.has(x.id)).sort((a, b) => a.at - b.at)) {
+        if (d.thb > 0) { stack.push({ ...d }); continue; }
+        let w = -d.thb;
+        while (w > 0.004 && stack.length) {
+            const last = stack[stack.length - 1];
+            if (last.thb <= w + 0.004) { w -= last.thb; stack.pop(); } else { last.thb = Math.round((last.thb - w) * 100) / 100; w = 0; }
+        }
+    }
+    return stack;
+}
 function mergeDeposits(list) {
     if (!Array.isArray(list)) return;
     const have = new Set(deposits.map(d => d.id));
     let added = false;
-    for (const d of list) if (d && d.id && !have.has(d.id) && d.thb) { deposits.push(d); added = true; }
+    for (const d of list) if (d && d.id && !have.has(d.id) && (d.thb || d.cancel)) { deposits.push(d); added = true; }
     if (added) { deposits.sort((a, b) => a.at - b.at); saveDeposits(); }
 }
 let pendingPortfolioRepairSync = false;
@@ -3409,7 +3433,18 @@ function renderCashBox(index, asset) {
                 <button type="button" class="tb-sell" onclick="cashMove(${index}, -1)">− ถอน</button>
             </div>
             ${thb ? `<button type="button" class="tb-fx" onclick="fxConvert(${index})"${rate > 0 ? '' : ' disabled'}>⇄ แลกเป็น USD${rate > 0 ? ` · เรต ${rate.toFixed(2)}` : ''}</button>` : ''}
+            ${depositListHtml(asset)}
         </div>`;
+}
+
+/* รายการเติมเงินที่ส่งให้ลงทุนแมน (ล่าสุด 5) · ✕ = ใส่ผิด/ทดลอง */
+function depositListHtml(asset) {
+    if (!(isThbCash(asset) || IS_FUND_PF)) return '';
+    const live = liveDeposits().slice(-5).reverse();
+    if (!live.length) return '';
+    const d8 = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return `<div class="dep-list"><div class="dep-title">เงินลงทุนเพิ่ม → ลงทุนแมน</div>${live.map(d => `
+        <div class="dep-row"><span>${d8(d.at)}</span><b>฿${fmt(d.thb, 2)}</b><button type="button" onclick="cancelDeposit('${d.id}')" aria-label="ยกเลิกรายการนี้" title="ใส่ผิด/ทดลอง → ยกเลิก">✕</button></div>`).join('')}</div>`;
 }
 
 /* แลกบาท → ดอลลาร์: หักเงินสด THB แล้วเติม USD ตามเรตตอนนี้ (ปล่อยว่าง = แลกทั้งหมด) */
@@ -3687,9 +3722,9 @@ function cashMove(index, dir) {
     if (dir < 0 && amt > (cash.shares || 0) + 1e-9) { showToast(`ถอนได้ไม่เกิน ${cashAmt(cash)}`, 'error'); return; }
     cash.shares = Math.round(((cash.shares || 0) + dir * amt) * 100) / 100;
     // เติมเงิน = เงินลงทุนเพิ่ม (บาท) → ลงทุนแมนดึงไปบันทึกเอง
+    // นับเป็นเงินลงทุนเพิ่มเฉพาะเงินบาท (เงินที่โอนเข้าโบรกจริง) · ปรับยอด USD = แค่แก้ตัวเลข ไม่ส่ง
     let sent = '';
-    const thb = isThbCash(cash) || IS_FUND_PF ? amt : (fxRateNow() > 0 ? amt * fxRateNow() : 0);
-    if (thb > 0) { recordDeposit(dir * thb); sent = ' · ส่งให้ลงทุนแมนแล้ว'; }
+    if (isThbCash(cash) || IS_FUND_PF) { recordDeposit(dir * amt); sent = ' · ส่งให้ลงทุนแมนแล้ว'; }
     afterTrade(cash.name, `${dir > 0 ? 'เติม' : 'ถอน'}เงินสด ${cashAmt(cash, amt)} · คงเหลือ ${cashAmt(cash)}${sent}`);
 }
 
