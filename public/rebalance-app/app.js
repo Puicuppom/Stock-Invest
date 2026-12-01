@@ -1587,6 +1587,18 @@ function getAction(diff, asset) {
     return { cls: 'hold', text: 'สมดุล' };
 }
 
+/* แถวเงินสดหลายสกุล → แสดงเป็นก้อนเดียว "เงินสด" (มูลค่ารวม · ฿ + $) · แตะเปิดเติม/ถอนได้ทั้ง 2 สกุล */
+function mergeCashRows(assets) {
+    const cash = assets.filter(x => isCashAsset(x.asset));
+    if (cash.length < 2) return assets;
+    const main = cash.find(x => isThbCash(x.asset)) || cash[0];
+    const value = cash.reduce((s, x) => s + (x.asset.value || 0), 0);
+    const act = cash.find(x => x.action && x.action.cls !== 'hold')?.action || { cls: 'hold', text: 'พอดี' };
+    const combo = { name: 'เงินสด', kind: 'cash', group: main.asset.group, shares: value, value, cost: value, target: cashTargetTotal(), avgCost: 1, _combo: true, _parts: cash.map(x => x.asset) };
+    const merged = { ...main, asset: combo, curPct: cash.reduce((s, x) => s + x.curPct, 0), action: act, cost: 0, profit: 0, profitPct: 0 };
+    return assets.filter(x => !isCashAsset(x.asset) || x === main).map(x => (x === main ? merged : x));
+}
+
 /* เงินสดทุกสกุล (USD + THB) ใช้เป้าร่วมกัน */
 function cashTargetTotal() { return myPortfolio.filter(isCashAsset).reduce((s, a) => s + (a.target || 0), 0); }
 
@@ -1744,7 +1756,8 @@ function updateSummary(totalValue, totalTarget) {
 }
 
 function recalculate() {
-    const { totalValue, totalTarget, assets } = computePortfolio();
+    const { totalValue, totalTarget, assets: rawAssets } = computePortfolio();
+    const assets = mergeCashRows(rawAssets);
     updateSummary(totalValue, totalTarget);
     updateTabUI();
 
@@ -1810,7 +1823,7 @@ function openAssetSheet(index, mode = 'settings') {
     assetSheetMode = mode;
     const a = myPortfolio[index];
     document.getElementById('asset-sheet-title').textContent = mode === 'trade'
-        ? `${a.name} · ${isCashAsset(a) ? 'เติม/ถอน' : 'ซื้อ/ขาย'}` : a.name;
+        ? (isCashAsset(a) && myPortfolio.filter(isCashAsset).length > 1 ? 'เงินสด · เติม/ถอน' : `${a.name} · ${isCashAsset(a) ? 'เติม/ถอน' : 'ซื้อ/ขาย'}`) : a.name;
     refreshAssetSheet();
     document.getElementById('asset-overlay').classList.add('open');
 }
@@ -1900,7 +1913,9 @@ function updateAssetGroup(index, newGroup) {
 function renderAssetSheetBody({ index, asset, cost, profit, profitPct, tradeSignal, action }) {
     const doneBtn = `<button class="btn-settings-done" type="button" onclick="closeAssetSheet()">เสร็จสิ้น</button>`;
     if (assetSheetMode === 'trade') {
-        return (isCashAsset(asset) ? renderCashBox(index, asset) : renderTradeBox(index, asset) + renderBuyPlan(asset) + renderAvgCalc(asset)) + doneBtn;
+        return (isCashAsset(asset)
+            ? myPortfolio.map((a, i) => (isCashAsset(a) ? renderCashBox(i, a) : '')).join('')
+            : renderTradeBox(index, asset) + renderBuyPlan(asset) + renderAvgCalc(asset)) + doneBtn;
     }
     if (isCashAsset(asset)) {
         const adviceText = action ? action.text : '—';
@@ -2114,6 +2129,10 @@ function extLineHtml(asset) {
 }
 
 function crValueHtml(asset) {
+    if (asset._combo) {
+        const parts = asset._parts.filter(a => (a.shares || 0) > 0).map(a => cashAmt(a));
+        return `<b>${fmtUsd(asset.value || 0)}</b><small>${parts.length ? parts.join(' + ') : 'ยังไม่มีเงินสด'}</small>`;
+    }
     const other = IS_FUND_PF
         ? (displayCurrency === 'USD' ? `≈ ฿${fmt(asset.value || 0, 0)}` : (usdThbRate > 0 ? `≈ $${fmt((asset.value || 0) / usdThbRate, 2)}` : ''))
         : isThbDisplay()
@@ -2184,8 +2203,8 @@ function appendAssetCard(list, payload) {
         <span class="row-actions">
             <button type="button" class="ra-trade" onclick="openAssetSheet(${index}, 'trade')" aria-label="${isCashAsset(asset) ? 'เติม/ถอน' : 'ซื้อ/ขาย'} ${asset.name}">${isCashAsset(asset) ? '±' : '⇅'}<small>${isCashAsset(asset) ? 'เติม/ถอน' : 'ซื้อขาย'}</small></button>
             <button type="button" class="ra-gear" onclick="openAssetSheet(${index})" aria-label="ตั้งค่า ${asset.name}">⚙<small>ตั้งค่า</small></button>
-            ${portfolioIndex.list.length > 1 ? `<button type="button" class="ra-move" onclick="openMoveSheet(${index})" aria-label="ย้าย ${asset.name} ไปพอร์ตอื่น">⇄<small>ย้าย</small></button>` : ''}
-            <button type="button" class="ra-del" onclick="deleteAsset(${index})" aria-label="ลบ ${asset.name}">✕<small>ลบ</small></button>
+            ${portfolioIndex.list.length > 1 && !asset._combo ? `<button type="button" class="ra-move" onclick="openMoveSheet(${index})" aria-label="ย้าย ${asset.name} ไปพอร์ตอื่น">⇄<small>ย้าย</small></button>` : ''}
+            ${asset._combo ? '' : `<button type="button" class="ra-del" onclick="deleteAsset(${index})" aria-label="ลบ ${asset.name}">✕<small>ลบ</small></button>`}
         </span>
         <div class="cr-row" onclick="toggleRow('${asset.name}', event)" role="button" tabindex="0" aria-expanded="${open}">
             <div class="asset-badge">${asset.name.slice(0, 4)}${logoImg(asset)}</div>
@@ -2226,6 +2245,7 @@ function extIco(session) {
 
 function logoImg(asset) {
     // เงินสด: โลโก้สกุลเงิน ($ ดอลลาร์ · ฿ บาท)
+    if (asset._combo) return `<span class="cash-logo combo" aria-hidden="true"><i>฿</i><i>$</i></span>`;
     if (isCashAsset(asset)) {
         const thb = String(asset.name).toUpperCase() === 'THB';
         return `<span class="cash-logo ${thb ? 'thb' : 'usd'}" aria-hidden="true">${thb ? '฿' : '$'}</span>`;
@@ -2318,7 +2338,8 @@ function renderAndCalculate() {
     list.classList.toggle('sorted', sortMode !== 'manual');
 
     syncAssetValues();
-    const { totalValue, totalTarget, assets } = computePortfolio();
+    const { totalValue, totalTarget, assets: rawAssets } = computePortfolio();
+    const assets = mergeCashRows(rawAssets);
     updateSummary(totalValue, totalTarget);
 
     const visible = sortItems(assets.filter(({ asset }) => isVisibleAsset(asset)));
@@ -3456,10 +3477,10 @@ function renderCashBox(index, asset) {
     const thb = isThbCash(asset), rate = fxRateNow();
     return `
         <div class="trade-box">
-            <div class="trade-head">💵 คงเหลือ <b>${cashAmt(asset)}</b>${thb && rate > 0 ? ` <small class="muted">≈ $${fmt((asset.shares || 0) / rate, 2)}</small>` : ''}</div>
+            <div class="trade-head">${isThbCash(asset) ? '฿ บาท' : '$ ดอลลาร์'} · คงเหลือ <b>${cashAmt(asset)}</b>${thb && rate > 0 ? ` <small class="muted">≈ $${fmt((asset.shares || 0) / rate, 2)}</small>` : ''}</div>
             <div class="asset-sheet-field">
                 <label>จำนวนเงิน (${thb ? '฿' : CUR_SIGN})</label>
-                <input type="text" inputmode="decimal" id="cash-amt" placeholder="0.00" autocomplete="off">
+                <input type="text" inputmode="decimal" id="cash-amt-${index}" placeholder="0.00" autocomplete="off">
             </div>
             <div class="trade-btns">
                 <button type="button" class="tb-buy" onclick="cashMove(${index}, 1)">＋ เติม</button>
@@ -3486,7 +3507,7 @@ function fxConvert(index) {
     if (!thb || !isThbCash(thb)) return;
     const rate = fxRateNow();
     if (!(rate > 0)) { showToast('ยังโหลดเรตแลกเงินไม่ได้', 'error'); return; }
-    const amt = parseTradeNum('cash-amt') ?? (thb.shares || 0);
+    const amt = parseTradeNum('cash-amt-' + index) ?? (thb.shares || 0);
     if (!(amt > 0)) { showToast('ไม่มีเงินบาทให้แลก', 'error'); return; }
     if (amt > (thb.shares || 0) + 1e-9) { showToast(`แลกได้ไม่เกิน ฿${fmt(thb.shares || 0, 2)}`, 'error'); return; }
     const usd = cashAssetUsd(true);
@@ -3750,7 +3771,7 @@ function tradeAsset(index, side) {
 function cashMove(index, dir) {
     const cash = myPortfolio[index];
     if (!cash || !isCashAsset(cash)) return;
-    const amt = parseTradeNum('cash-amt');
+    const amt = parseTradeNum('cash-amt-' + index);
     if (!amt) { showToast('ใส่จำนวนเงินก่อน', 'error'); return; }
     if (dir < 0 && amt > (cash.shares || 0) + 1e-9) { showToast(`ถอนได้ไม่เกิน ${cashAmt(cash)}`, 'error'); return; }
     cash.shares = Math.round(((cash.shares || 0) + dir * amt) * 100) / 100;
