@@ -157,11 +157,16 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
                       {/* ไอคอนอย่างเดียว · ความหมายเต็มอยู่ใน title / หน้าวิเคราะห์ */}
                       {sig?.stage ? <em className={`wl-stage st-${sig.stage}`} title={`Stage ${sig.stage} · ${STAGE_INFO[sig.stage].name} (${sig.stageBars ?? 0} วัน)`} aria-label={`Stage ${sig.stage} ${STAGE_INFO[sig.stage].name}`}>S{sig.stage}</em>
                       : sig?.trend && (() => { const lean = trendLean(sig.trend, sig.trendLabel); return <em className={`wl-ico lean lean-${lean}`} title={sig.trendLabel ?? LEAN_SHORT[lean]} aria-label={LEAN_SHORT[lean]}>{LEAN_GLYPH[lean]}</em>; })()}
-                      {sig?.rev && <em className={`wl-ico rev-${sig.rev.dir}${sig.rev.kind === "confirmed" ? " rev-confirmed" : ""}`} title={sig.rev.verdict} aria-label={sig.rev.verdict}><RevIcon dir={sig.rev.dir} /></em>}
-                      {nearSup && <em className="wl-ico sup" title="ใกล้แนวรับ" aria-label="ใกล้แนวรับ">🛡️</em>}
-                      {nearRes && <em className="wl-ico res" title="ใกล้แนวต้าน" aria-label="ใกล้แนวต้าน">🧱</em>}
-                      {sig?.dipKind && DIP_ICON[sig.dipKind] && <em className={`wl-ico dip-${sig.dipKind}`} title={sig.dipLabel ?? sig.dipShort ?? ""} aria-label={sig.dipShort ?? sig.dipLabel ?? ""}>{DIP_ICON[sig.dipKind]}</em>}
-                      {sig?.event && <em className={`wl-ico ev${sig.event.tone === "dim" ? " far" : ""}`} title={`${sig.event.text} · ${sig.event.title}`} aria-label={sig.event.title}>{sig.event.kind === "earnings" ? "📅" : "💰"}</em>}
+                      {/* ไอคอนเตือนแค่ 1 อัน (สำคัญสุดก่อน) ให้แถวโล่ง · ที่เหลือดูในหน้าวิเคราะห์ */}
+                      {(() => {
+                        if (!sig) return null;
+                        if (sig.event && sig.event.tone !== "dim") return <em className="wl-ico ev" title={`${sig.event.text} · ${sig.event.title}`} aria-label={sig.event.title}>{sig.event.kind === "earnings" ? "📅" : "💰"}</em>;
+                        if (nearSup) return <em className="wl-ico sup" title="ใกล้แนวรับ" aria-label="ใกล้แนวรับ">🛡️</em>;
+                        if (nearRes) return <em className="wl-ico res" title="ใกล้แนวต้าน" aria-label="ใกล้แนวต้าน">🧱</em>;
+                        if (sig.dipKind && DIP_ICON[sig.dipKind]) return <em className={`wl-ico dip-${sig.dipKind}`} title={sig.dipLabel ?? sig.dipShort ?? ""} aria-label={sig.dipShort ?? sig.dipLabel ?? ""}>{DIP_ICON[sig.dipKind]}</em>;
+                        if (sig.rev?.kind === "confirmed") return <em className={`wl-ico rev-${sig.rev.dir} rev-confirmed`} title={sig.rev.verdict} aria-label={sig.rev.verdict}><RevIcon dir={sig.rev.dir} /></em>;
+                        return null;
+                      })()}
                     </span>
                   )}
                 </span>

@@ -1500,11 +1500,16 @@ function rowActsHtml(asset, action, sig) {
     let html = '';
     const st = !cash && priceCache[asset.name]?.stage;
     if (st && st.stage) html += `<span class="cr-stage st-${st.stage}" title="Stage ${st.stage} · ${STAGE_NAMES[st.stage]} (${st.bars} วัน)">S${st.stage}</span>`;
-    if (action && action.cls !== 'hold') {
-        html += `<span class="cr-act ${action.cls}" title="ปรับสัดส่วน: ${action.text}">⚖ ${action.cls === 'buy' ? (cash ? 'เติม' : 'ซื้อ') : (cash ? 'ลด' : 'ขาย')}</span>`;
-    }
-    if (!cash && sig && sig.cls !== 'hold') {
-        html += `<span class="cr-act sr ${sig.cls}" title="แนวรับ/ต้าน: ${sig.sub}">📍 ${sig.text}</span>`;
+    // ชิปคำแนะนำอันเดียว: ยึดการปรับสัดส่วนเป็นหลัก · แนวรับ/ต้านใช้เสริมเมื่อไปทางเดียวกัน หรือเมื่อสัดส่วนตรงเป้าแล้ว
+    // (ไม่โชว์ "ขาย" กับ "ซื้อ" พร้อมกัน) · รายละเอียดเต็มอยู่ในแถวที่กางออก
+    const rb = action && action.cls !== 'hold' ? action.cls : null;
+    const sr = !cash && sig && sig.cls !== 'hold' ? sig.cls : null;
+    if (rb) {
+        const word = rb === 'buy' ? (cash ? 'เติม' : 'ซื้อ') : (cash ? 'ลด' : 'ขาย');
+        const plus = sr === rb ? (rb === 'buy' ? ' · ถึงแนวรับ' : ' · ถึงแนวต้าน') : '';
+        html += `<span class="cr-act ${rb}" title="ปรับสัดส่วน: ${action.text}${plus && sig.sub ? ' · ' + sig.sub : ''}">${word}${plus}</span>`;
+    } else if (sr) {
+        html += `<span class="cr-act sr ${sr}" title="${sig.sub}">${sr === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'}</span>`;
     }
     return html;
 }
