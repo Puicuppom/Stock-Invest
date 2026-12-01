@@ -2317,3 +2317,6 @@ html body .dash-top .dash-refresh { display: none !important; }
 .wl-score.on-logo, .wl-line2 .wl-stage, .wl-line2 .wl-ico { box-sizing: border-box !important; width: 24px !important; height: 24px !important; min-width: 24px !important; padding: 0 !important; border-radius: 50% !important; aspect-ratio: 1; line-height: 1; }
 /* ทรงจัตุรัสขอบมน (เหมือนหน้าปรับพอร์ต) */
 .wl-score.on-logo, .wl-line2 .wl-stage, .wl-line2 .wl-ico { border-radius: 7px !important; }
+/* แถวชิปสูงพอ ไม่ตัดขอบบน/ล่าง · คะแนนเป็นวงกลมเล็ก */
+.wl-main.has-spark .wl-line2 { height: 28px !important; min-height: 28px !important; padding: 2px 0; box-sizing: border-box; overflow: visible !important; }
+.wl-score.on-logo { width: 20px !important; height: 20px !important; min-width: 20px !important; border-radius: 50% !important; font-size: 9px !important; right: -5px !important; bottom: -5px !important; }
