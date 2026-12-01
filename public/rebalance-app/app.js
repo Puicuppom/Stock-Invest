@@ -2210,6 +2210,24 @@ function crProfitMain(asset, cost, profit, profitPct) {
         : `<b class="muted">—</b><small class="muted">${isCashAsset(asset) ? 'เงินสด' : 'ยังไม่ใส่ทุน'}</small>`;
 }
 
+/* คะแนนหุ้น 1–10 ชุดเดียวกับหน้าวิเคราะห์หุ้น (อ่านจากที่หน้า Watchlist คำนวณเก็บไว้) · วางข้างชื่อหุ้น */
+let _wlSigCache = { at: 0, map: {} };
+function wlSignals() {
+    if (Date.now() - _wlSigCache.at > 30000) {
+        try { _wlSigCache = { at: Date.now(), map: JSON.parse(localStorage.getItem('wlSignals:v1') || '{}') || {} }; }
+        catch { _wlSigCache = { at: Date.now(), map: {} }; }
+    }
+    return _wlSigCache.map;
+}
+function scoreChipHtml(asset) {
+    if (isCashAsset(asset) || !asset?.name) return '';
+    const name = String(asset.name).toUpperCase();
+    const id = name.endsWith('.BK') ? `${name.slice(0, -3)}::TH` : `${name}::US`;
+    const sig = wlSignals()[id] || wlSignals()[`${name}::TH`];
+    if (!sig || typeof sig.score !== 'number') return '';
+    return `<em class="cr-score sc-${sig.scoreTone || 'mid'}" title="คะแนนหุ้น ${sig.score.toFixed(1)}/10">${sig.score.toFixed(1)}</em>`;
+}
+
 function appendAssetCard(list, payload) {
     const { index, asset, curPct, ideal, action, cost, profit, profitPct, tradeSignal } = payload;
     const profitFmt = cost > 0 ? formatProfit(profit, profitPct) : { text: '—', cls: '' };
@@ -2232,7 +2250,7 @@ function appendAssetCard(list, payload) {
         <div class="cr-row" onclick="toggleRow('${asset.name}', event)" role="button" tabindex="0" aria-expanded="${open}">
             <div class="asset-badge">${asset.name.slice(0, 4)}${logoImg(asset)}</div>
             <div class="cr-name">
-                <b>${asset.name}</b>
+                <span class="cr-l1"><b>${asset.name}</b>${scoreChipHtml(asset)}</span>
                 <small class="cr-pct">${crPctHtml(asset, curPct)}</small>
                 <span class="cr-time">${timeLineHtml(asset)}</span>
                 ${act}

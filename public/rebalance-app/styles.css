@@ -2142,3 +2142,9 @@ html:root { font-size: 16px; }
 .cash-logo.combo i { flex: 1; display: grid; place-items: center; font-style: normal; }
 .rb2 .trade-box + .trade-box { margin-top: 10px; }
 .rb2 .cash-fix-note { grid-column: 1 / -1; margin: -4px 0 4px; font-size: 11.5px; color: var(--ui-muted); }
+
+/* คะแนนหุ้นข้างชื่อ (ตำแหน่ง/สีเดียวกับหน้าวิเคราะห์หุ้น) */
+.cr-l1 { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cr-score { font-style: normal; flex: none; display: inline-grid; place-items: center; min-width: 28px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1;
+  color: var(--sc-col); background: color-mix(in srgb, var(--sc-col) 14%, transparent); border: 1px solid color-mix(in srgb, var(--sc-col) 45%, transparent); }
+.cr-score.sc-great { --sc-col: #22c55e; } .cr-score.sc-good { --sc-col: #86efac; } .cr-score.sc-mid { --sc-col: #a78bfa; } .cr-score.sc-weak { --sc-col: #fb923c; } .cr-score.sc-bad { --sc-col: #f87171; }
