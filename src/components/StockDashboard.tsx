@@ -9,6 +9,8 @@ import { eventBadges, type StockEvents } from "@/lib/events";
 import type { ExtendedQuote } from "@/lib/yahoo-quote";
 
 interface StockDashboardProps {
+  /** แท็บภาพรวม: ซ่อนป้ายบนหัว (มีรายละเอียดด้านล่างแล้ว) */
+  onOverview?: boolean;
   symbol: string;
   companyName: string | null;
   currentPrice: number;
@@ -100,6 +102,7 @@ export default function StockDashboard({
   logoSymbol,
   dip,
   rev,
+  onOverview,
 }: StockDashboardProps) {
   const evBadges = eventBadges(events, market);
   const dipTag = dip && DIP_TAG[dip.kind];
@@ -122,7 +125,7 @@ export default function StockDashboard({
 
 
   return (
-    <section className="stock-dashboard">
+    <section className={`stock-dashboard${onOverview ? " on-overview" : ""}`}>
       <div className="dash-top">
         <div className="dash-quote">
           <h1 className="dash-symbol">{logoSymbol && <StockLogo symbol={logoSymbol} size={30} />}{symbol}</h1>
@@ -136,9 +139,8 @@ export default function StockDashboard({
           </div>
           {extended && (
             <p className="dash-ext" title="ราคานอกเวลาทำการ คนซื้อขายน้อย ราคาเหวี่ยงง่าย · สัญญาณต่าง ๆ ยังใช้ราคาปิด">
-              {extended.session === "pre" ? "ก่อนเปิด" : "หลังปิด"} <b>{formatPrice(extended.price)}</b>{" "}
+              <span title={extended.session === "pre" ? "ก่อนเปิด" : "หลังปิด"}>{extended.session === "pre" ? "🌅" : "🌙"}</span> <b>{formatPrice(extended.price)}</b>{" "}
               <em className={extended.changePercent >= 0 ? "change-up" : "change-down"}>{extended.changePercent >= 0 ? "+" : ""}{extended.changePercent.toFixed(2)}%</em>
-              <small> · {new Date(extended.time * 1000).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" })} น.</small>
             </p>
           )}
           <div className="dash-badges">

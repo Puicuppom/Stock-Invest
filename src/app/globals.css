@@ -2228,3 +2228,17 @@ html[data-swipe="right"] :is(.app-shell > :not(.app-navigation), .rebalance-fram
 .wl-line2 > em:nth-child(n+4) { display: none; }
 @media (max-width: 520px) { .wl-line1 small { display: none; } }
 .hot-news { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ── หน้าวิเคราะห์หุ้น: หัวกระชับ — ปุ่มดาว+รีเฟรชแถวเดียว · ราคาใหญ่ ── */
+.detail-bar .star-btn { margin-left: auto; }
+.bar-refresh { flex: none; width: 42px; height: 42px; display: inline-grid; place-items: center; padding: 0; border-radius: 14px; }
+.bar-refresh .rf-ico { width: 20px; height: 20px; }
+.dash-refresh { display: none !important; }
+.dash-top { padding-right: 0; }
+.dash-top-with-metrics { grid-template-columns: minmax(0, 1fr); }
+.dash-price { font-size: 28px; line-height: 1.1; letter-spacing: -.01em; }
+.dash-price-row { align-items: center; gap: 4px 8px; margin-top: 4px; }
+.dash-price-row .change-up, .dash-price-row .change-down { font-size: 14px; font-weight: 700; }
+.dash-symbol { display: flex; align-items: center; gap: 8px; font-size: 20px; }
+/* ภาพรวมมีรายละเอียดครบแล้ว → ซ่อนป้ายซ้ำบนหัว */
+.stock-dashboard.on-overview .dash-badges { display: none; }
