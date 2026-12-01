@@ -4422,10 +4422,15 @@ function renderTodayCard() {
     const group = (title, list, kind) => list.length ? `<h4>${title}</h4><ul>${list.map(it => row(it, kind)).join('')}</ul>` : '';
     el.innerHTML = `
         <button type="button" class="td-head" onclick="toggleToday()" aria-expanded="${todayOpen}">
-            <span class="td-title">☀️ วันนี้ทำอะไรดี</span>
+            <span class="td-title">☀️ วันนี้ทำอะไรดี${acts ? `<i class="td-count" aria-label="${acts} เรื่องน่าทำ">${acts}</i>` : ''}</span>
             <small>${quiet ? `✅ พอร์ตอยู่ในแผน · ไม่ต้องทำอะไร · ถือ ${v.hold} ตัว` : `${acts ? acts + ' เรื่องน่าทำ' : 'ไม่มีอะไรต้องทำ'} · ${tdEsc(v.pfName)}`}</small>
             ${quiet ? '' : `<i class="td-caret${todayOpen ? ' up' : ''}" aria-hidden="true"></i>`}
         </button>
+        ${acts && !todayOpen ? `<div class="td-quick">${[
+            ...v.buy.map(it => `<button type="button" class="tq tq-buy" onclick="todayTap('${tdEsc(it.id)}','buy')"><b>ซื้อ</b>${tdEsc(it.symbol)}${it.amount > 0 ? `<em>~${tdMoney(it.amount)}</em>` : ''}</button>`),
+            ...v.trim.map(it => `<button type="button" class="tq tq-trim" onclick="todayTap('${tdEsc(it.id)}','trim')"><b>ลด</b>${tdEsc(it.symbol)}${it.amount > 0 ? `<em>~${tdMoney(it.amount)}</em>` : ''}</button>`),
+            ...v.review.map(it => `<button type="button" class="tq tq-review" onclick="todayTap('${tdEsc(it.id)}','review')"><b>ทบทวน</b>${tdEsc(it.symbol)}</button>`)
+        ].join('')}</div>` : ''}
         ${tdGlanceHtml(v)}
         ${todayOpen && !quiet ? `<div class="td-body">
             ${group('🟢 ซื้อเพิ่ม', v.buy, 'buy')}
@@ -4435,6 +4440,7 @@ function renderTodayCard() {
             ${group('👀 น่าจับตา (ยังไม่มีในพอร์ต)', v.watch, 'watch')}
             
         </div>` : ''}`;
+    el.classList.toggle('has-acts', !!acts);
     el.hidden = false;
 }
 function setTodayView(v) { todayView = v; renderTodayCard(); }

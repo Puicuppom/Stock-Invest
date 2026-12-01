@@ -2348,3 +2348,16 @@ a.tg-tile, button.tg-tile { cursor: pointer; }
 .td-glance { gap: 5px !important; padding: 0 10px 11px !important; }
 .tg-tile { padding: 4px 8px !important; }
 .tg-tile small, .tg-tile b { font-size: 11.5px !important; }
+
+/* ── มีเรื่องน่าทำ: การ์ดเด่น + ตัวเลขนับ + ปุ่มลัด ── */
+.td-card.has-acts { border: 1.5px solid #fb923c !important; box-shadow: 0 0 0 3px rgba(251, 146, 60, .14), 0 6px 18px rgba(251, 146, 60, .12); background: linear-gradient(135deg, rgba(251, 146, 60, .20), rgba(236, 111, 154, .08) 60%, rgba(255, 255, 255, .02)) !important; }
+.td-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 8px; border-radius: 999px; background: #fb923c; color: #1a1208; font-size: 12px; font-weight: 800; font-style: normal; vertical-align: 2px; animation: tdPulse 2s ease-in-out infinite; }
+@keyframes tdPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(251, 146, 60, .55); } 50% { box-shadow: 0 0 0 6px rgba(251, 146, 60, 0); } }
+@media (prefers-reduced-motion: reduce) { .td-count { animation: none; } }
+.td-card.has-acts .td-head small { color: #fdba74 !important; font-weight: 600; }
+.td-quick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 10px 8px; }
+.td-quick::-webkit-scrollbar { display: none; }
+.tq { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 6px 11px; border-radius: 12px; border: 0; font: inherit; font-size: 13px; font-weight: 700; color: #fff; cursor: pointer; white-space: nowrap; }
+.tq b { font-size: 11.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(0, 0, 0, .22); }
+.tq em { font-style: normal; font-size: 12px; font-weight: 600; opacity: .9; }
+.tq-buy { background: #16a34a; } .tq-trim { background: #ea580c; } .tq-review { background: #7c3aed; }

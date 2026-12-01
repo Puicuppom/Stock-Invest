@@ -33,12 +33,20 @@ export default function TodayCard({ signals, tags, quotes, watchIds, onOpen }: {
     );
   };
   return (
-    <section className="td-card">
+    <section className={`td-card${acts ? " has-acts" : ""}`}>
       <button type="button" className="td-head" onClick={toggle} aria-expanded={open}>
-        <span className="td-title">☀️ วันนี้ทำอะไรดี</span>
+        <span className="td-title">☀️ วันนี้ทำอะไรดี{acts > 0 && <i className="td-count" aria-label={`${acts} เรื่องน่าทำ`}>{acts}</i>}</span>
         <small>{quiet ? `✅ พอร์ตอยู่ในแผน · ไม่ต้องทำอะไร · ถือ ${plan.hold} ตัว` : `${acts ? `${acts} เรื่องน่าทำ` : "ไม่มีอะไรต้องทำ"} · ${plan.pfName}`}</small>
         {!quiet && <i className={`td-caret${open ? " up" : ""}`} aria-hidden="true" />}
       </button>
+      {/* มีเรื่องน่าทำ: โชว์ปุ่มลัดเด่น ๆ แม้การ์ดหุบอยู่ */}
+      {acts > 0 && !open && (
+        <div className="td-quick">
+          {plan.buy.map(it => <button key={`b${it.id}`} type="button" className="tq tq-buy" onClick={() => onOpen(it.id)}><b>ซื้อ</b>{it.symbol}{it.amount ? <em>~{money(it.amount)}</em> : null}</button>)}
+          {plan.trim.map(it => <button key={`t${it.id}`} type="button" className="tq tq-trim" onClick={() => onOpen(it.id)}><b>ลด</b>{it.symbol}{it.amount ? <em>~{money(it.amount)}</em> : null}</button>)}
+          {plan.review.map(it => <button key={`r${it.id}`} type="button" className="tq tq-review" onClick={() => onOpen(it.id)}><b>ทบทวน</b>{it.symbol}</button>)}
+        </div>
+      )}
       <Glance v={plan} onOpen={onOpen} />
       {open && !quiet && (
         <div className="td-body">
