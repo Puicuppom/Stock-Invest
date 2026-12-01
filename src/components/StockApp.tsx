@@ -310,9 +310,14 @@ export default function StockApp() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  // กันข้อมูลหุ้นตัวก่อนที่โหลดเสร็จทีหลังมาทับ (เปิดจากลิงก์/สลับหุ้นเร็ว ๆ แล้วหน้าว่าง)
+  const currentReq = useRef("");
   const fetchStock = useCallback(
     async (manual = false, silent = false) => {
       if (!activeItem) return;
+      const reqId = watchlistId(activeItem);
+      currentReq.current = reqId;
+      const stale = () => currentReq.current !== reqId;
 
       if (!silent) { setLoading(true); setError(""); }
       if (manual) setToastError(false);
@@ -325,6 +330,7 @@ export default function StockApp() {
           `/api/stock/${encodeURIComponent(activeItem.symbol)}?${params}`
         );
         const json = await res.json();
+        if (stale()) return;
 
         if (!res.ok) {
           throw new Error(json.error ?? "ไม่พบข้อมูลหุ้น");
@@ -340,6 +346,7 @@ export default function StockApp() {
           setToast(`อัปเดต ${normalizeInput(activeItem.symbol)} แล้ว · ${time}`);
         }
       } catch (err) {
+        if (stale()) return;
         const message = err instanceof Error ? err.message : "โหลดข้อมูลไม่สำเร็จ";
         if (manual) {
           // กดรีเฟรชเองแล้วพลาด: เก็บข้อมูลเดิมไว้ แจ้งเตือนแทนการล้างหน้า
@@ -350,7 +357,7 @@ export default function StockApp() {
           setError(message);
         }
       } finally {
-        if (!silent) setLoading(false);
+        if (!silent && !stale()) setLoading(false);
       }
     },
     [activeItem]
