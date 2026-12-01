@@ -1834,7 +1834,8 @@ function openAssetSheet(index, mode = 'settings') {
     assetSheetMode = mode;
     const a = myPortfolio[index];
     document.getElementById('asset-sheet-title').textContent = mode === 'trade'
-        ? (isCashAsset(a) && myPortfolio.filter(isCashAsset).length > 1 ? 'เงินสด · เติม/ถอน' : `${a.name} · ${isCashAsset(a) ? 'เติม/ถอน' : 'ซื้อ/ขาย'}`) : a.name;
+        ? (isCashAsset(a) && myPortfolio.filter(isCashAsset).length > 1 ? 'เงินสด · เติม/ถอน' : `${a.name} · ${isCashAsset(a) ? 'เติม/ถอน' : 'ซื้อ/ขาย'}`)
+        : (isCashAsset(a) && myPortfolio.filter(isCashAsset).length > 1 ? 'เงินสด' : a.name);
     refreshAssetSheet();
     document.getElementById('asset-overlay').classList.add('open');
 }
