@@ -2387,3 +2387,7 @@ a.tg-tile, button.tg-tile { cursor: pointer; }
 .td-card { line-height: 1.5 !important; }
 .td-card button, .td-card a { min-height: 0 !important; }
 .td-card .td-title { line-height: 1.5 !important; } .td-card .td-head small { line-height: 1.5 !important; }
+
+/* หัวหน้าเท่ากันทุกหน้า: หัวเริ่ม y=20 สูง 40 · การ์ดแรกที่ y=68 */
+.hot-head { margin: 4px 0 -4px !important; min-height: 40px; }
+.hot-head h1 { font-size: 22px !important; font-weight: 800 !important; }

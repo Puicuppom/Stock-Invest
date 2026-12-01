@@ -2245,3 +2245,11 @@ button.tg-tile { cursor: pointer; }
 .td-card { line-height: 1.5 !important; }
 .td-card button, .td-card a { min-height: 0 !important; }
 .td-card .td-title { line-height: 1.5 !important; } .td-card .td-head small { line-height: 1.5 !important; }
+
+/* หัวหน้าเท่ากันทุกหน้า: หัวเริ่ม y=20 สูง 40 · การ์ดแรกที่ y=68 (เปลี่ยนหน้าไม่กระโดด) */
+html body.rb2 .rb-top, html body .rb-top { padding: 0 !important; margin: 4px 0 0 !important; height: 40px !important; min-height: 40px !important; box-sizing: border-box; align-items: center !important; }
+html body .rb-top h1 { font-size: 22px !important; line-height: 1.5 !important; }
+html body .rb-top { margin-top: -6px !important; }
+html body #today-card.td-card { margin-top: 0 !important; }
+html body.rb2 .rb-top, html body .rb-top { margin-top: -6px !important; }
+html body #today-card.td-card { margin-top: 8px !important; }
