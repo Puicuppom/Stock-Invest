@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { attachRowGestures } from "@/lib/row-gestures";
 import StockLogo from "./StockLogo";
 import { StockFoundCard, useStockLookupAll } from "./StockLookup";
+import TodayCard from "./TodayCard";
 import RevIcon from "./RevIcon";
 import { displaySymbol, normalizeInput } from "@/lib/symbol";
 import { watchlistId } from "@/lib/watchlist-id";
@@ -119,6 +120,7 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
           ))}
         </div>
       )}
+      {!q && <TodayCard signals={signals} tags={srTags} quotes={quotes} watchIds={items.map(watchlistId)} onOpen={onOpen} />}
       {items.length > 1 && !q && <p className="wl-hint">{sort === "manual" ? "กดค้างแล้วลากเพื่อจัดเรียง · ปัดซ้ายเพื่อลบ" : "ปัดซ้ายเพื่อลบ · เลือก “จัดเอง” เพื่อลากจัดเรียง"}</p>}
       <ul className="wl-list" ref={listRef}>
         {shown.map(item => {
@@ -150,6 +152,7 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
                   {/* แสดงบรรทัดที่ 2 เสมอ (ว่างได้) ให้ทุกแถวสูงเท่ากัน */}
                   {(
                     <span className="wl-line2">
+                      {sig?.score != null && <em className={`wl-score sc-${sig.scoreTone}`} title={`คะแนนหุ้น ${sig.score.toFixed(1)}/10`} aria-label={`คะแนน ${sig.score.toFixed(1)} จาก 10`}>{sig.score.toFixed(1)}</em>}
                       {/* ไอคอนอย่างเดียว · ความหมายเต็มอยู่ใน title / หน้าวิเคราะห์ */}
                       {sig?.trend && (() => { const lean = trendLean(sig.trend, sig.trendLabel); return <em className={`wl-ico lean lean-${lean}`} title={sig.trendLabel ?? LEAN_SHORT[lean]} aria-label={LEAN_SHORT[lean]}>{LEAN_GLYPH[lean]}</em>; })()}
                       {sig?.rev && <em className={`wl-ico rev-${sig.rev.dir}${sig.rev.kind === "confirmed" ? " rev-confirmed" : ""}`} title={sig.rev.verdict} aria-label={sig.rev.verdict}><RevIcon dir={sig.rev.dir} /></em>}

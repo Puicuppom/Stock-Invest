@@ -11,6 +11,10 @@ import FundSummary from "./FundSummary";
 import DeepCards from "./DeepCards";
 import EtfCard from "./EtfCard";
 import SignalSummary from "@/components/SignalSummary";
+import ScoreCard from "@/components/ScoreCard";
+import BacktestCard from "@/components/BacktestCard";
+import { backtestSignals } from "@/lib/backtest";
+import { stockScore } from "@/lib/stock-score";
 import StockChart from "@/components/StockChart";
 import WatchlistList from "@/components/WatchlistList";
 import { useSrTagSettings } from "@/hooks/useSrTagSettings";
@@ -188,6 +192,17 @@ export default function StockApp() {
   }, [selectedData, srMode, tagSettings.tolerancePercent]);
 
   const trend = useMemo(() => (selectedData ? analyzeTrend(selectedData) : null), [selectedData]);
+  const score = useMemo(() => (selectedData ? stockScore(selectedData) : null), [selectedData]);
+  // ผลย้อนหลังใช้แค่กราฟปิดแล้ว → คิดใหม่เฉพาะตอนข้อมูลชุดใหม่มา ไม่ใช่ทุก 5 วิ
+  const [btState, setBtState] = useState<{ sym: string; r: ReturnType<typeof backtestSignals> } | null>(null);
+  useEffect(() => {
+    if (!rawData) return;
+    // คำนวณหลังหน้าแสดงเสร็จ (~0.2 วิ) ไม่ให้หน้าสะดุดตอนเปิด · รีเฟรช 3 นาทีไม่ทำให้การ์ดกระพริบ
+    const sym = rawData.resolvedSymbol;
+    const t = window.setTimeout(() => setBtState({ sym, r: backtestSignals(completedCandles(rawData)) }), 400);
+    return () => window.clearTimeout(t);
+  }, [rawData]);
+  const backtest = btState && rawData && btState.sym === rawData.resolvedSymbol ? btState.r : null;
 
   useEffect(() => {
     setLiveTagCache({});
@@ -429,6 +444,7 @@ export default function StockApp() {
         </div>
       )}
 
+      {tab === "overview" && score && <ScoreCard s={score} />}
       {tab === "overview" && selectedData && tradePlan && (
         <SignalSummary
           data={selectedData}
@@ -442,6 +458,7 @@ export default function StockApp() {
           onToleranceChange={setTagTolerance}
         />
       )}
+      {tab === "overview" && backtest && <BacktestCard r={backtest} />}
 
       {tab === "chart" && selectedData && activeItem && (
         <section className="chart-section">

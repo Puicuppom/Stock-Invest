@@ -1,0 +1,84 @@
+/* "วันนี้ทำอะไรดี": รวมเป้าสัดส่วนพอร์ต + ราคาสด + คะแนนหุ้น + แนวรับ/ต้าน → คำสั่งสั้น ๆ
+ * อ่านพอร์ตจากเครื่อง (ข้อมูลเดียวกับหน้าปรับพอร์ต) · เป็นเครื่องมือช่วยคิด ไม่ใช่คำแนะนำการลงทุน */
+import type { ChipSignal } from "@/hooks/useSrWatchlistTags";
+import type { SrHit } from "./sr-levels";
+
+export interface PfAsset { name: string; shares: number; avgCost: number; target: number; kind?: string }
+export interface TodayItem { id: string; symbol: string; why: string; amount?: number; score?: number | null }
+export interface TodayPlan { pfName: string; buy: TodayItem[]; trim: TodayItem[]; review: TodayItem[]; hold: number; watch: TodayItem[]; total: number }
+
+const CASH_NAMES = new Set(["USD", "THB", "CASH", "เงินสด"]);
+const isCash = (a: PfAsset) => a.kind === "cash" || CASH_NAMES.has(String(a.name).toUpperCase());
+
+/** พอร์ตที่เปิดล่าสุดในหน้าปรับพอร์ต (เฉพาะพอร์ตหุ้น USD) */
+export function readPortfolio(): { name: string; assets: PfAsset[] } | null {
+  try {
+    const idx = JSON.parse(localStorage.getItem("rbPortfolioIndex") || "null") as { list?: { id: string; name: string; cur?: string }[] } | null;
+    const list = idx?.list?.length ? idx.list : [{ id: "main", name: "พอร์ตหลัก" }];
+    const usd = list.filter(p => p.cur !== "THB");
+    if (!usd.length) return null;
+    const active = localStorage.getItem("rbActivePortfolio");
+    const pf = usd.find(p => p.id === active) ?? usd[0];
+    const key = pf.id === "main" ? "myPortfolio" : `pf:${pf.id}:myPortfolio`;
+    const assets = JSON.parse(localStorage.getItem(key) || "null") as PfAsset[] | null;
+    if (!Array.isArray(assets) || !assets.length) return null;
+    return { name: pf.name || "พอร์ตหลัก", assets };
+  } catch { return null; }
+}
+
+const symId = (name: string) => {
+  const s = String(name).toUpperCase();
+  return s.endsWith(".BK") ? `${s.slice(0, -3)}::TH` : `${s}::US`;
+};
+const near = (hits: SrHit[] | undefined, kind: SrHit["kind"]) => (hits ?? []).find(h => h.kind === kind) ?? null;
+
+export function buildTodayPlan(
+  pf: { name: string; assets: PfAsset[] },
+  price: (id: string) => number | null,
+  signals: Record<string, ChipSignal>,
+  tags: Record<string, SrHit[]>,
+  watchIds: string[],
+): TodayPlan | null {
+  const rows = pf.assets.map(a => {
+    if (isCash(a)) return { a, id: "", value: Math.max(0, a.shares || 0) };
+    const id = symId(a.name), p = price(id) ?? a.avgCost ?? 0;
+    return { a, id, value: (a.shares || 0) * p };
+  });
+  const total = rows.reduce((s, r) => s + r.value, 0);
+  if (!(total > 0)) return null;
+  const cash = rows.filter(r => !r.id).reduce((s, r) => s + r.value, 0);
+  const plan: TodayPlan = { pfName: pf.name, buy: [], trim: [], review: [], hold: 0, watch: [], total };
+  const held = new Set<string>();
+
+  for (const r of rows) {
+    if (!r.id) continue;
+    held.add(r.id);
+    const sym = r.id.split("::")[0];
+    const w = (r.value / total) * 100, t = Number(r.a.target) || 0;
+    const sig = signals[r.id], score = sig?.score ?? null;
+    const sup = near(tags[r.id], "support"), res = near(tags[r.id], "resistance");
+    const gap = t - w;
+    if (score != null && score < 3 && sig?.trend === "down") {
+      plan.review.push({ id: r.id, symbol: sym, score, why: `คะแนน ${score.toFixed(1)} และแนวโน้มขาลง · ทบทวนว่ายังอยากถือไหม` });
+    } else if (t > 0 && ((gap >= 2 && (sup || (score != null && score >= 6.5))) || (gap >= 5 && (score == null || score >= 5) && sig?.trend !== "down"))) {
+      // ต่ำกว่าเป้า + (ใกล้แนวรับ หรือ คะแนนดี) · หรือต่ำกว่าเป้ามากและหุ้นไม่แย่ → ทยอยเติม
+      const amt = Math.round((gap / 100) * total);
+      const reason = sup ? `ใกล้แนวรับ ${sup.price.toFixed(2)}` : score != null && score >= 6.5 ? `คะแนนดี ${score.toFixed(1)}` : "ต่ำกว่าเป้ามาก ทยอยเติม";
+      plan.buy.push({ id: r.id, symbol: sym, score, amount: cash > 0 ? Math.min(amt, Math.round(cash)) : amt,
+        why: `${reason} · ต่ำกว่าเป้า ${gap.toFixed(1)}%` });
+    } else if (t > 0 && -gap >= 3 && (res || (score != null && score <= 4.5))) {
+      plan.trim.push({ id: r.id, symbol: sym, score, amount: Math.round((-gap / 100) * total),
+        why: `${res ? `ชนแนวต้าน ${res.price.toFixed(2)}` : `คะแนนต่ำ ${score!.toFixed(1)}`} · เกินเป้า ${(-gap).toFixed(1)}%` });
+    } else plan.hold++;
+  }
+  plan.buy.sort((a, b) => (b.amount ?? 0) - (a.amount ?? 0));
+  plan.trim.sort((a, b) => (b.amount ?? 0) - (a.amount ?? 0));
+
+  // หุ้นที่ยังไม่มีในพอร์ต แต่คะแนนสูงและใกล้แนวรับ → น่าจับตา (สูงสุด 2 ตัว)
+  plan.watch = watchIds
+    .filter(id => !held.has(id) && (signals[id]?.score ?? 0) >= 7 && near(tags[id], "support"))
+    .sort((a, b) => (signals[b]?.score ?? 0) - (signals[a]?.score ?? 0))
+    .slice(0, 2)
+    .map(id => ({ id, symbol: id.split("::")[0], score: signals[id]?.score ?? null, why: `คะแนน ${signals[id]!.score!.toFixed(1)} · ใกล้แนวรับ ${near(tags[id], "support")!.price.toFixed(2)}` }));
+  return plan;
+}
