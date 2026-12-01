@@ -1364,7 +1364,7 @@ function formatFvHeader(symbol) {
     const sign = up > 0 ? '+' : '';
     return {
         fv: fvText,
-        opp: `${sign}${fmt(up, 2)}%`,
+        opp: `${sign}${fmt(up, 0)}%`,
         oppCls: up > 0 ? 'gain' : up < 0 ? 'loss' : 'muted',
     };
 }
@@ -1384,10 +1384,10 @@ function fvHeaderInnerHtml(symbol, asset) {
         const cls = gain > 0 ? 'gain' : gain < 0 ? 'loss' : 'muted';
         const thbStr = '';
         const thb = thbStr ? ` <span class="thb">(${thbStr})</span>` : '';
-        const label = gain >= 0 ? 'ถ้าถึงราคานี้' : 'ถ้าลงถึงราคานี้';
+        const label = 'ถ้าถึง';
         gainHtml = `<span class="asset-fv-gain"><span class="asset-fv-gain-label">${label}</span> <span class="${cls}">${sign}${fmtUsd(Math.abs(gain))}${thb}</span></span>`;
     }
-    return `<span class="asset-fv-main">เป้านักวิเคราะห์ <span class="asset-fv-price">${h.fv}</span>${oppHtml}</span>${gainHtml}`;
+    return `<span class="asset-fv-main">🎯 เป้า <span class="asset-fv-price">${h.fv}</span>${oppHtml}</span>${gainHtml}`;
 }
 
 function renderFvHeaderHtml(symbol, asset) {
