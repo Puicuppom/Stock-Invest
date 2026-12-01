@@ -2144,8 +2144,12 @@ function extLineHtml(asset) {
 
 function crValueHtml(asset) {
     if (asset._combo) {
-        const parts = asset._parts.filter(a => (a.shares || 0) > 0).map(a => cashAmt(a));
-        return `<b>${fmtUsd(asset.value || 0)}</b><small>${parts.length ? parts.join(' + ') : 'ยังไม่มีเงินสด'}</small>`;
+        // ตัวใหญ่ = สกุลที่เลือกดู · บรรทัดล่าง = อีกสกุล (ดูเป็นบาท → ≈ $ · ดูเป็นดอลลาร์ → ฿)
+        const rate = fxRateNow();
+        const other = !(asset.value > 0) ? 'ยังไม่มีเงินสด'
+            : isThbDisplay() ? `≈ $${fmt(asset.value, 2)}`
+            : (rate > 0 ? `≈ ฿${fmt(asset.value * rate, 0)}` : '');
+        return `<b>${fmtUsd(asset.value || 0)}</b><small>${other}</small>`;
     }
     const other = IS_FUND_PF
         ? (displayCurrency === 'USD' ? `≈ ฿${fmt(asset.value || 0, 0)}` : (usdThbRate > 0 ? `≈ $${fmt((asset.value || 0) / usdThbRate, 2)}` : ''))
