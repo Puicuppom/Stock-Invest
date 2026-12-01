@@ -2269,3 +2269,9 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .push-opts-label { display: block; margin: 4px 2px 8px; }
 .push-groups .pg-switch { display: block !important; width: 46px !important; height: 28px !important; min-width: 46px !important; max-width: 46px !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; accent-color: auto; }
 .push-groups .pg-row { display: grid !important; grid-template-columns: 34px minmax(0, 1fr) 46px !important; width: 100%; box-sizing: border-box; } .push-groups .pg-switch { justify-self: end; }
+
+/* ตัวการ์ตูนตามอารมณ์พอร์ตวันนี้ (ขึ้น = จรวด · ลง = ร่มกันฝน · นิ่ง = จิบกาแฟ) */
+.td-card { position: relative; }
+.td-mascot { position: absolute; top: 2px; right: 6px; width: 84px; height: 72px; pointer-events: none; z-index: 0; }
+.td-card:has(.td-mascot) .td-head { padding-right: 92px !important; }
+.td-card > :not(.td-mascot) { position: relative; z-index: 1; }

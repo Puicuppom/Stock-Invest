@@ -5,7 +5,7 @@ import type { ChipSignal } from "@/hooks/useSrWatchlistTags";
 
 export interface GlanceNext { at: number; day: string; time: string | null; title: string; id?: string }
 export interface GlanceMover { id: string; symbol: string; pct: number }
-export interface TodayGlance { next: GlanceNext | null; movers: GlanceMover[] }
+export interface TodayGlance { next: GlanceNext | null; movers: GlanceMover[]; /** % เปลี่ยนแปลงวันนี้ของทั้งพอร์ต (ถ่วงตามมูลค่า รวมเงินสด) */ dayPct?: number | null }
 
 const TZ = "Asia/Bangkok";
 const bkkKey = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(ms));

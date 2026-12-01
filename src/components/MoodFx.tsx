@@ -1,0 +1,52 @@
+"use client";
+import { useEffect, useState } from "react";
+import { TODAY_KEY, type TodayView } from "@/lib/today-view";
+
+/** การ์ตูนผ่านจอ วันละครั้ง: พอร์ตขึ้นแรง = จรวดพุ่ง 🚀 · ลงแรง = เมฆฝนตก ☔
+ * อ่าน % ทั้งพอร์ตจาก todayPlan:v1 (หน้า Watchlist/ปรับพอร์ตคำนวณให้) · ปิดเองถ้าเครื่องตั้งลดการเคลื่อนไหว */
+const UP = 2, DOWN = -2;
+type Mood = { kind: "up" | "down"; pct: number };
+
+export default function MoodFx() {
+  const [mood, setMood] = useState<Mood | null>(null);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
+    const check = (v: TodayView | null) => {
+      const p = v?.glance?.dayPct;
+      if (p == null || !Number.isFinite(p) || (p < UP && p > DOWN)) return;
+      const kind = p >= UP ? "up" : "down";
+      const key = `moodFx:${day}:${kind}`;
+      try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch { return; }
+      setMood({ kind, pct: p });
+    };
+    const read = () => { try { check(JSON.parse(localStorage.getItem(TODAY_KEY) || "null")); } catch { /* ignore */ } };
+    const t = window.setTimeout(read, 1500);
+    let bc: BroadcastChannel | null = null;
+    try { bc = new BroadcastChannel("investpui-today"); bc.onmessage = e => check(e.data as TodayView); } catch { /* ignore */ }
+    const onStore = (e: StorageEvent) => { if (e.key === TODAY_KEY) read(); };
+    window.addEventListener("storage", onStore);
+    return () => { window.clearTimeout(t); bc?.close(); window.removeEventListener("storage", onStore); };
+  }, []);
+  useEffect(() => { if (!mood) return; const t = window.setTimeout(() => setMood(null), 4200); return () => window.clearTimeout(t); }, [mood]);
+  if (!mood) return null;
+  const pct = `${mood.pct > 0 ? "+" : ""}${mood.pct.toFixed(2)}%`;
+  return (
+    <div className={`mfx mfx-${mood.kind}`} aria-live="polite" onClick={() => setMood(null)}>
+      {mood.kind === "up" ? (
+        <>
+          {Array.from({ length: 14 }, (_, i) => <i key={i} className="mfx-star" style={{ left: `${(i * 37) % 100}%`, top: `${(i * 53) % 90}%`, animationDelay: `${(i % 7) * 0.15}s` }}>✦</i>)}
+          <div className="mfx-rocket"><span className="mfx-body">🚀</span><span className="mfx-trail" /></div>
+          <p className="mfx-msg">พอร์ต {pct} วันนี้<br /><small>ขึ้นยานไปดวงจันทร์! 🌕</small></p>
+        </>
+      ) : (
+        <>
+          <div className="mfx-cloud">🌧️</div>
+          {Array.from({ length: 22 }, (_, i) => <i key={i} className="mfx-drop" style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i % 8) * 0.12}s` }} />)}
+          <div className="mfx-umbrella">☂️</div>
+          <p className="mfx-msg">พอร์ต {pct} วันนี้<br /><small>ฝนตกเดี๋ยวก็หยุด · ใจเย็น ถือตามแผน ☕</small></p>
+        </>
+      )}
+    </div>
+  );
+}

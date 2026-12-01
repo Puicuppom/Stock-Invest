@@ -4452,7 +4452,10 @@ function renderTodayCard() {
         const pfLine = it.pf ? `<p class="td-pf">พอร์ต ${tdEsc(it.pf.name)}${other ? ' (ไม่ใช่พอร์ตที่เปิดอยู่)' : ''}</p>` : '';
         detail = `<div class="td-detail tq-${k}-d"><p><b>${tdEsc(it.symbol)}</b> · ${tdEsc(it.why)}</p>${pfLine}${amt}${tr}<button type="button" class="td-go" onclick="todayTap('${tdEsc(it.id)}','${k}','${tdEsc(it.pf?.id || '')}')">${goLabel}</button></div>`;
     }
+    const dp = v.glance?.dayPct;
+    const mood = dp == null ? '' : dp >= 1 ? 'up' : dp <= -1 ? 'down' : 'flat';
     el.innerHTML = `
+        ${mood ? `<img class="td-mascot m-${mood}" src="/mascot/${mood}.svg" alt="" aria-hidden="true" width="84" height="72">` : ''}
         <div class="td-head">
             <span class="td-title">☀️ วันนี้ทำอะไรดี${acts ? `<i class="td-count" aria-label="${acts} เรื่องน่าทำ">${acts}</i>` : ''}</span>
             <small>${acts ? `${acts} เรื่องน่าทำ · แตะเพื่อดูรายละเอียด` : `✅ พอร์ตอยู่ในแผน · ไม่ต้องทำอะไร · ถือ ${v.hold} ตัว`}</small>

@@ -45,6 +45,16 @@ export function useTodayView({ signals, tags, quotes, watchIds }: {
     const pct = (id: string) => quotes[id]?.changePercent ?? shared[priceKey(id)]?.changePercent ?? signals[id]?.changePercent ?? null;
     // ชั่วโมงละรอบพอ (ประกาศถัดไปเปลี่ยนช้า) · ไม่ใส่ Date.now() ตรง ๆ กันส่งซ้ำทุกครั้ง
     const glance = buildGlance([...held], watchIds, signals, id => { const v = pct(id); return v == null ? null : Math.round(v * 10) / 10; }, Math.floor(Date.now() / 3600_000) * 3600_000);
+    // % ทั้งพอร์ตวันนี้ (ถ่วงตามมูลค่า) → ใช้เล่นแอนิเมชันวันขึ้น/ลงแรง
+    let val = 0, chg = 0;
+    for (const p of pfs) for (const a of p.assets) {
+      const ids = heldIds({ assets: [a] });
+      if (!ids.length) continue;
+      const v = (a.shares || 0) * (price(ids[0]) ?? a.avgCost ?? 0), c = pct(ids[0]);
+      if (v > 0 && c != null && Number.isFinite(c)) { val += v; chg += v * c; }
+    }
+    const allTotal = plans.reduce((s, x) => s + x.plan.total, 0);
+    glance.dayPct = allTotal > 0 && val > 0 ? Math.round((chg / allTotal) * 100) / 100 : null;
     return toView(plan, tranchesOf, glance);
   }, [pfs, signals, tags, quotes, watchIds]);
   useEffect(() => { if (view) publishTodayView(view); }, [view]);

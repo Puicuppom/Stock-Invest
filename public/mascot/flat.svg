@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 120">
+<style>
+.st{animation:st 2.4s ease-in-out infinite}.s2{animation-delay:.8s}.s3{animation-delay:1.6s}
+@keyframes st{0%{opacity:0;transform:translateY(4px)}40%{opacity:.8}100%{opacity:0;transform:translateY(-12px)}}
+.br{animation:br 3s ease-in-out infinite;transform-origin:70px 86px}
+@keyframes br{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+</style>
+<circle cx="110" cy="24" r="12" fill="#fbbf24" opacity=".85"/>
+<g class="br"><circle cx="66" cy="78" r="26" fill="#fbbf24"/><circle cx="66" cy="78" r="20" fill="none" stroke="#f59e0b" stroke-width="2"/>
+<path d="M56 74q4 3 8 0M70 74q4 3 8 0" stroke="#1f2937" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M60 84q6 5 12 0" stroke="#1f2937" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="54" cy="82" r="3" fill="#fb923c" opacity=".5"/><circle cx="80" cy="82" r="3" fill="#fb923c" opacity=".5"/></g>
+<rect x="92" y="80" width="18" height="18" rx="4" fill="#f8fafc"/><path d="M110 84q7 0 7 6t-7 6" stroke="#f8fafc" stroke-width="3" fill="none"/><rect x="94" y="82" width="14" height="5" rx="2" fill="#92400e"/>
+<g stroke="#e5e7eb" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"><path class="st" d="M97 74q-3-4 0-8"/><path class="st s2" d="M102 74q-3-4 0-8"/><path class="st s3" d="M107 74q-3-4 0-8"/></g>
+<ellipse cx="66" cy="110" rx="24" ry="3.5" fill="#000" opacity=".25"/>
+</svg>

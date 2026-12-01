@@ -30,6 +30,8 @@ export default function TodayCard({ signals, tags, quotes, watchIds, onOpen }: {
   const cur = items.find(x => keyOf(x.kind, x.it) === sel) ?? null;
   return (
     <section className={`td-card${acts ? " has-acts" : ""}`}>
+      {(() => { const d = plan.glance?.dayPct; if (d == null) return null; const m = d >= 1 ? "up" : d <= -1 ? "down" : "flat";
+        return <img className={`td-mascot m-${m}`} src={`/mascot/${m}.svg`} alt="" aria-hidden="true" width={84} height={72} />; })()}
       <div className="td-head">
         <span className="td-title">☀️ วันนี้ทำอะไรดี{acts > 0 && <i className="td-count" aria-label={`${acts} เรื่องน่าทำ`}>{acts}</i>}</span>
         <small>{acts ? `${acts} เรื่องน่าทำ · แตะเพื่อดูรายละเอียด` : `✅ พอร์ตอยู่ในแผน · ไม่ต้องทำอะไร · ถือ ${plan.hold} ตัว`}</small>

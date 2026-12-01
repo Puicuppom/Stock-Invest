@@ -77,7 +77,7 @@ export async function runAlerts(opts: { dryRun?: boolean } = {}) {
     if (!data || !(data.lastClose > 0)) return;
     const day = data.candles?.[data.candles.length - 1]?.date ?? "";
     const pct = data.changePercent;
-    if (Number.isFinite(pct) && Math.abs(pct) >= MOVE_PCT) alerts.push({ kind: "move", held: isHeld, key: `m:${id}:${day}:${pct > 0 ? "u" : "d"}`, url, tag: `m-${id}`, g: pct > 0 ? "up" : "down", chip: `${it.symbol} ${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`, order: -Math.abs(pct),
+    if (Number.isFinite(pct) && Math.abs(pct) >= MOVE_PCT) alerts.push({ kind: "move", held: isHeld, key: `m:${id}:${day}:${pct > 0 ? "u" : "d"}`, url, tag: `m-${id}`, g: pct > 0 ? "up" : "down", chip: `${it.symbol} ${pct > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%`, order: -Math.abs(pct),
       title: `${pct > 0 ? "🚀" : "⚠️"} ${it.symbol} ${pct > 0 ? "+" : ""}${pct.toFixed(2)}%`, body: `${pct > 0 ? "ขึ้น" : "ลง"}แรงในวันทำการล่าสุด · ราคา ${money(data.lastClose, it.market)}${isHeld ? " · หุ้นในพอร์ต" : ""}` });
     // จุดตัดขาดทุน / จุดขาย ตามแผนที่เห็นในแอปเมื่อวาน (คิดจากราคาปิดก่อนหน้า) → วันนี้ราคาผ่านเส้นนั้นแล้วหรือยัง
     const done = completedCandles(data);
@@ -86,9 +86,9 @@ export async function runAlerts(opts: { dryRun?: boolean } = {}) {
       const atr = atrSeries(done).at(-1) ?? null;
       const prev = computeTradePlan(data.pivot, data.zones, prevClose, "swing", 1, data.fairValue, false, atr != null && Number.isFinite(atr) ? atr : null);
       const px = data.lastClose;
-      if (prev.stopLoss != null && px < prev.stopLoss && prevClose >= prev.stopLoss) alerts.push({ kind: "plan", held: isHeld, key: `b:${id}:${prev.stopLoss.toFixed(2)}:${day}`, url, tag: `b-${id}`, g: "stop", chip: `${it.symbol} (${money(prev.stopLoss, it.market)})`,
+      if (prev.stopLoss != null && px < prev.stopLoss && prevClose >= prev.stopLoss) alerts.push({ kind: "plan", held: isHeld, key: `b:${id}:${prev.stopLoss.toFixed(2)}:${day}`, url, tag: `b-${id}`, g: "stop", chip: `${it.symbol}`,
         title: `⛔ ${it.symbol} หลุดจุดตัดขาดทุน ${money(prev.stopLoss, it.market)}`, body: `ราคา ${money(px, it.market)}${isHeld ? " · หุ้นในพอร์ต · พิจารณาลดความเสี่ยง" : " · แนวรับเดิมไม่อยู่แล้ว รอฐานใหม่"}` });
-      if (isHeld && prev.sellPrice != null && px >= prev.sellPrice && prevClose < prev.sellPrice) alerts.push({ kind: "plan", held: isHeld, key: `t:${id}:${prev.sellPrice.toFixed(2)}:${day}`, url, tag: `t-${id}`, g: "target", chip: `${it.symbol} (${money(prev.sellPrice, it.market)})`,
+      if (isHeld && prev.sellPrice != null && px >= prev.sellPrice && prevClose < prev.sellPrice) alerts.push({ kind: "plan", held: isHeld, key: `t:${id}:${prev.sellPrice.toFixed(2)}:${day}`, url, tag: `t-${id}`, g: "target", chip: `${it.symbol}`,
         title: `💸 ${it.symbol} ถึงจุดขาย ${money(prev.sellPrice, it.market)}`, body: `ราคา ${money(px, it.market)} · ชนแนวต้าน · หุ้นในพอร์ต พิจารณาทยอยขายทำกำไร` });
     }
     const hits = findSrHits(data.pivot, data.zones, data.lastClose, "swing", SR_TOL).filter(h => h.kind === "support");
@@ -126,28 +126,22 @@ export async function runAlerts(opts: { dryRun?: boolean } = {}) {
 const GROUPS: { g: Group; label: string }[] = [
   { g: "stop", label: "⛔ หลุดจุดตัดขาดทุน" },
   { g: "target", label: "💸 ถึงจุดขาย" },
-  { g: "up", label: "🚀 ขึ้นแรง" },
-  { g: "down", label: "⚠️ ลงแรง" },
+  { g: "up", label: "🚀" },
+  { g: "down", label: "🔻" },
   { g: "sr", label: "🎯 ใกล้แนวรับ" },
-  { g: "cal", label: "📅 ข่าว/งบ/XD" },
+  { g: "cal", label: "📅" },
 ];
 
-/** รวมหลายเรื่องเป็นแจ้งเตือนเดียว: 1 บรรทัดต่อกลุ่ม อ่านง่าย */
+/** รวมหลายเรื่องเป็นแจ้งเตือนเดียว: หัวสั้น + 1 บรรทัดต่อกลุ่ม (เรื่องสำคัญอยู่บรรทัดแรก เห็นได้แม้แจ้งเตือนยังไม่กางออก) */
 export function digestOf(list: Alert[]): Note {
   if (list.length === 1) return { title: list[0].title, body: list[0].body, url: list[0].url, tag: "digest" };
   const lines: string[] = [];
   for (const { g, label } of GROUPS) {
     const xs = list.filter(a => a.g === g).sort((a, b) => Number(b.held) - Number(a.held) || (a.order ?? 0) - (b.order ?? 0));
     if (!xs.length) continue;
-    const shown = xs.slice(0, 4).map(a => a.chip);
-    lines.push(`${label}: ${shown.join(" · ")}${xs.length > 4 ? ` +${xs.length - 4}` : ""}`);
+    const shown = xs.slice(0, 3).map(a => a.chip);
+    lines.push(`${label} ${shown.join(" · ")}${xs.length > 3 ? ` +${xs.length - 3}` : ""}`);
   }
-  const heldN = new Set(list.filter(a => a.held).map(a => a.chip.split(" ")[0])).size;
   const urgent = list.some(a => a.g === "stop" || a.g === "target");
-  return {
-    title: `${urgent ? "⚠️" : "🔔"} สรุป ${list.length} เรื่อง${heldN ? ` · หุ้นในพอร์ต ${heldN} ตัว` : ""}`,
-    body: lines.join("\n"),
-    url: "/",
-    tag: "digest",
-  };
+  return { title: `${urgent ? "⚠️" : "🔔"} สรุป ${list.length} เรื่อง · InvestPui`, body: lines.join("\n"), url: "/", tag: "digest" };
 }
