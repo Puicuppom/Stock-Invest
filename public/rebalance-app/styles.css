@@ -2319,3 +2319,4 @@ html body #today-card.td-card { margin-top: 8px !important; }
 @keyframes hm-twinkle { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hero .hero-mascot, .hero-fx { animation: none !important; } }
 @media (max-width: 359px) { .hero .hero-mascot { display: none !important; } }
+.hero .hero-mascot { right: 6px !important; }
