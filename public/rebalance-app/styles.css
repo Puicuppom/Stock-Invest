@@ -2148,3 +2148,6 @@ html:root { font-size: 16px; }
 .cr-score { font-style: normal; flex: none; display: inline-grid; place-items: center; min-width: 28px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1;
   color: var(--sc-col); background: color-mix(in srgb, var(--sc-col) 14%, transparent); border: 1px solid color-mix(in srgb, var(--sc-col) 45%, transparent); }
 .cr-score.sc-great { --sc-col: #22c55e; } .cr-score.sc-good { --sc-col: #86efac; } .cr-score.sc-mid { --sc-col: #a78bfa; } .cr-score.sc-weak { --sc-col: #fb923c; } .cr-score.sc-bad { --sc-col: #f87171; }
+@media (max-width: 768px) {
+  .rb2 .cr-name > .cr-l1 { grid-column: 1; }
+}
