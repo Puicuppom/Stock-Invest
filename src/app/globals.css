@@ -2298,3 +2298,8 @@ html body .dash-top .dash-refresh { display: none !important; }
   .wl-main.has-spark .wl-spark { display: none !important; }
   .wl-main.has-spark .wl-line2 { width: auto !important; -webkit-mask-image: none; mask-image: none; }
 }
+
+/* คะแนนอยู่ข้างตัวย่อหุ้น (แถวบน) · แถวล่างเหลือ Stage + ไอคอนเตือน */
+.wl-line1 { align-items: center; }
+.wl-line1 .wl-score.in-l1 { order: 1; min-width: 28px; height: 18px; padding: 0 5px; font-size: 11px; flex: none; }
+.wl-line1 small { order: 2; }

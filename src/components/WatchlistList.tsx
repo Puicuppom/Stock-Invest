@@ -149,11 +149,10 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
                   {heldSet.has(id) && <i className="wl-star" title="มีในพอร์ต" aria-label="มีในพอร์ต"><svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path fill="currentColor" d="M6 2h4a1 1 0 0 1 1 1v1h2.5A1.5 1.5 0 0 1 15 5.5v7A1.5 1.5 0 0 1 13.5 14h-11A1.5 1.5 0 0 1 1 12.5v-7A1.5 1.5 0 0 1 2.5 4H5V3a1 1 0 0 1 1-1zm0 2h4V3H6v1z"/></svg></i>}
                 </span>
                 <span className="wl-name">
-                  <span className="wl-line1"><b>{sym}</b><small>{sig?.name ?? (item.market === "TH" ? "SET" : "US")}</small></span>
+                  <span className="wl-line1"><b>{sym}</b>{sig?.score != null && <em className={`wl-score in-l1 sc-${sig.scoreTone}`} title={`คะแนนหุ้น ${sig.score.toFixed(1)}/10`} aria-label={`คะแนน ${sig.score.toFixed(1)} จาก 10`}>{sig.score.toFixed(1)}</em>}<small>{sig?.name ?? (item.market === "TH" ? "SET" : "US")}</small></span>
                   {/* แสดงบรรทัดที่ 2 เสมอ (ว่างได้) ให้ทุกแถวสูงเท่ากัน */}
                   {(
                     <span className="wl-line2">
-                      {sig?.score != null && <em className={`wl-score sc-${sig.scoreTone}`} title={`คะแนนหุ้น ${sig.score.toFixed(1)}/10`} aria-label={`คะแนน ${sig.score.toFixed(1)} จาก 10`}>{sig.score.toFixed(1)}</em>}
                       {/* ไอคอนอย่างเดียว · ความหมายเต็มอยู่ใน title / หน้าวิเคราะห์ */}
                       {sig?.stage ? <em className={`wl-stage st-${sig.stage}`} title={`Stage ${sig.stage} · ${STAGE_INFO[sig.stage].name} (${sig.stageBars ?? 0} วัน)`} aria-label={`Stage ${sig.stage} ${STAGE_INFO[sig.stage].name}`}>S{sig.stage}</em>
                       : sig?.trend && (() => { const lean = trendLean(sig.trend, sig.trendLabel); return <em className={`wl-ico lean lean-${lean}`} title={sig.trendLabel ?? LEAN_SHORT[lean]} aria-label={LEAN_SHORT[lean]}>{LEAN_GLYPH[lean]}</em>; })()}
