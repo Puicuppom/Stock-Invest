@@ -37,8 +37,10 @@ export function trancheLevels(price: number, supports: PriceZone[] | number[], a
     out.push({ price: s, now: false, why: `แนวรับ ${++n}` });
   }
   while (out.length < 3) {
+    // ไม้ที่เหลือแบ่งระยะเท่า ๆ กัน ไม่ให้ลึกเกินเพดาน 25%
     const base = out.length ? out[out.length - 1].price : price;
-    out.push({ price: Math.max(floor, base - step), now: false, why: `ต่ำลงอีก ${((step / price) * 100).toFixed(0)}% (ตามความผันผวน)` });
+    const st = Math.max(price * 0.01, Math.min(step, (base - floor) / (3 - out.length)));
+    out.push({ price: base - st, now: false, why: `ต่ำลงอีก ${((st / price) * 100).toFixed(0)}% (ตามความผันผวน)` });
   }
   return out.slice(0, 3);
 }
