@@ -246,7 +246,7 @@ export default function StockChart({
     const markers = stageMode
       ? stageData!.changes.filter(ch => ch.index >= offset).map(ch => {
           const up = ch.stage === 1 || ch.stage === 2;
-          return { time: toChartTime(candles[ch.index].date) as Time, position: up ? "belowBar" as const : "aboveBar" as const, shape: up ? "arrowUp" as const : "arrowDown" as const, color: STAGE_INFO[ch.stage].color, text: `Stage ${ch.stage}` };
+          return { time: toChartTime(candles[ch.index].date) as Time, position: up ? "belowBar" as const : "aboveBar" as const, shape: up ? "arrowUp" as const : "arrowDown" as const, color: STAGE_INFO[ch.stage].color, text: `S${ch.stage}` };
         })
       : [];
     markersRef.current.candle?.setMarkers(isLine ? [] : markers);
@@ -390,7 +390,8 @@ export default function StockChart({
       lastValueVisible: false,
       crosshairMarkerVisible: false,
     });
-    markersRef.current = { candle: createSeriesMarkers(series, []), area: createSeriesMarkers(area, []) };
+    // autoScale ปิด: ไม่งั้นแกนราคาถูกดึงลงถึง 0
+    markersRef.current = { candle: createSeriesMarkers(series, [], { autoScale: false }), area: createSeriesMarkers(area, [], { autoScale: false }) };
 
     chartRef.current = chart;
     seriesRef.current = series;

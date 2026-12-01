@@ -2265,3 +2265,8 @@ html body .dash-top .dash-refresh { display: none !important; }
 .stg-leg i.stg-leg-line { width: 12px; height: 2px; border-radius: 2px; background: #f8fafc; }
 .chart-stage-btn { margin-left: auto; }
 .chart-stage-btn + .chart-type-toggle { margin-left: 6px; }
+/* กราฟโหมด Stage: คำอธิบายสีเป็นแถวเดียวใต้ปุ่ม ไม่มีกรอบ */
+.chart-top-bar:has(.stg-leg) { flex-wrap: wrap; }
+.chart-legend:has(.stg-leg) { order: 9; flex-basis: 100%; gap: 4px 10px; margin-top: 4px; }
+.chart-legend-item.stg-leg { padding: 0; border: 0; background: none; color: var(--muted); font-weight: 600; }
+.chart-legend-item.stg-leg::before { display: none; }
