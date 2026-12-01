@@ -5,6 +5,7 @@ import StockLogo from "./StockLogo";
 import { StockFoundCard, useStockLookupAll } from "./StockLookup";
 import TodayCard from "./TodayCard";
 import ExtIcon from "./ExtIcon";
+import MacroCard from "./MacroCard";
 import { STAGE_INFO } from "@/lib/stage";
 import RevIcon from "./RevIcon";
 import { displaySymbol, normalizeInput } from "@/lib/symbol";
@@ -123,6 +124,7 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
         </div>
       )}
       {!q && <TodayCard signals={signals} tags={srTags} quotes={quotes} watchIds={items.map(watchlistId)} onOpen={onOpen} />}
+      {!q && <MacroCard stocks={items.map(it => { const id = watchlistId(it); return { id, symbol: displaySymbol(normalizeInput(it.symbol)), dates: signals[id]?.dates ?? null }; })} onOpen={onOpen} />}
       <ul className="wl-list" ref={listRef}>
         {shown.map(item => {
           const id = watchlistId(item);
