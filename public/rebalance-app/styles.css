@@ -2173,3 +2173,7 @@ html:root { font-size: 16px; }
 .cr-act.cr-dot.sell { color: #f87171; background: rgba(248, 113, 113, .15); border: 1px solid rgba(248, 113, 113, .45) !important; }
 .cr-act.cr-dot.sr { background: transparent; border-style: dashed !important; }
 .cr-act.cr-dot.sr-ok { box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 25%, transparent); }
+
+/* ทรงจัตุรัสขอบมน 24px ทุกอัน · +/− ตัวใหญ่ขึ้นให้อ่านง่าย */
+.cr-row .asset-badge .cr-score, .cr-acts .cr-stage, .cr-acts .cr-act.cr-dot { border-radius: 7px !important; }
+.cr-acts .cr-act.cr-dot { font-size: 16px !important; font-weight: 700 !important; }
