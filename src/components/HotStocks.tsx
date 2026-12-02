@@ -22,7 +22,8 @@ function newsWhen(sec: number): { text: string; full: string; cls: "new" | "old"
   const ago = mins < 60 ? `${mins} นาทีที่แล้ว` : mins < 1440 ? `${Math.round(mins / 60)} ชม.ที่แล้ว` : `${Math.round(mins / 1440)} วันก่อน`;
   const when = days === 0 ? `วันนี้ ${hm}` : days === 1 ? `เมื่อวาน ${hm}` : t.toLocaleDateString("th-TH", { day: "numeric", month: "short" });
   const cls = mins <= 360 ? "new" : mins > 2880 ? "old" : "";
-  return { text: mins < 60 ? ago : `${when} · ${ago}`, full: t.toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }), cls };
+  // ป้ายสั้น ๆ ข้างตัวย่อ (ไม่ดันบรรทัด) · เวลาเต็ม + ผ่านมานานเท่าไหร่ อยู่ใน title
+  return { text: mins < 60 ? ago : when, full: `${t.toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })} (${ago})`, cls };
 }
 const agoMin = (ms: number) => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? "เมื่อสักครู่" : m < 60 ? `${m} นาทีที่แล้ว` : `${Math.round(m / 60)} ชม.ที่แล้ว`; };
 const fmt = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -119,18 +120,17 @@ export default function HotStocks() {
             const lq = live[`${it.symbol}::${market}`];
             const price = lq?.price > 0 ? lq.price : it.price, pct = lq?.price > 0 ? lq.changePercent : it.changePercent;
             const up = pct >= 0;
+            const w = it.news ? newsWhen(it.news.time) : null;
             return (
               <li key={it.symbol} className="hot-row">
                 <a className="hot-main" href={`/?open=${encodeURIComponent(it.symbol)}::${market}`}>
                   <span className="wl-logo hot-logo"><span className="wl-logo-text">{it.symbol.slice(0, 4)}</span><StockLogo symbol={market === "TH" ? `${it.symbol}.BK` : it.symbol} size={36} className="wl-logo-img" /></span>
-                  <span className="hot-name"><b>{it.symbol}</b><small>{it.name}</small></span>
+                  <span className="hot-name"><b>{it.symbol}{w && <time className={`hot-when ${w.cls}`} dateTime={new Date(it.news!.time * 1000).toISOString()} title={`ลงข่าว ${w.full}`}>{w.cls === "new" ? "ใหม่ · " : w.cls === "old" ? "เก่า · " : ""}{w.text}</time>}</b><small>{it.name}</small></span>
                   <span className="hot-price"><b>{market === "TH" ? "฿" : "$"}{fmt(price)}</b><em className={up ? "up" : "down"}>{up ? "+" : ""}{pct.toFixed(2)}%</em></span>
                 </a>
                 <button type="button" className={`star-btn hot-star${saved ? " on" : ""}`} aria-pressed={saved} aria-label={saved ? "เอาออกจาก Watchlist" : "เพิ่ม Watchlist"} onClick={() => toggle(it.symbol)}><StarIcon filled={saved} size={20} /></button>
                 {it.news && (() => {
-                  const w = newsWhen(it.news.time);
                   return <a className={`hot-news${w?.cls === "old" ? " is-old" : ""}`} href={it.news.link} target="_blank" rel="noopener noreferrer" title={`${it.news.title}${w ? ` · ลงข่าว ${w.full}` : ""}${it.news.publisher ? ` · ${it.news.publisher}` : ""}`} lang={it.news.titleTh ? "th" : "en"}>
-                    {w && <time className={`hot-when ${w.cls}`} dateTime={new Date(it.news.time * 1000).toISOString()}>{w.cls === "new" ? "ใหม่ · " : w.cls === "old" ? "ข่าวเก่า · " : ""}{w.text}</time>}
                     {it.news.titleTh || it.news.title}
                   </a>;
                 })()}
