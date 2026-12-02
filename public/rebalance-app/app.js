@@ -1,3 +1,37 @@
+// @ts-check
+/* ตรวจชนิดข้อมูลด้วย TypeScript (ไม่ต้องคอมไพล์ · เบราว์เซอร์รันไฟล์นี้ตรง ๆ เหมือนเดิม)
+ * คำสั่ง: npm run typecheck:rebalance · รันอัตโนมัติก่อน build ทุกครั้ง */
+/** @typedef {'stock' | 'etf' | 'fund' | 'cash' | string} AssetKind */
+/**
+ * @typedef {object} Asset  สินทรัพย์ 1 แถวในพอร์ต (เก็บใน localStorage/คลาวด์)
+ * @property {string} name        ตัวย่อหุ้น / รหัสกองทุน / USD / THB
+ * @property {AssetKind} [kind]
+ * @property {string} [group]     กลุ่มเป้าหมาย (income / growth / cash …)
+ * @property {number} shares      จำนวนหุ้น/หน่วย (เงินสด = จำนวนเงิน)
+ * @property {number} avgCost     ทุนเฉลี่ยต่อหน่วย · สกุลของตัวนั้น (กองทุน/หุ้นไทย = บาท)
+ * @property {number} target      เป้า % ของพอร์ต
+ * @property {number} [price]     ราคาล่าสุด · สกุลของตัวนั้น (คำนวณ ไม่ได้เก็บ)
+ * @property {number} [value]     มูลค่า · สกุลของพอร์ต (คำนวณ)
+ * @property {number} [cost]      ต้นทุนรวม · สกุลของพอร์ต (คำนวณ)
+ * @property {number} [peakValue]
+ * @property {boolean[]} [tiersDone]
+ * @property {string} [role]
+ * @property {number} [_legacyValue] ข้อมูลรุ่นเก่าที่เก็บเป็นมูลค่า → แปลงเป็นจำนวนหุ้นเมื่อได้ราคา
+ * @property {boolean} [_combo]      แถวเงินสดรวม (USD+THB) ที่สร้างตอนแสดงผล
+ * @property {Asset[]} [_parts]
+ */
+/**
+ * @typedef {object} PriceEntry  ราคาที่จำไว้ (priceCache:v1) ต่อ 1 ตัว
+ * @property {number} price
+ * @property {number} [at]
+ * @property {boolean} [error]
+ * @property {string} [navDate]   มี = กองทุนไทย (NAV)
+ * @property {number} [analysisAt] มี = เคยได้ข้อมูลแบบหุ้น
+ * @property {string} [marketState]
+ * @property {number} [changePercent]
+ * @property {{ price: number, changePercent?: number, session?: string } | null} [ext]  ราคาก่อนเปิด/หลังปิด
+ * @property {{ analystTarget?: number } & Record<string, any>} [fairValue]  เป้านักวิเคราะห์ ฯลฯ
+ */
 const SUPABASE_URL = window.REBALANCE_CONFIG?.SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = window.REBALANCE_CONFIG?.SUPABASE_ANON_KEY || '';
 const SYNC_KEY = window.REBALANCE_CONFIG?.SYNC_KEY || '';
@@ -241,6 +275,7 @@ function inferKind(name, group) {
     return ETF_SYMBOLS.has(String(name).toUpperCase()) ? 'etf' : 'stock';
 }
 
+/** @param {Asset} asset */
 function resolveAssetGroup(asset) {
     const g = asset.group || inferGroup(asset.name, asset.kind);
     if (isCashAsset(asset) && isCashGroup(g)) return g;
@@ -258,6 +293,7 @@ function inferGroup(name, kind) {
     return portfolioGroups.find(g => g.kind === 'stock')?.id || portfolioGroups[0]?.id;
 }
 
+/** @param {Asset} asset */
 function isCashAsset(asset) {
     if (asset.kind === 'cash') return true;
     return isCashGroup(getAssetGroup(asset));
@@ -327,12 +363,13 @@ function sortPortfolioByGroup() {
 
 /* ราคาล่าสุดจำไว้ในเครื่อง → เปิดหน้าแล้วเห็นตัวเลขทันที แล้วค่อยอัปเดตเป็นราคาสด */
 const PRICE_CACHE_KEY = 'priceCache:v1';
+/** @type {Record<string, PriceEntry & Record<string, any>>} */
 let priceCache = (() => {
     try {
         const raw = JSON.parse(localStorage.getItem(PRICE_CACHE_KEY) || '{}') || {};
         const out = {}, old = Date.now() - 7 * 864e5;
         for (const [k, v] of Object.entries(raw)) if (v && v.price > 0 && (v.at || 0) > old) out[k] = { ...v, error: false };
-        return out;
+        return /** @type {Record<string, PriceEntry & Record<string, any>>} */ (out);
     } catch { return {}; }
 })();
 let priceSaveTimer = 0;
@@ -348,6 +385,7 @@ function savePriceCache() {
 }
 const PLAN_CACHE_KEY = 'planBucketCache:v1';
 let planCache = (() => { try { return JSON.parse(localStorage.getItem(PLAN_CACHE_KEY) || '{}') || {}; } catch { return {}; } })();
+/** @type {boolean | 'yes'} */
 let priceRefetch = false;
 let priceFetching = false;
 
@@ -414,6 +452,7 @@ function mergeDeposits(list) {
 }
 let pendingPortfolioRepairSync = false;
 
+/** @type {Asset[]} */
 let myPortfolio = (() => {
     // ข้อมูลเสีย (JSON พัง/ไม่มีชื่อ/ตัวเลขเพี้ยน) → ทิ้งเฉพาะรายการที่เสีย ไม่ให้ทั้งหน้าล่ม
     let raw = null;
@@ -453,6 +492,7 @@ function getPrice(symbol) {
 }
 
 /* เงินสดบาทในพอร์ตดอลลาร์ */
+/** @param {Asset} a */
 function isThbCash(a) { return !IS_FUND_PF && isCashAsset(a) && String(a.name).toUpperCase() === 'THB'; }
 /* เรต ฿/USD ตอนนี้ (ถ้ายังโหลดไม่เสร็จ ใช้ค่าที่จำไว้) */
 function fxRateNow() {
@@ -471,11 +511,13 @@ function priceKind(name) {
     return IS_FUND_PF ? 'fund' : 'us';
 }
 const isFundAsset = a => !isCashAsset(a) && priceKind(a.name) === 'fund';
+/** @param {Asset} a */
 function aCur(a) {
     if (isCashAsset(a)) return isThbCash(a) ? 'THB' : PF_CUR;
     return priceKind(a.name) === 'us' ? 'USD' : 'THB';
 }
 /* ตัวคูณ สกุลของสินทรัพย์ → สกุลของพอร์ต (เรตยังไม่มา = 0) */
+/** @param {Asset} a */
 function aFx(a) {
     const c = aCur(a);
     if (c === PF_CUR) return 1;
@@ -487,6 +529,7 @@ const aSign = a => (aCur(a) === 'THB' ? '฿' : '$');
 const aUnit = a => (isFundAsset(a) ? 'หน่วย' : 'หุ้น');
 const aDec = a => (isFundAsset(a) ? 4 : 2);
 function fmtPx(n, a) { return aSign(a) + fmt(n, aDec(a)); }
+/** @param {Asset} a @param {number} [n] */
 function cashAmt(a, n = a.shares || 0) { return isThbCash(a) ? '฿' + fmt(n, 2) : fmtTrade(n); }
 
 function syncAssetValues() {
@@ -1514,11 +1557,13 @@ function getTargetByGroup(group) {
     return getGroupMeta(group)?.targetPct || 0;
 }
 
+/** @param {Asset} asset */
 function getAssetGroup(asset) {
     return asset.group || inferGroup(asset.name, asset.kind);
 }
 
 /* แสดงทุกสินทรัพย์ในรายการเดียว (ไม่แยกแท็บกลุ่มแล้ว) */
+/** @param {Asset} asset */
 function isVisibleAsset(asset) {
     return true;
 }
@@ -1531,7 +1576,7 @@ function updatePeakValues() {
 }
 
 function getStockData(symbol) {
-    return priceCache[symbol] || {};
+    return priceCache[symbol] || /** @type {PriceEntry & Record<string, any>} */ ({});
 }
 
 function formatFvHeader(symbol) {
@@ -1588,6 +1633,7 @@ function updateFvHeader(card, symbol, asset) {
 
 /* สัญญาณจากแนวรับ/แนวต้าน (แยกจากการปรับสัดส่วน)
  * ราคาห่างแนวรับไม่เกิน 1% = ซื้อ · ห่างแนวต้านไม่เกิน 1% = ขาย · นอกนั้น = รอ */
+/** @param {Asset} asset */
 function getTradeSignal(asset) {
     if (isCashAsset(asset)) return { text: '—', sub: '', cls: 'hold' };
     const lv = computePriceLevels(asset);
@@ -1599,6 +1645,7 @@ function getTradeSignal(asset) {
 
 /* ชิปบนแถวย่อ: ⚖ = ปรับสัดส่วน · 📍 = แนวรับ/แนวต้าน */
 const STAGE_NAMES = { 1: 'ฐาน', 2: 'ขาขึ้น', 3: 'ยอด', 4: 'ขาลง' };
+/** @param {Asset} asset */
 function rowActsHtml(asset, action, sig) {
     const cash = isCashAsset(asset);
     let html = '';
@@ -1680,6 +1727,7 @@ function scheduleRecalculate() {
     recalcDebounce = setTimeout(recalculate, 120);
 }
 
+/** @param {Asset} asset */
 function getAssetPrice(asset) {
     return getPrice(asset.name) || asset.price || 0;
 }
@@ -1753,7 +1801,6 @@ function computePortfolio() {
             : cashRows.reduce((a, b) => ((b.asset.value || 0) > (a.asset.value || 0) ? b : a));
         const pct = totalValue > 0 ? cv / totalValue * 100 : 0;
         cashRows.forEach(x => {
-            x.cashPool = { pct, target: ct };
             x.diff = x === pick ? diff : 0;
             x.ideal = (x.asset.value || 0) + x.diff;
             x.action = x === pick ? getAction(diff, x.asset) : { cls: 'hold', text: 'พอดี' };
@@ -1974,7 +2021,7 @@ function openAssetSheet(index, mode = 'settings') {
 let pressStartTarget = null;
 document.addEventListener('pointerdown', e => { pressStartTarget = e.target; }, true);
 document.addEventListener('click', e => {
-    const t = e.target;
+    const t = /** @type {Element} */ (e.target);
     if (t && t.classList && t.classList.contains('overlay') && pressStartTarget !== t) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 
@@ -2122,6 +2169,7 @@ function formatSharesInput(n) {
     return Number(n).toFixed(2);
 }
 
+/** @param {Asset} asset */
 function formatSharesLabel(asset) {
     if (isCashAsset(asset)) return '';
     return asset.shares > 0 ? `${fmtShares(asset.shares)} ${aUnit(asset)}` : `ยังไม่มี${aUnit(asset)}`;
@@ -2133,6 +2181,7 @@ function thbInline(usd, sign = '', cls = '') {
     return t ? ` <span class="stat-thb-inline ${cls}">${t}</span>` : '';
 }
 
+/** @param {Asset} asset */
 function priceCellHtml(asset) {
     const price = getPrice(asset.name);
     const priceText = price > 0 ? fmtPx(price, asset) : (priceCache[asset.name]?.error ? 'ไม่พบ' : '…');
@@ -2144,6 +2193,7 @@ function priceCellHtml(asset) {
         + extLineHtml(asset);
 }
 
+/** @param {Asset} asset */
 function valueCellHtml(asset) {
     const totalCost = !isCashAsset(asset) && asset.avgCost > 0 && asset.shares > 0 ? (asset.cost || 0) : 0;
     return `<span class="stat-line"><span class="stat-num asset-value">${usdDual(asset.value)}</span>${thbInline(asset.value)}</span>`
@@ -2152,6 +2202,7 @@ function valueCellHtml(asset) {
             : '');
 }
 
+/** @param {Asset} asset */
 function profitCellHtml(asset, cost, profit, profitPct) {
     if (!(cost > 0)) return `<span class="stat-num muted">—</span><span class="stat-sub muted">ยังไม่ใส่ทุน</span>`;
     if (!(getPrice(asset.name) > 0)) return `<span class="stat-num muted">…</span>`;
@@ -2178,6 +2229,7 @@ function getSrMode() {
     }
 }
 
+/** @param {Asset} asset */
 function computePriceLevels(asset) {
     if (isCashAsset(asset)) return null;
     const sr = priceCache[asset.name]?.srLevels?.[getSrMode()];
@@ -2191,6 +2243,7 @@ function computePriceLevels(asset) {
     };
 }
 
+/** @param {Asset} asset */
 function renderPriceLevelsInner(asset) {
     const lv = computePriceLevels(asset);
     if (!lv || lv.loading) return '';
@@ -2207,13 +2260,14 @@ function renderPriceLevelsInner(asset) {
 }
 
 /* รายละเอียดเมื่อกางแถว: เฉพาะข้อมูลที่แถวยังไม่มี (มูลค่า/กำไร/สัดส่วน อยู่บนแถวแล้ว) */
+/** @param {Asset} asset */
 function detailStatsHtml(asset) {
     if (isCashAsset(asset)) return '';
     const price = getPrice(asset.name);
     const shares = asset.shares || 0;
     const totalCost = shares > 0 && asset.avgCost > 0 ? shares * asset.avgCost : 0;
     const cell = (label, value, sub = '') => `<div class="dt-cell"><span class="dt-label">${label}</span><b class="dt-value">${value}</b>${sub}</div>`;
-    const pc = priceCache[asset.name] || {};
+    const pc = priceCache[asset.name] || /** @type {PriceEntry} */ ({});
     const navSub = pc.navDate ? `<small class="dt-sub">${new Date(pc.navDate).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}${Number.isFinite(pc.changePercent) ? ` · <span class="${pc.changePercent >= 0 ? 'gain' : 'loss'}">${pc.changePercent >= 0 ? '+' : ''}${fmt(pc.changePercent, 2)}%</span>` : ''}</small>` : '';
     const px = n => fmtPx(n, asset);
     const vsCost = price > 0 && asset.avgCost > 0 ? (price / asset.avgCost - 1) * 100 : null;
@@ -2236,6 +2290,7 @@ function renderAssetGrid(index, asset, curPct, ideal, profitFmt, cost, profit, p
 }
 
 /* ส่วนบนของแถว (แสดงตอนพับ) — ใช้ทั้งตอนวาดใหม่และตอนอัปเดตสด */
+/** @param {Asset} asset */
 function crPctHtml(asset, curPct) {
     // เงินสด: แสดงสัดส่วนรวม USD+THB เทียบเป้ารวม (ทั้ง 2 แถวเหมือนกัน)
     if (isCashAsset(asset) && myPortfolio.filter(isCashAsset).length > 1) {
@@ -2252,6 +2307,7 @@ function crPctHtml(asset, curPct) {
 }
 
 /* คอลัมน์สัดส่วน (เห็นบนคอม): แถบตอนนี้ + ขีดเป้า */
+/** @param {Asset} asset */
 function crAllocHtml(asset, curPct) {
     const b = assetBucket(asset);
     const color = b ? PLAN_BUCKETS[b.bucket].color : 'var(--ui-accent)';
@@ -2264,6 +2320,7 @@ function crAllocHtml(asset, curPct) {
 }
 
 /* ราคาก่อนเปิด/หลังปิด (หุ้นสหรัฐ) จากราคาสด — แสดงเป็นบรรทัดเล็ก แบบเดียวกับหน้า Watchlist */
+/** @param {Asset} asset */
 function extLineHtml(asset) {
     if (isCashAsset(asset)) return '';
     const e = priceCache[asset.name]?.ext;
@@ -2275,6 +2332,7 @@ function extLineHtml(asset) {
     return `<small class="cr-ext ${up ? 'gain' : 'loss'}" title="${e.session === 'pre' ? 'ราคาก่อนตลาดเปิด' : 'ราคาหลังตลาดปิด'}">${extIco(e.session)} ${fmtPx(e.price, asset)} <i class="cr-chg">${up ? '+' : ''}${fmt(e.changePercent, 2)}%</i>${amt ? `<em class="cr-amt"> (${up ? '+' : '−'}${fmtUsd(Math.abs(amt))})</em>` : ''}</small>`;
 }
 
+/** @param {Asset} asset */
 function crValueHtml(asset) {
     if (asset._combo) {
         // ตัวใหญ่ = สกุลที่เลือกดู · บรรทัดล่าง = อีกสกุล (ดูเป็นบาท → ≈ $ · ดูเป็นดอลลาร์ → ฿)
@@ -2292,14 +2350,16 @@ function crValueHtml(asset) {
     return `<b>${fmtUsd(asset.value || 0)}</b><small>${other}</small>`;
 }
 
+/** @param {Asset} asset */
 function crProfitHtml(asset, cost, profit, profitPct) {
     // บรรทัดที่ 3 แสดงอย่างเดียว: ช่วงก่อนเปิด/หลังปิด = ราคานอกเวลา · ไม่งั้น = เปลี่ยนแปลงของวัน
     return crProfitMain(asset, cost, profit, profitPct) + timeLineHtml(asset);
 }
 /* คอลัมน์ราคา (คอม): ราคา + ป้ายช่วงเวลา และ % (หลังปิด/ก่อนเปิด ถ้ามี ไม่งั้นของวัน) */
+/** @param {Asset} asset */
 function crPriceHtml(asset) {
     if (isCashAsset(asset)) return '';
-    const pc = priceCache[asset.name] || {};
+    const pc = priceCache[asset.name] || /** @type {PriceEntry} */ ({});
     const e = pc.ext && pc.ext.price > 0 && Number.isFinite(pc.ext.changePercent) ? pc.ext : null;
     const price = e ? e.price : getPrice(asset.name);
     const pct = e ? e.changePercent : pc.changePercent;
@@ -2308,12 +2368,14 @@ function crPriceHtml(asset) {
     const chg = Number.isFinite(pct) ? `<small class="cr-pchg ${pct >= 0 ? 'gain' : 'loss'}"><span>${label}</span>${pct >= 0 ? '+' : ''}${fmt(pct, 2)}%</small>` : '';
     return `<b>${pxText}</b>${chg}`;
 }
+/** @param {Asset} asset */
 function timeLineHtml(asset) {
     return extLineHtml(asset) || dayLineHtml(asset);
 }
 
 /* เปลี่ยนแปลงของวัน (ราคาปกติ): ตลาดเปิดอยู่ = วันนี้ · ปิดแล้ว = วันทำการล่าสุด
  * พอร์ตกองทุน = NAV ล่าสุดเทียบวันก่อน */
+/** @param {Asset} asset */
 function dayLineHtml(asset) {
     if (isThbCash(asset)) return `<small class="cr-ext cr-day" title="เงินสดบาท · มูลค่าคิดเป็น USD ตามเรต ${fxRateNow().toFixed(2)}"><span>฿${fmt(asset.shares || 0, 2)}</span></small>`;
     if (isCashAsset(asset)) return '';
@@ -2331,6 +2393,7 @@ function dayLineHtml(asset) {
     const pxText = px > 0 ? `${fmtPx(px, asset)} ` : '';
     return `<small class="cr-ext cr-day ${up ? 'gain' : 'loss'}" title="${title}"><span>${label}</span> ${pxText}<i class="cr-chg">${up ? '+' : ''}${fmt(pct, 2)}%</i>${amt ? `<em class="cr-amt"> (${up ? '+' : '−'}${fmtUsd(Math.abs(amt))})</em>` : ''}</small>`;
 }
+/** @param {Asset} asset */
 function crProfitMain(asset, cost, profit, profitPct) {
     const up = profit >= 0;
     return cost > 0 && !isCashAsset(asset)
@@ -2348,6 +2411,7 @@ function wlSignals() {
     }
     return _wlSigCache.map;
 }
+/** @param {Asset} asset */
 function scoreChipHtml(asset) {
     if (isCashAsset(asset) || !asset?.name) return '';
     const name = String(asset.name).toUpperCase();
@@ -2441,6 +2505,7 @@ function cashCoinSvg(kind) {
     return `<svg viewBox="0 0 40 40" width="100%" height="100%"><defs>${defs}</defs><circle cx="20" cy="20" r="20" fill="url(#cb-${uid})"/>${body}</svg>`;
 }
 
+/** @param {Asset} asset */
 function logoImg(asset) {
     // เงินสด: โลโก้สกุลเงิน ($ ดอลลาร์ · ฿ บาท)
     if (asset._combo) return `<span class="cash-logo svg" aria-hidden="true">${cashCoinSvg('combo')}</span>`;
@@ -2677,7 +2742,7 @@ document.getElementById('new-asset-name').addEventListener('keydown', e => {
 let fundSearchTimer = null;
 document.getElementById('new-asset-name').addEventListener('input', e => {
     clearTimeout(fundSearchTimer);
-    const q = e.target.value.trim();
+    const q = /** @type {HTMLInputElement} */ (e.target).value.trim();
     const box = document.getElementById('fund-suggest');
     if (!box) return;
     // พอร์ตหุ้น: ค้นกองทุนเมื่อพิมพ์ไม่เหมือนตัวย่อหุ้น (เช่น K-USA, SCBS&P500) → ผสมกองทุนไทยในพอร์ตเดียวกันได้
@@ -2694,7 +2759,7 @@ document.getElementById('new-asset-name').addEventListener('input', e => {
     }, 300);
 });
 document.getElementById('fund-suggest')?.addEventListener('click', e => {
-    const b = e.target.closest('.fund-opt');
+    const b = /** @type {Element} */ (e.target).closest('.fund-opt');
     if (!b) return;
     document.getElementById('new-asset-name').value = b.dataset.code;
     document.getElementById('fund-suggest').innerHTML = '';
@@ -3039,7 +3104,7 @@ function persistOrderFromDom(list) {
     document.addEventListener('touchcancel', onDragEnd);
     document.addEventListener('mouseup', onDragEnd);
     list.addEventListener('contextmenu', e => {
-        if (e.target.closest('.drag-handle')) e.preventDefault();
+        if (/** @type {Element} */ (e.target).closest('.drag-handle')) e.preventDefault();
     });
 })();
 
@@ -3213,7 +3278,7 @@ function renderPortfolioDots() {
     const list = portfolioIndex.list;
     if (list.length < 2) { dots?.remove(); return; }
     if (!dots) {
-        dots = document.createElement('div');
+        dots = /** @type {any} */ (document.createElement('div'));
         dots.id = 'pf-dots';
         dots.className = 'pf-dots';
         dots.setAttribute('role', 'tablist');
@@ -3251,7 +3316,7 @@ function heroSwitchTo(dir) {
     hero.addEventListener('pointerdown', e => {
         if (portfolioIndex.list.length < 2 || heroSwitching) return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        if (e.target.closest('button, a, input, select')) return;
+        if (/** @type {Element} */ (e.target).closest('button, a, input, select')) return;
         st = { x: e.clientX, y: e.clientY, id: e.pointerId, mode: 'idle' };
     });
     hero.addEventListener('pointermove', e => {
@@ -3788,6 +3853,7 @@ function renderCashBox(index, asset) {
 }
 
 /* รายการเติมเงินที่ส่งให้ลงทุนแมน (ล่าสุด 5) · ✕ = ใส่ผิด/ทดลอง */
+/** @param {Asset} asset */
 function depositListHtml(asset) {
     if (!(isThbCash(asset) || IS_FUND_PF)) return '';
     const live = liveDeposits().slice(-5).reverse();
@@ -3870,6 +3936,7 @@ function trancheLevels(price, supports, atr) {
     return out.slice(0, 3);
 }
 let buyPlanBudget = null; // null = ใช้งบที่ขาดจากเป้าอัตโนมัติ
+/** @param {Asset} asset */
 function buyPlanDefault(asset) {
     const total = myPortfolio.reduce((s, a) => s + (a.value || 0), 0);
     const cash = myPortfolio.filter(isCashAsset).reduce((s, a) => s + (a.value || 0), 0);
@@ -3879,6 +3946,7 @@ function buyPlanDefault(asset) {
     const amt = gap / 100 * total;
     return { amount: Math.round(cash > 0 ? Math.min(amt, cash) : amt), gap };
 }
+/** @param {Asset} asset */
 function renderBuyPlan(asset) {
     if (IS_FUND_PF) return '';
     const c = priceCache[asset.name], price = getPrice(asset.name);
@@ -3926,12 +3994,13 @@ function renderBuyPlan(asset) {
             <p class="avg-note">แตะไม้เพื่อกรอกช่องซื้อ</p>
         </div>`;
 }
+let buyPlanBudgetTimer = 0;
 function setBuyPlanBudget(v) {
     const n = Number(v);
     buyPlanBudget = n > 0 ? n : null;
     if (n > 0) { try { localStorage.setItem('buyBudget', String(n)); } catch { /* ignore */ } }
-    clearTimeout(setBuyPlanBudget.t);
-    setBuyPlanBudget.t = setTimeout(() => {
+    clearTimeout(buyPlanBudgetTimer);
+    buyPlanBudgetTimer = setTimeout(() => {
         const asset = myPortfolio[assetSheetIndex];
         const box = document.querySelector('.bp-box');
         if (!asset || !box) return;
@@ -3962,6 +4031,7 @@ function useTranche(price, shares) {
 /* ── คำนวณถัวเฉลี่ย: เติมเงินเท่านี้ที่ราคานี้ ต้นทุนเหลือเท่าไหร่ / อยากให้ทุนเหลือเท่านี้ ต้องเติมเท่าไหร่ ── */
 let avgCalcMode = 'amount';
 const avgCalcInput = { amount: '100', target: '' };
+/** @param {Asset} asset */
 function renderAvgCalc(asset) {
     if (!(asset.shares > 0) || !(asset.avgCost > 0)) return '';
     const sign = aSign(asset), UNIT = aUnit(asset), dec = aDec(asset);
@@ -4064,6 +4134,7 @@ function tradeAsset(index, side) {
     const amountBase = thbInUsd ? amount / rate : amount;
     const shares = Number(asset.shares) || 0, avg = Number(asset.avgCost) || 0;
     if (side === 'buy') {
+        /** @type {any} พอร์ตกองทุน = แถวเงินสด · พอร์ตหุ้น = true (ใช้กระเป๋ารวม) */
         const cash = useCash ? (IS_FUND_PF ? cashAssetUsd(true) : true) : null;
         const have = IS_FUND_PF ? (cash?.shares || 0) : walletUsd();
         if (cash && have + 1e-9 < amountBase) {
@@ -4077,6 +4148,7 @@ function tradeAsset(index, side) {
     } else {
         if (q > shares + 1e-9) { showToast(`มีแค่ ${fmtShares(shares)} ${UNIT}`, 'error'); return; }
         const realized = avg > 0 ? (p - avg) * q : null;
+        /** @type {any} พอร์ตกองทุน = แถวเงินสด · พอร์ตหุ้น = true (ใช้กระเป๋ารวม) */
         const cash = useCash ? (IS_FUND_PF ? cashAssetUsd(true) : true) : null;
         asset.shares = Math.max(0, Math.round((shares - q) * 1e7) / 1e7);
         if (asset.shares === 0) asset.peakValue = 0;
@@ -4112,11 +4184,13 @@ function rememberPlan(symbol, plan) {
     planCache[symbol] = { bucket: plan.bucket, reason: plan.reason || '' };
     try { localStorage.setItem(PLAN_CACHE_KEY, JSON.stringify(planCache)); } catch { /* ignore */ }
 }
+/** @param {Asset} asset */
 function assetBucket(asset) {
     if (isCashAsset(asset)) return { bucket: 'cash', reason: '' };
     const p = priceCache[asset.name]?.plan || planCache[asset.name];
     return p && PLAN_BUCKETS[p.bucket] ? p : null;
 }
+/** @param {Asset} asset */
 function bucketColor(asset) {
     const b = assetBucket(asset);
     return b ? PLAN_BUCKETS[b.bucket].color : '';

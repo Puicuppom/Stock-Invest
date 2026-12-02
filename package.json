@@ -4,11 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "tsc -p tsconfig.rebalance.json && next build",
     "start": "next start",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "check": "npm run lint && npm run typecheck && node --check public/rebalance-app/app.js"
+    "typecheck:rebalance": "tsc -p tsconfig.rebalance.json",
+    "check": "npm run lint && npm run typecheck && npm run typecheck:rebalance"
   },
   "dependencies": {
     "lightweight-charts": "^5.0.7",
