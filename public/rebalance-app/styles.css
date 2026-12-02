@@ -2328,3 +2328,4 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .hero .hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0 !important; pointer-events: none; }
 .hero > .hero-canvas { position: absolute !important; }
 .hero-fx { display: none !important; }
+.hero .hero-mascot { transition: opacity .35s ease; } .hero .hero-mascot:not([src]) { opacity: 0; }

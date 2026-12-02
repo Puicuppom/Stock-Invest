@@ -15,6 +15,9 @@
     <title>ReBalance Stock</title>
     <link rel="stylesheet" href="/design-system.css">
     <link rel="stylesheet" href="/rebalance-app/styles.css">
+    <link rel="preload" as="image" href="/mascot/up.webp" type="image/webp">
+    <link rel="preload" as="image" href="/mascot/down.webp" type="image/webp">
+    <link rel="preload" as="image" href="/mascot/flat.webp" type="image/webp">
 </head>
 <body class="rb2">
 
@@ -45,7 +48,7 @@
                     <button class="btn-currency" id="btn-currency" type="button" hidden onclick="toggleCurrency()"></button>
                 </div>
                 <div class="hero-ring" id="target-ring" title="เป้าสัดส่วนรวม" hidden></div>
-                <img class="hero-mascot" id="hero-mascot" alt="" aria-hidden="true" hidden><canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
+                <img class="hero-mascot" id="hero-mascot" alt="" aria-hidden="true" decoding="async" fetchpriority="high" hidden><canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
                 <div class="hero-value" id="total-value">$0.00</div>
                 <div class="hero-sub" id="total-value-thb"></div>
                 <div class="hero-pl summary-pl" id="pl-box">

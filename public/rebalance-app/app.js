@@ -1724,7 +1724,7 @@ function updateDayChange() {
     // ตัวการ์ตูนตามอารมณ์พอร์ตวันนี้: ขึ้น ≥1% จรวด · ลง ≤−1% ร่มกันฝน · นิ่ง ๆ จิบกาแฟ
     if (mascot) {
         const mood = pct >= 1 ? 'up' : pct <= -1 ? 'down' : 'flat';
-        if (mascot.dataset.mood !== mood) { mascot.dataset.mood = mood; mascot.src = `/mascot/${mood}.webp`; }
+        if (mascot.dataset.mood !== mood) { mascot.dataset.mood = mood; mascot.src = `/mascot/${mood}.webp`; try { localStorage.setItem('heroMood:' + activePortfolioId, mood); } catch { /* ignore */ } }
         const hero = mascot.closest('.hero'); if (hero) hero.dataset.mood = mood;
         heroFx.set(mood);
         mascot.hidden = false;
@@ -4669,4 +4669,18 @@ const heroFx = (() => {
             if (!raf) raf = requestAnimationFrame(loop);
         },
     };
+})();
+
+
+/* แพะขึ้นทันทีตอนเปิดหน้า: โหลดรูปทั้ง 3 ไว้ก่อน + ใช้อารมณ์ครั้งล่าสุดของพอร์ตนี้ระหว่างรอราคา */
+(function warmMascot() {
+    for (const m of ['up', 'down', 'flat']) { const i = new Image(); i.decoding = 'async'; i.src = `/mascot/${m}.webp`; }
+    const mascot = document.getElementById('hero-mascot');
+    if (!mascot || mascot.dataset.mood) return;
+    let mood = null;
+    try { mood = localStorage.getItem('heroMood:' + activePortfolioId); } catch { /* ignore */ }
+    if (!mood) return;
+    mascot.dataset.mood = mood; mascot.src = `/mascot/${mood}.webp`; mascot.hidden = false;
+    const hero = mascot.closest('.hero'); if (hero) hero.dataset.mood = mood;
+    heroFx.set(mood);
 })();
