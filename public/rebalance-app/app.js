@@ -1,3 +1,6 @@
+/* ⚠️ ไฟล์นี้สร้างอัตโนมัติจาก rebalance-src/*.js — อย่าแก้ตรงนี้ (จะถูกเขียนทับ)
+ * แก้ที่ rebalance-src/ แล้วรัน npm run build:rebalance */
+//#region 00-types.js
 // @ts-check
 /* ตรวจชนิดข้อมูลด้วย TypeScript (ไม่ต้องคอมไพล์ · เบราว์เซอร์รันไฟล์นี้ตรง ๆ เหมือนเดิม)
  * คำสั่ง: npm run typecheck:rebalance · รันอัตโนมัติก่อน build ทุกครั้ง */
@@ -32,6 +35,11 @@
  * @property {{ price: number, changePercent?: number, session?: string } | null} [ext]  ราคาก่อนเปิด/หลังปิด
  * @property {{ analystTarget?: number } & Record<string, any>} [fairValue]  เป้านักวิเคราะห์ ฯลฯ
  */
+//#endregion 00-types.js
+
+//#region 01-config.js
+/* หน้าปรับพอร์ต · ค่าตั้ง · รายชื่อพอร์ต · สกุลพอร์ต · กลุ่ม/แผน · สินทรัพย์ตั้งต้น
+ * แก้ไฟล์นี้แล้วรัน npm run build:rebalance (หรือ npm run build) เพื่อรวมเป็น public/rebalance-app/app.js */
 const SUPABASE_URL = window.REBALANCE_CONFIG?.SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = window.REBALANCE_CONFIG?.SUPABASE_ANON_KEY || '';
 const SYNC_KEY = window.REBALANCE_CONFIG?.SYNC_KEY || '';
@@ -360,6 +368,11 @@ function sortPortfolioByGroup() {
         return ga - gb;
     });
 }
+//#endregion 01-config.js
+
+//#region 02-data.js
+/* หน้าปรับพอร์ต · ข้อมูลในเครื่อง: ราคาที่จำไว้ · เงินฝาก · รายการพอร์ต · สกุลของแต่ละตัว · มูลค่า
+ * แก้ไฟล์นี้แล้วรัน npm run build:rebalance (หรือ npm run build) เพื่อรวมเป็น public/rebalance-app/app.js */
 
 /* ราคาล่าสุดจำไว้ในเครื่อง → เปิดหน้าแล้วเห็นตัวเลขทันที แล้วค่อยอัปเดตเป็นราคาสด */
 const PRICE_CACHE_KEY = 'priceCache:v1';
@@ -554,6 +567,11 @@ function syncAssetValues() {
         a.cost = (a.shares || 0) * (a.avgCost || 0) * fx;
     });
 }
+//#endregion 02-data.js
+
+//#region 03-prices.js
+/* หน้าปรับพอร์ต · ดึงราคา: หุ้น · NAV กองทุน · ราคาสด · หยุดโหลดตอนซ่อนหน้า
+ * แก้ไฟล์นี้แล้วรัน npm run build:rebalance (หรือ npm run build) เพื่อรวมเป็น public/rebalance-app/app.js */
 
 /* ข้อมูลวิเคราะห์ (มูลค่ายุติธรรม/แนวรับ/กลุ่ม) ที่เพิ่งโหลดไม่เกิน 5 นาที ไม่ต้องโหลดซ้ำ
  * เช่น ตอนเปิดหน้าโหลดจากข้อมูลในเครื่องแล้ว → พอข้อมูลคลาวด์มาถึงจะโหลดเฉพาะตัวที่เพิ่มเข้ามา */
@@ -837,6 +855,11 @@ async function refreshAll() {
 }
 
 document.getElementById('btn-refresh').addEventListener('click', refreshAll);
+//#endregion 03-prices.js
+
+//#region 04-cloud.js
+/* หน้าปรับพอร์ต · ซิงค์คลาวด์ (Supabase) · ซ่อมข้อมูลพอร์ต
+ * แก้ไฟล์นี้แล้วรัน npm run build:rebalance (หรือ npm run build) เพื่อรวมเป็น public/rebalance-app/app.js */
 
 /* ── Supabase cloud sync (no login) ── */
 const sb = SUPABASE_URL && SUPABASE_ANON_KEY && SYNC_KEY
@@ -1143,6 +1166,11 @@ async function initCloudSync() {
         setupRealtime();
     } catch { setSyncStatus('error'); }
 }
+//#endregion 04-cloud.js
+
+//#region 05-fx-settings.js
+/* หน้าปรับพอร์ต · เรตแลกเงิน · สกุลที่แสดง · แท็บ · ตั้งค่ากลุ่ม/ขั้นทำกำไร
+ * แก้ไฟล์นี้แล้วรัน npm run build:rebalance (หรือ npm run build) เพื่อรวมเป็น public/rebalance-app/app.js */
 
 let usdThbRate = 0;
 let usdThbMid = 0;
@@ -1534,6 +1562,11 @@ function renderTierSettings() {
         </div>`;
     }).join('');
 }
+//#endregion 05-fx-settings.js
+
+//#region 06-calc.js
+/* หน้าปรับพอร์ต · คำนวณพอร์ต: สัญญาณ · จัดรูปตัวเลข · คำแนะนำซื้อขาย · สรุปกำไร/วันนี้
+ * แก้ไฟล์นี้แล้วรัน npm run build:rebalance (หรือ npm run build) เพื่อรวมเป็น public/rebalance-app/app.js */
 
 function persistPortfolio() {
     const data = myPortfolio.map(a => ({
@@ -2000,6 +2033,11 @@ function recalculate() {
         updateGroupTargetSum();
     }
 }
+//#endregion 06-calc.js
+
+//#region 07-assets-ui.js
+/* หน้าปรับพอร์ต · หน้าตาสินทรัพย์: หน้ารายละเอียด · การ์ด/แถว · โลโก้ · เรียง · เพิ่ม/ลบ
+ * แก้ไฟล์นี้แล้วรัน npm run build:rebalance (หรือ npm run build) เพื่อรวมเป็น public/rebalance-app/app.js */
 
 let assetSheetIndex = null;
 
@@ -2765,6 +2803,11 @@ document.getElementById('fund-suggest')?.addEventListener('click', e => {
     document.getElementById('fund-suggest').innerHTML = '';
     addAsset();
 });
+//#endregion 07-assets-ui.js
+
+//#region 08-gestures.js
+/* หน้าปรับพอร์ต · ลากเรียง · ท่าทางนิ้วบนแถว · ลากกลุ่ม · ปุ่มติดตั้งแอป
+ * แก้ไฟล์นี้แล้วรัน npm run build:rebalance (หรือ npm run build) เพื่อรวมเป็น public/rebalance-app/app.js */
 
 /* Drag to reorder (≡ handle — long-press or drag vertically) */
 let drag = null;
@@ -3238,6 +3281,11 @@ btnInstall.addEventListener('click', async () => {
     deferredPrompt = null;
     btnInstall.classList.remove('visible');
 });
+//#endregion 08-gestures.js
+
+//#region 09-portfolios.js
+/* หน้าปรับพอร์ต · หลายพอร์ต: สลับ/สร้าง/ลบ/ย้ายสินทรัพย์ · เริ่มต้นหน้า (bootstrap)
+ * แก้ไฟล์นี้แล้วรัน npm run build:rebalance (หรือ npm run build) เพื่อรวมเป็น public/rebalance-app/app.js */
 
 /* ── จัดการหลายพอร์ต ── */
 function escapePfHtml(s) {
@@ -3761,6 +3809,11 @@ async function moveAssetTo(targetId) {
     renderAndCalculate();
     showToast(existing ? `รวม ${asset.name} เข้ากับ ${target.name} แล้ว` : `ย้าย ${asset.name} ไป ${target.name} แล้ว · ตั้งสัดส่วนเป้าในพอร์ตนั้นอีกครั้ง`);
 }
+//#endregion 09-portfolios.js
+
+//#region 10-trade.js
+/* หน้าปรับพอร์ต · กระเป๋าเงิน · ซื้อขาย · แผนซื้อ 3 ไม้ · คำนวณถัวเฉลี่ย
+ * แก้ไฟล์นี้แล้วรัน npm run build:rebalance (หรือ npm run build) เพื่อรวมเป็น public/rebalance-app/app.js */
 
 
 /* ── ซื้อ / ขาย (เงินเข้า-ออกเงินสด USD) · เติม / ถอนเงินสด ── */
@@ -4171,6 +4224,11 @@ function cashMove(index, dir) {
     if (isThbCash(cash) || IS_FUND_PF) { recordDeposit(dir * amt); sent = ' · ส่งให้ลงทุนแมนแล้ว'; }
     afterTrade(cash.name, `${dir > 0 ? 'เติม' : 'ถอน'}เงินสด ${cashAmt(cash, amt)} · คงเหลือ ${cashAmt(cash)}${sent}`);
 }
+//#endregion 10-trade.js
+
+//#region 11-plans.js
+/* หน้าปรับพอร์ต · แผนการลงทุน (โปรไฟล์ / สัดส่วนกลุ่ม)
+ * แก้ไฟล์นี้แล้วรัน npm run build:rebalance (หรือ npm run build) เพื่อรวมเป็น public/rebalance-app/app.js */
 
 
 /* ── จัดกลุ่มอัตโนมัติ + พอร์ตใกล้เคียงสไตล์ไหน ──
@@ -4395,6 +4453,11 @@ function renderProfileSheet() {
         </div>`).join('');
     renderProfileSum();
 }
+//#endregion 11-plans.js
+
+//#region 12-push-reconcile.js
+/* หน้าปรับพอร์ต · แจ้งเตือนมือถือ · ตรวจยอดกับแอปโบรก
+ * แก้ไฟล์นี้แล้วรัน npm run build:rebalance (หรือ npm run build) เพื่อรวมเป็น public/rebalance-app/app.js */
 
 /* ── แจ้งเตือนมือถือ (Web Push) ── */
 const PUSH_PREFS_DEFAULT = { earnings: true, xd: true, sr: true, move: true, plan: true };
@@ -4646,6 +4709,11 @@ async function resendPush(t, btn) {
     } catch { showToast('ส่งไม่สำเร็จ', 'error'); }
     finally { if (btn) setTimeout(() => { btn.disabled = false; }, 20000); }
 }
+//#endregion 12-push-reconcile.js
+
+//#region 13-today-hero.js
+/* หน้าปรับพอร์ต · การ์ด "วันนี้ทำอะไรดี" · วงเป้า · มาสคอตและเอฟเฟกต์
+ * แก้ไฟล์นี้แล้วรัน npm run build:rebalance (หรือ npm run build) เพื่อรวมเป็น public/rebalance-app/app.js */
 
 /* ── ☀️ วันนี้ทำอะไรดี: ชุดเดียวกับหน้า Watchlist (คำนวณที่หน้าหลัก ส่งผ่าน todayPlan:v1) ── */
 let todayView = null;
@@ -4955,3 +5023,4 @@ var heroFx = (() => {   // var: updateDayChange อาจถูกเรีย�
 
 // ประเภทพอร์ตถูกปรับอัตโนมัติ → บันทึกขึ้นคลาวด์ให้เครื่องอื่นตรงกัน
 setTimeout(() => { if (window.__pfTypeAutoFixed) savePortfolioIndexToCloud().catch(() => {}); }, 4000);
+//#endregion 13-today-hero.js

@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "tsc -p tsconfig.rebalance.json && next build",
+    "dev": "node scripts/build-rebalance.mjs && next dev",
+    "build": "npm run build:rebalance && tsc -p tsconfig.rebalance.json && next build",
+    "build:rebalance": "node scripts/build-rebalance.mjs",
     "start": "next start",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "typecheck:rebalance": "tsc -p tsconfig.rebalance.json",
-    "check": "npm run lint && npm run typecheck && npm run typecheck:rebalance"
+    "check": "npm run lint && npm run typecheck && npm run typecheck:rebalance && node scripts/build-rebalance.mjs --check"
   },
   "dependencies": {
     "lightweight-charts": "^5.0.7",

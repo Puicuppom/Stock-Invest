@@ -1,5 +1,5 @@
 {
-  // ตรวจชนิดข้อมูลของหน้าปรับพอร์ต (JavaScript ธรรมดา) โดยไม่เปลี่ยนภาษา — npm run typecheck:rebalance
+  // ตรวจชนิดข้อมูลของหน้าปรับพอร์ต (JavaScript ธรรมดา แยกไฟล์ใน rebalance-src/) — npm run typecheck:rebalance
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["dom", "dom.iterable", "es2023"],
@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "files": ["public/rebalance-app/app.js", "types-rebalance/globals.d.ts"]
+  "include": ["rebalance-src/*.js", "types-rebalance/globals.d.ts"]
 }
