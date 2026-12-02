@@ -2209,9 +2209,10 @@ button.tg-tile { cursor: pointer; }
 
 /* ── มีเรื่องน่าทำ: การ์ดเด่น + ตัวเลขนับ + ปุ่มลัด ── */
 .td-card.has-acts { border: 1.5px solid #fb923c !important; box-shadow: 0 0 0 3px rgba(251, 146, 60, .14), 0 6px 18px rgba(251, 146, 60, .12); background: linear-gradient(135deg, rgba(251, 146, 60, .20), rgba(236, 111, 154, .08) 60%, rgba(255, 255, 255, .02)) !important; }
-.td-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 8px; border-radius: 999px; background: #fb923c; color: #1a1208; font-size: 12px; font-weight: 800; font-style: normal; vertical-align: 2px; animation: tdPulse 2s ease-in-out infinite; }
-@keyframes tdPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(251, 146, 60, .55); } 50% { box-shadow: 0 0 0 6px rgba(251, 146, 60, 0); } }
-@media (prefers-reduced-motion: reduce) { .td-count { animation: none; } }
+.td-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 8px; border-radius: 999px; background: #fb923c; color: #1a1208; font-size: 12px; font-weight: 800; font-style: normal; vertical-align: 2px; position: relative; }
+.td-count::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 3px rgba(251, 146, 60, .55); animation: tdPulse 2s ease-out infinite; }
+@keyframes tdPulse { 0% { transform: scale(1); opacity: 1; } 70%, 100% { transform: scale(1.35); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .td-count::after { animation: none; } }
 .td-card.has-acts .td-head small { color: #fdba74 !important; font-weight: 600; }
 .td-quick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 10px 8px; }
 .td-quick::-webkit-scrollbar { display: none; }

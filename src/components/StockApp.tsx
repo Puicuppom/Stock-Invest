@@ -30,6 +30,11 @@ import { useSrMode } from "@/hooks/useSrMode";
 import { getPrices, priceKey, publishPrices, subscribePrices } from "@/lib/live-prices";
 import { findSrHits } from "@/lib/sr-levels";
 import { computeTradePlan } from "@/lib/trade-plan";
+
+/** ข้อมูลเต็มของหุ้นที่เพิ่งโหลด (ทั้งเซสชัน) → สลับแท็บกลับมาไม่ต้องโหลดซ้ำทันที · กันยิงซ้อนตัวเดียวกัน */
+const fullAt = new Map<string, number>();
+const fullInflight = new Map<string, Promise<{ ok: boolean; json: StockData & { error?: string } }>>();
+const FULL_FRESH_MS = 60_000;
 import { analyzeTrend } from "@/lib/trend";
 import { atrSeries } from "@/lib/indicators";
 import { completedCandles } from "@/lib/screener";
@@ -329,10 +334,17 @@ export default function StockApp() {
         const params = new URLSearchParams({
           market: activeItem.market,
         });
-        const res = await fetch(
-          `/api/stock/${encodeURIComponent(activeItem.symbol)}?${params}`
-        );
-        const json = await res.json();
+        // คำขอเดียวกันที่กำลังโหลดอยู่ (เช่น สลับแท็บกลับมาเร็ว ๆ) → รอผลเดียวกัน ไม่ยิงซ้ำ
+        let p = manual ? undefined : fullInflight.get(reqId);
+        if (!p) {
+          p = fetch(`/api/stock/${encodeURIComponent(activeItem.symbol)}?${params}`)
+            .then(async r => ({ ok: r.ok, json: await r.json() }));
+          fullInflight.set(reqId, p);
+          const mine = p;
+          void mine.finally(() => { if (fullInflight.get(reqId) === mine) fullInflight.delete(reqId); }).catch(() => {});
+        }
+        const res = await p;
+        const json = res.json;
         if (stale()) return;
 
         if (!res.ok) {
@@ -341,6 +353,7 @@ export default function StockApp() {
 
         setData(json as StockData);
         putCachedStock(watchlistId(activeItem), json as StockData);
+        fullAt.set(reqId, Date.now());
         if (manual) {
           const time = new Date().toLocaleTimeString("th-TH", {
             hour: "2-digit",
@@ -370,9 +383,11 @@ export default function StockApp() {
   useEffect(() => {
     if (!loaded || !activeItem) return;
     // แสดงข้อมูลที่ Watchlist โหลดไว้ทันที แล้วโหลดชุดเต็มตามมา
-    const cached = getCachedStock(watchlistId(activeItem));
+    const id = watchlistId(activeItem);
+    const cached = getCachedStock(id);
     if (cached) setData(cached);
-    fetchStock();
+    // เพิ่งโหลดชุดเต็มไม่เกิน 1 นาที (เช่น สลับแท็บไปมา) → ใช้ของเดิม ไม่ยิงซ้ำ
+    if (!(cached && Date.now() - (fullAt.get(id) ?? 0) < FULL_FRESH_MS)) fetchStock();
     // ข้อมูลวิเคราะห์ (แนวรับ/ต้าน สัญญาณ) ดึงใหม่เงียบ ๆ ทุก 3 นาที เท่ากับ Watchlist · ราคาสดมาจากด้านบนทุก 5 วิ
     const t = window.setInterval(() => { if (document.visibilityState === "visible") fetchStock(false, true); }, 3 * 60 * 1000);
     return () => window.clearInterval(t);
