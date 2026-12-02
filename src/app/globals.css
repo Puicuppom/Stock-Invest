@@ -2039,7 +2039,7 @@ body.ui2 .fab { position: fixed; right: max(12px, calc((100vw - 720px) / 2 + 16p
 .hot-price em.up { color: var(--success); } .hot-price em.down { color: var(--danger); }
 .hot-star { width: 40px; height: 40px; justify-self: end; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 1.25rem; cursor: pointer; }
 .hot-star.on { color: var(--accent); }
-.hot-news { grid-column: 1 / -1; margin: 6px 0 0 46px; font-size: 0.74rem; line-height: 1.4; color: var(--muted); text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hot-news { grid-column: 1 / -1; margin: 6px 0 0 46px; font-size: 0.74rem; line-height: 1.45; color: var(--muted); text-decoration: none; display: block; overflow-wrap: anywhere; }
 .hot-news small { opacity: .75; }
 /* เวลาลงข่าว: นำหน้าพาดหัว · ใหม่ = เขียว · เก่า = จางลง */
 .hot-when { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; font-size: .68rem; font-weight: 700; line-height: 1.5; background: rgba(148, 163, 184, .14); color: var(--muted); white-space: nowrap; vertical-align: 1px; }
@@ -2232,7 +2232,8 @@ html[data-swipe="right"] :is(.app-shell > :not(.app-navigation), .rebalance-fram
 /* Watchlist: แถวโล่งขึ้น — คะแนน + ไอคอนสำคัญ 2 ตัว · ซ่อนชื่อบริษัทบนจอแคบ */
 .wl-line2 > em:nth-child(n+4) { display: none; }
 @media (max-width: 520px) { .wl-line1 small { display: none; } }
-.hot-news { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+/* พาดหัวข่าวแสดงเต็ม ไม่ตัด (อ่านแล้วรู้เรื่องโดยไม่ต้องกดเข้าไป) */
+.hot-news { display: block; overflow: visible; -webkit-line-clamp: unset; }
 
 /* ── หน้าวิเคราะห์หุ้น: หัวกระชับ — ปุ่มดาว+รีเฟรชแถวเดียว · ราคาใหญ่ ── */
 .detail-bar .star-btn { margin-left: auto; }
