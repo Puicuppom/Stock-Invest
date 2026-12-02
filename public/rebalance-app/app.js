@@ -630,7 +630,7 @@ let lastLiveAt = 0;
 /* NAV กองทุนรวม (บาท/หน่วย) — อัปเดตวันละครั้งหลังกองทุนประกาศ */
 async function fetchFundNavs(codes) {
     try {
-        const res = await fetch(`/api/fund?codes=${codes.map(encodeURIComponent).join(',')}`, { cache: 'no-store', signal: tdTimeout(20000) });
+        const res = await fetch(`/api/fund?codes=${codes.map(encodeURIComponent).join(',')}`, { signal: tdTimeout(20000) });
         const { navs } = res.ok ? await res.json() : { navs: {} };
         for (const c of codes) {
             const n = navs?.[c];
