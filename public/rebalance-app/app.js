@@ -2309,12 +2309,40 @@ function extIco(session) {
     return `<svg class="ext-ico" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${pre ? 'ก่อนเปิด' : 'หลังปิด'}"><title>${pre ? 'ก่อนตลาดเปิด' : 'หลังตลาดปิด'}</title>${d}</svg>`;
 }
 
+
+/* โลโก้เงินสด: เหรียญนูนเงา ๆ · ฿ ทอง · $ เขียว · รวม = เหรียญ 2 ใบซ้อนกัน */
+function cashCoinSvg(kind) {
+    const coin = (id, cx, cy, r, c1, c2, c3, sym, fs) => `
+        <g filter="url(#cs-${id})">
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#cg-${id})" stroke="${c3}" stroke-width="1.2"/>
+            <circle cx="${cx}" cy="${cy}" r="${r - 2.6}" fill="none" stroke="${c3}" stroke-width=".9" stroke-dasharray="1.2 1.3" opacity=".7"/>
+            <path d="M${cx - r * .62} ${cy - r * .35} A${r * .72} ${r * .72} 0 0 1 ${cx + r * .2} ${cy - r * .7}" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".55"/>
+            <text x="${cx}" y="${cy + fs * .36}" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-weight="900" font-size="${fs}" fill="${c3}" opacity=".35" transform="translate(.6 .8)">${sym}</text>
+            <text x="${cx}" y="${cy + fs * .36}" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-weight="900" font-size="${fs}" fill="#fffdf5">${sym}</text>
+        </g>`;
+    const grad = (id, c1, c2) => `<radialGradient id="cg-${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient>
+        <filter id="cs-${id}" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-opacity=".45"/></filter>`;
+    const uid = Math.random().toString(36).slice(2, 7);
+    const G = { thb: ['#fde68a', '#d97706', '#92400e'], usd: ['#86efac', '#16a34a', '#14532d'] };
+    const bg = `<radialGradient id="cb-${uid}" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#0f172a"/></radialGradient>`;
+    let defs = bg, body = '';
+    if (kind === 'combo') {
+        defs += grad('t' + uid, ...G.thb.slice(0, 2)) + grad('u' + uid, ...G.usd.slice(0, 2));
+        body = coin('t' + uid, 14, 24.5, 10, ...G.thb, '฿', 12) + coin('u' + uid, 26, 15.5, 10, ...G.usd, '$', 12.5);
+    } else {
+        const c = G[kind];
+        defs += grad(kind + uid, c[0], c[1]);
+        body = coin(kind + uid, 20, 20, 14, ...c, kind === 'thb' ? '฿' : '$', 17);
+    }
+    return `<svg viewBox="0 0 40 40" width="100%" height="100%"><defs>${defs}</defs><circle cx="20" cy="20" r="20" fill="url(#cb-${uid})"/>${body}</svg>`;
+}
+
 function logoImg(asset) {
     // เงินสด: โลโก้สกุลเงิน ($ ดอลลาร์ · ฿ บาท)
-    if (asset._combo) return `<span class="cash-logo combo" aria-hidden="true"><i>฿</i><i>$</i></span>`;
+    if (asset._combo) return `<span class="cash-logo svg" aria-hidden="true">${cashCoinSvg('combo')}</span>`;
     if (isCashAsset(asset)) {
         const thb = String(asset.name).toUpperCase() === 'THB';
-        return `<span class="cash-logo ${thb ? 'thb' : 'usd'}" aria-hidden="true">${thb ? '฿' : '$'}</span>`;
+        return `<span class="cash-logo svg" aria-hidden="true">${cashCoinSvg(thb ? 'thb' : 'usd')}</span>`;
     }
     if (IS_FUND_PF) return '';
     const raw = String(asset.name || '').toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
