@@ -141,7 +141,7 @@ export async function runAlerts(opts: { dryRun?: boolean } = {}) {
   if (slot) summary = summaryOf(slot, snaps, alerts.filter(a => a.g === "cal"));
 
   const fresh = alerts.filter(a => !state.sent[a.key]).sort((a, b) => Number(b.held) - Number(a.held));
-  if (opts.dryRun) return { checked: list.length, alerts: fresh.map(a => `${a.title} — ${a.body}`), digest: digestOf(fresh), slot, summary, sent: 0 };
+  if (opts.dryRun) return { checked: list.length, alerts: fresh.map(a => `${a.title} — ${a.body}`), digest: fresh.length ? digestOf(fresh) : null, slot, summary, sent: 0 };
 
   // รอบสรุป: เรื่องใหม่รวมไปในสรุปเลย (ไม่ส่งสองข้อความ)
   if (summary && slot) {

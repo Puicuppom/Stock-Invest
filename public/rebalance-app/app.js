@@ -64,13 +64,19 @@ const activePortfolioId = (() => {
 const ACTIVE_SYNC_KEY = pfSyncKey(activePortfolioId);
 /* พอร์ตกองทุนรวมไทย: ทุกค่าเก็บเป็นบาท ราคา = NAV ต่อหน่วย
  * เลือกประเภทอัตโนมัติจากของในพอร์ต: มีหุ้น US (ตัวย่ออังกฤษล้วน เช่น WDC, BRK.B) → พอร์ตหุ้น US · มีแต่กองทุนไทย → พอร์ตกองทุน */
-const US_TICKER = /^[A-Z]{1,5}(\.[A-Z])?$/;
+// หุ้น: ตัวย่อ US (WDC, BRK.B, BRK-B) หรือหุ้นไทย (PTT.BK) · กองทุน: เคยได้ราคาเป็น NAV (มีวันที่ NAV) หรือรหัสแบบกองทุน (มีขีด/วงเล็บ/ยาวเกิน 5 ตัว)
+const US_TICKER = /^[A-Z]{1,5}([.-][A-Z]{1,2})?$/;
 function detectPortfolioCur(id, fallback) {
-    let list = null;
+    let list = null, prices = {};
     try { list = JSON.parse(localStorage.getItem(pfStorageKey(id, 'myPortfolio')) || 'null'); } catch { /* ignore */ }
+    try { prices = JSON.parse(localStorage.getItem('priceCache:v1') || '{}') || {}; } catch { /* ignore */ }
     const names = Array.isArray(list) ? list.filter(a => a && a.kind !== 'cash' && !['USD', 'THB'].includes(String(a.name).toUpperCase()) && (Number(a.shares) > 0 || Number(a.target) > 0)).map(a => String(a.name).toUpperCase()) : [];
     if (!names.length) return fallback;
-    return names.some(n => US_TICKER.test(n)) ? 'USD' : 'THB';
+    const isFund = n => !!prices[n]?.navDate;
+    const isStock = n => !isFund(n) && (US_TICKER.test(n) || /\.BK$/.test(n));
+    if (names.some(isStock)) return 'USD';
+    if (names.every(n => isFund(n) || !US_TICKER.test(n))) return 'THB';
+    return fallback;
 }
 const PF_CUR = (() => {
     const entry = portfolioIndex.list.find(p => p.id === activePortfolioId);
@@ -406,7 +412,15 @@ function mergeDeposits(list) {
 }
 let pendingPortfolioRepairSync = false;
 
-let myPortfolio = JSON.parse(store.getItem('myPortfolio')) || defaultAssets;
+let myPortfolio = (() => {
+    // ข้อมูลเสีย (JSON พัง/ไม่มีชื่อ/ตัวเลขเพี้ยน) → ทิ้งเฉพาะรายการที่เสีย ไม่ให้ทั้งหน้าล่ม
+    let raw = null;
+    try { raw = JSON.parse(store.getItem('myPortfolio')); } catch { raw = null; }
+    if (!Array.isArray(raw)) return defaultAssets;
+    const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    return raw.filter(a => a && typeof a.name === 'string' && a.name.trim())
+        .map(a => ({ ...a, name: a.name.trim(), shares: num(a.shares), avgCost: num(a.avgCost), target: num(a.target) }));
+})();
 pendingPortfolioRepairSync = isPortfolioBroken(myPortfolio);
 myPortfolio = mergeDefaultPortfolio(myPortfolio);
 myPortfolio = applyStrategyMigration(myPortfolio);
@@ -797,7 +811,7 @@ function repairPortfolioList(list) {
         || portfolioGroups.find(g => g.kind === 'etf')
         || portfolioGroups[0];
     const bySymbol = new Map();
-    for (const a of list) {
+    for (const a of (Array.isArray(list) ? list : []).filter(x => x && typeof x.name === 'string' && x.name.trim())) {   // ข้ามรายการเสีย (ไม่มีชื่อ)
         const key = String(a.name).toUpperCase();
         if (!bySymbol.has(key)) bySymbol.set(key, []);
         bySymbol.get(key).push(a);
@@ -4452,7 +4466,17 @@ async function resendPush(t, btn) {
 
 /* ── ☀️ วันนี้ทำอะไรดี: ชุดเดียวกับหน้า Watchlist (คำนวณที่หน้าหลัก ส่งผ่าน todayPlan:v1) ── */
 let todayView = null;
-try { todayView = JSON.parse(localStorage.getItem('todayPlan:v1') || 'null'); } catch { /* ignore */ }
+/* ข้อมูลการ์ดวันนี้มาจากหน้าอื่น/เครื่องเก่า → ตรวจรูปแบบก่อนใช้ (เสีย = ไม่แสดง ไม่ให้หน้าล่ม) */
+function tdNorm(v) {
+    if (!v || typeof v !== 'object') return null;
+    const arr = x => (Array.isArray(x) ? x.filter(it => it && typeof it === 'object' && typeof it.id === 'string' && typeof it.symbol === 'string') : []);
+    const g = v.glance && typeof v.glance === 'object' ? v.glance : null;
+    const next = g?.next && Number.isFinite(g.next.at) && typeof g.next.day === 'string' && typeof g.next.title === 'string' ? g.next : null;
+    const movers = Array.isArray(g?.movers) ? g.movers.filter(m => m && typeof m.id === 'string' && typeof m.symbol === 'string' && Number.isFinite(m.pct)) : [];
+    return { ...v, buy: arr(v.buy), trim: arr(v.trim), review: arr(v.review), watch: arr(v.watch), hold: Number.isFinite(v.hold) ? v.hold : 0,
+        glance: g ? { next, movers, dayPct: Number.isFinite(g.dayPct) ? g.dayPct : null } : null };
+}
+try { todayView = tdNorm(JSON.parse(localStorage.getItem('todayPlan:v1') || 'null')); } catch { /* ignore */ }
 let todayOpen = false;
 try { todayOpen = localStorage.getItem('todayOpen2') === '1'; } catch { /* ignore */ }
 const tdEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -4571,7 +4595,7 @@ function renderTodayCard() {
     el.classList.toggle('has-acts', !!acts);
     el.hidden = false;
 }
-function setTodayView(v) { todayView = v; renderTodayCard(); }
+function setTodayView(v) { todayView = tdNorm(v); renderTodayCard(); }
 try { new BroadcastChannel('investpui-today').onmessage = e => setTodayView(e.data); } catch { /* ignore */ }
 window.addEventListener('storage', e => {
     if (e.key === 'todayPlan:v1') { try { setTodayView(JSON.parse(e.newValue || 'null')); } catch { /* ignore */ } }
