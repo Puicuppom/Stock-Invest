@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
+import { guard } from "@/lib/api-auth";
 import { loadPushState, savePushState, sendToAll } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 
 /** GET: ประวัติแจ้งเตือน 7 วัน (ใหม่สุดก่อน) */
-export async function GET() {
+export async function GET(request: Request) {
+  const deny = await guard(request);
+  if (deny) return deny;
   try {
     const s = await loadPushState();
     return NextResponse.json({ log: [...s.log].reverse() }, { headers: { "Cache-Control": "no-store" } });
@@ -15,6 +18,8 @@ export async function GET() {
 
 /** POST {t}: ส่งแจ้งเตือนเรื่องนั้นซ้ำ · ไม่มี t = ส่งซ้ำทุกเรื่องใน 24 ชม. ล่าสุด (รวมเป็นแจ้งเตือนเดียวถ้าเกิน 3) */
 export async function POST(request: Request) {
+  const deny = await guard(request);
+  if (deny) return deny;
   try {
     const body = await request.json().catch(() => ({}));
     const s = await loadPushState();

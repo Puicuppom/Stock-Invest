@@ -861,10 +861,31 @@ document.getElementById('btn-refresh').addEventListener('click', refreshAll);
 /* หน้าปรับพอร์ต · ซิงค์คลาวด์ (Supabase) · ซ่อมข้อมูลพอร์ต
  * แก้ไฟล์นี้แล้วรัน npm run build:rebalance (หรือ npm run build) เพื่อรวมเป็น public/rebalance-app/app.js */
 
-/* ── Supabase cloud sync (no login) ── */
+/* ── Supabase cloud sync ──
+ * ล็อกอินที่หน้าหลัก (บัญชีเดียวกับลงทุนแมน) · เซสชันเก็บในคีย์มาตรฐานของ supabase-js โดเมนเดียวกัน
+ * → client ตัวนี้ใช้เซสชันนั้นอัตโนมัติ (RLS ให้อ่าน/เขียนเฉพาะแถวของเจ้าของ) */
 const sb = SUPABASE_URL && SUPABASE_ANON_KEY && SYNC_KEY
     ? window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
+/* แนบโทเคนล็อกอินให้คำขอ /api/ ของเว็บ (แจ้งเตือน ฯลฯ ตรวจสิทธิ์จากโทเคนนี้) */
+(() => {
+    if (!sb) return;
+    const orig = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+        try {
+            const u = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.href);
+            if (u.origin === location.origin && u.pathname.startsWith('/api/')) {
+                const token = (await sb.auth.getSession()).data.session?.access_token;
+                if (token) {
+                    const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
+                    if (!headers.has('Authorization')) headers.set('Authorization', 'Bearer ' + token);
+                    return orig(input, { ...init, headers });
+                }
+            }
+        } catch { /* ไม่แนบ */ }
+        return orig(input, init);
+    };
+})();
 let cloudSaving = false;
 let cloudSaveTimer = null;
 let realtimeChannel = null;
@@ -1496,7 +1517,17 @@ function updateGroupTarget(group, val) {
     scheduleRecalculate();
 }
 
+/* บัญชี: ล็อกอินอยู่ที่หน้าหลัก (AuthGate) · ที่นี่แค่แสดงอีเมลและออกจากระบบ */
+function parentAuth() { try { return /** @type {any} */ (window.parent).__investpuiAuth || null; } catch { return null; } }
+function accountSignOut() {
+    const a = parentAuth();
+    if (!a) { showToast('ยังไม่ได้เข้าสู่ระบบ'); return; }
+    if (!confirm(`ออกจากระบบ ${a.email || ''} บนเครื่องนี้?`)) return;
+    a.signOut();
+}
 function openSettingsSheet() {
+    const a = parentAuth(), em = document.getElementById('set-account-email');
+    if (em) em.textContent = a?.email || 'บัญชีเดียวกับลงทุนแมน';
     renderGroupAllocationSettings();
     renderTierSettings();
     updateProfitGroupsMeta();

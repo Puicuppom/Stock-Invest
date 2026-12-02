@@ -107,6 +107,14 @@
             <button class="btn-sheet-close" type="button" aria-label="ปิด" onclick="closeSettingsSheet()">×</button>
         </div>
         <div class="settings-body">
+            <div class="set-group-title">บัญชี</div>
+            <div class="set-list">
+                <button type="button" class="set-row" onclick="accountSignOut()">
+                    <span class="set-ico" aria-hidden="true">👤</span>
+                    <span class="set-label">ออกจากระบบ<small id="set-account-email">บัญชีเดียวกับลงทุนแมน</small></span>
+                    <span class="set-chev" aria-hidden="true"></span>
+                </button>
+            </div>
             <div class="set-group-title">พอร์ต</div>
             <div class="set-list">
                 <button type="button" class="set-row" onclick="closeSettingsSheet();openPortfolioSheet()">

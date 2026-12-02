@@ -325,7 +325,17 @@ function updateGroupTarget(group, val) {
     scheduleRecalculate();
 }
 
+/* บัญชี: ล็อกอินอยู่ที่หน้าหลัก (AuthGate) · ที่นี่แค่แสดงอีเมลและออกจากระบบ */
+function parentAuth() { try { return /** @type {any} */ (window.parent).__investpuiAuth || null; } catch { return null; } }
+function accountSignOut() {
+    const a = parentAuth();
+    if (!a) { showToast('ยังไม่ได้เข้าสู่ระบบ'); return; }
+    if (!confirm(`ออกจากระบบ ${a.email || ''} บนเครื่องนี้?`)) return;
+    a.signOut();
+}
 function openSettingsSheet() {
+    const a = parentAuth(), em = document.getElementById('set-account-email');
+    if (em) em.textContent = a?.email || 'บัญชีเดียวกับลงทุนแมน';
     renderGroupAllocationSettings();
     renderTierSettings();
     updateProfitGroupsMeta();

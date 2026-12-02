@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guard } from "@/lib/api-auth";
 import { runAlerts } from "@/lib/alerts";
 import { takeSnapshot } from "@/lib/history";
 
@@ -11,6 +12,8 @@ export const maxDuration = 60;
  *  3) แอปเปิดอยู่ → เรียกทุก ~15 นาที
  *  ?dry=1 = ดูว่าจะเตือนอะไรโดยไม่ส่ง · เรื่องเดิมไม่ส่งซ้ำ (จำว่าส่งแล้ว) */
 export async function GET(request: Request) {
+  const deny = await guard(request);
+  if (deny) return deny;
   const url = new URL(request.url);
   try {
     const dry = url.searchParams.get("dry") === "1";

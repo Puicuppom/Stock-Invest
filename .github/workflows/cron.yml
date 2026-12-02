@@ -15,10 +15,13 @@ jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # รหัสเดียวกับ CRON_SECRET ใน Vercel (GitHub → Settings → Secrets and variables → Actions → CRON_SECRET)
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
     steps:
       - name: alerts
         if: github.event.schedule == '*/15 * * * *' || (github.event_name == 'workflow_dispatch' && inputs.job == 'alerts')
-        run: curl -fsS --max-time 90 "https://stock-invest-eight.vercel.app/api/cron/alerts" | head -c 2000
+        run: curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" "https://stock-invest-eight.vercel.app/api/cron/alerts" | head -c 2000
       - name: snapshot
         if: github.event.schedule == '40 22 * * *' || (github.event_name == 'workflow_dispatch' && inputs.job == 'snapshot')
-        run: curl -fsS --max-time 90 "https://stock-invest-eight.vercel.app/api/cron/snapshot" | head -c 2000
+        run: curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" "https://stock-invest-eight.vercel.app/api/cron/snapshot" | head -c 2000

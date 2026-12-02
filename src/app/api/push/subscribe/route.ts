@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guard } from "@/lib/api-auth";
 import { DEFAULT_PREFS, loadPushState, savePushState, type AlertPrefs } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,8 @@ const cleanPrefs = (p: Partial<AlertPrefs> | undefined): AlertPrefs => ({
 
 /** ดูสถานะของเครื่องนี้: POST {endpoint} ?check=1 · สมัคร/อัปเดต: POST {subscription, prefs} · ยกเลิก: DELETE {endpoint} */
 export async function POST(request: Request) {
+  const deny = await guard(request);
+  if (deny) return deny;
   try {
     const body = await request.json();
     const state = await loadPushState();
@@ -33,6 +36,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const deny = await guard(request);
+  if (deny) return deny;
   try {
     const { endpoint } = await request.json();
     const state = await loadPushState();

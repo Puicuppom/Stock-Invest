@@ -1,6 +1,7 @@
 /** แถวข้อมูลในตาราง portfolios ของ Supabase (ตารางเดียวกับหน้าปรับพอร์ต) — ใช้ฝั่งเซิร์ฟเวอร์ */
 export function cloudConfig() {
-  const url = process.env.REBALANCE_SUPABASE_URL, key = process.env.REBALANCE_SUPABASE_ANON_KEY, sync = process.env.REBALANCE_SYNC_KEY;
+  // คีย์ service role (เฉพาะเซิร์ฟเวอร์ · ห้ามส่งให้เบราว์เซอร์) → อ่าน/เขียนได้หลังล็อก RLS ให้เฉพาะเจ้าของ · ยังไม่ตั้ง = ใช้ anon key แบบเดิม
+  const url = process.env.REBALANCE_SUPABASE_URL, key = process.env.REBALANCE_SUPABASE_SERVICE_KEY || process.env.REBALANCE_SUPABASE_ANON_KEY, sync = process.env.REBALANCE_SYNC_KEY;
   if (!url || !key || !sync) return null;
   return { url, sync, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" } };
 }

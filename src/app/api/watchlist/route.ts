@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guard } from "@/lib/api-auth";
 import { isCash, isStockLike, loadPortfolios } from "@/lib/portfolio-summary";
 
 /** หุ้นที่ถืออยู่ในหน้าปรับพอร์ต (เฉพาะชื่อ ไม่ส่งจำนวน/ต้นทุน) → ให้ Watchlist ดันขึ้นบนสุด */
@@ -21,12 +22,14 @@ async function heldSymbolsFresh() {
 
 function config() {
   const url = process.env.REBALANCE_SUPABASE_URL;
-  const key = process.env.REBALANCE_SUPABASE_ANON_KEY;
+  const key = process.env.REBALANCE_SUPABASE_SERVICE_KEY || process.env.REBALANCE_SUPABASE_ANON_KEY;
   const syncKey = process.env.REBALANCE_SYNC_KEY;
   if (!url || !key || !syncKey) return null;
   return { url, syncKey, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", "x-watchlist-key": syncKey } };
 }
-export async function GET() {
+export async function GET(request: Request) {
+  const deny = await guard(request);
+  if (deny) return deny;
   const c = config();
   if (!c) return NextResponse.json({enabled: false});
   try {
@@ -41,6 +44,8 @@ export async function GET() {
   } catch { return NextResponse.json({error:"ซิงค์ไม่ได้ ตรวจตาราง watchlists และค่าตั้งค่า Supabase"},{status:502}); }
 }
 export async function PUT(request: Request) {
+  const deny = await guard(request);
+  if (deny) return deny;
   const c = config();
   if (!c) return NextResponse.json({enabled:false},{status:503});
   try {

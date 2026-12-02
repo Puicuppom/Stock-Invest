@@ -9,6 +9,7 @@ import RebalanceHost from "@/components/RebalanceHost";
 import MoodFx from "@/components/MoodFx";
 import CronPing from "@/components/CronPing";
 import HotPrefetch from "@/components/HotPrefetch";
+import AuthGate from "@/components/AuthGate";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -48,6 +49,8 @@ export default function RootLayout({
   return (
     <html lang="th">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased ui2`}>
+        {/* ค่าเหล่านี้เป็นค่าสาธารณะของ Supabase (anon key) · ข้อมูลถูกป้องกันด้วย RLS + การล็อกอิน */}
+        <AuthGate url={process.env.REBALANCE_SUPABASE_URL ?? ""} anon={process.env.REBALANCE_SUPABASE_ANON_KEY ?? ""} />
         {children}
         <RebalanceHost />
         <MoodFx />

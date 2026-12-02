@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
+import { guard } from "@/lib/api-auth";
 import { loadPushState, savePushState, sendToAll } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 /** ส่งแจ้งเตือนทดสอบไปทุกเครื่องที่สมัครไว้ */
-export async function POST() {
+export async function POST(request: Request) {
+  const deny = await guard(request);
+  if (deny) return deny;
   try {
     const state = await loadPushState();
     // กันกดรัว: ทดสอบได้นาทีละครั้ง
