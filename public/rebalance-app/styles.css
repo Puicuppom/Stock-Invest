@@ -2068,7 +2068,7 @@ html:root { font-size: 16px; }
   .rb2 .hero-stats b { font-size: 13px; overflow: visible; }
   .rb2 .hero-stats > div:not(:last-child) { flex: none; }
   .rb2 .hero-stats > div:last-child { margin-left: auto; }
-  .rb2 .hero-stats > div:last-child > span, .rb2 .hero-stats #btn-sync.synced em { display: none; }
+  .rb2 .hero-stats > div:last-child > span { display: none; }
   .rb2 .hero .pf-dots { margin-top: 6px; }
   .rb2 .plan-card { padding: 10px 14px; }
   .plan-card > summary { gap: 8px; }
@@ -2322,3 +2322,4 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .hero .hero-mascot { right: 6px !important; }
 .bp-sum em.up { color: #f87171 !important; } .bp-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--ui-muted, #9aa3ad); }
 .cash-logo.svg { background: none !important; padding: 0; overflow: hidden; } .cash-logo.svg svg { display: block; }
+/* สถานะซิงค์: จุด + คำสั้น ๆ ให้รู้ว่าคืออะไร */ .rb2 .hero-stats #btn-sync em { display: inline !important; font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--ui-muted, #9aa3ad); margin-left: 5px; } .rb2 .hero-stats #btn-sync { display: inline-flex; align-items: center; }

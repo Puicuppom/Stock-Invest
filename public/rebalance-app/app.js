@@ -722,8 +722,8 @@ let realtimeChannel = null;
 function setSyncStatus(state) {
     const el = document.getElementById('btn-sync');
     const labels = {
-        local: 'ในเครื่อง',
-        synced: 'ซิงค์แล้ว',
+        local: 'เก็บในเครื่อง',
+        synced: 'ซิงค์คลาวด์แล้ว',
         syncing: 'กำลังซิงค์',
         error: 'ไม่สำเร็จ',
         '': 'อัตโนมัติ'
@@ -3094,7 +3094,9 @@ function renderPortfolioDots() {
 function neighborPortfolio(dir) {
     const list = portfolioIndex.list;
     const i = list.findIndex(p => p.id === activePortfolioId);
-    return list[i + dir] || null;
+    // วนรอบ: พอร์ตสุดท้ายปัดต่อ → กลับพอร์ตแรก (และกลับกัน)
+    if (list.length < 2) return null;
+    return list[((i < 0 ? 0 : i) + dir + list.length) % list.length];
 }
 let heroSwitching = false;
 function heroSwitchTo(dir) {
