@@ -2454,13 +2454,39 @@ function logoImg(asset) {
     const sym = (/^([A-Z]{1,8})\d{2}(\.BK)?$/.exec(raw) || [])[1] || raw;
     if (!sym) return '';
     const ok = logoSeenSet().has(sym) ? ' ok' : '';
-    return `<img class="asset-logo${ok}" src="/api/logo/${encodeURIComponent(sym)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add('ok');logoMarkSeen('${sym}')" onerror="this.remove()">`;
+    const lt = logoLightMap()[sym] === 1 ? ' is-light' : '';
+    return `<img class="asset-logo${ok}${lt}" src="/api/logo/${encodeURIComponent(sym)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add('ok');logoMarkSeen('${sym}');logoCheckLight(this,'${sym}')" onerror="this.remove()">`;
 }
 /* จำโลโก้ที่เคยโหลดแล้ว (ใช้ร่วมกับหน้าวิเคราะห์) → ครั้งต่อไปโชว์ทันที ไม่เห็นวงส้มแวบ */
 let _logoSeen = null;
 function logoSeenSet() {
     if (!_logoSeen) { try { _logoSeen = new Set(JSON.parse(localStorage.getItem('logoSeen2') || '[]')); } catch { _logoSeen = new Set(); } }
     return _logoSeen;
+}
+/* โลโก้สีขาวพื้นใส (MRVL, OKTA) บนวงขาวมองไม่เห็น → ตรวจครั้งเดียวแล้วใช้พื้นเข้ม (สูตร/ที่จำเดียวกับหน้าวิเคราะห์) */
+let _logoLight = null;
+function logoLightMap() {
+    if (!_logoLight) { try { _logoLight = JSON.parse(localStorage.getItem('logoLight1') || '{}') || {}; } catch { _logoLight = {}; } }
+    return _logoLight;
+}
+function logoCheckLight(img, sym) {
+    const m = logoLightMap();
+    let v = m[sym];
+    if (v == null) {
+        v = 0;
+        try {
+            const n = 24, c = document.createElement('canvas'); c.width = n; c.height = n;
+            const x = c.getContext('2d', { willReadFrequently: true });
+            x.drawImage(img, 0, 0, n, n);
+            const d = x.getImageData(0, 0, n, n).data;
+            let op = 0, lum = 0;
+            for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { op++; lum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; }
+            v = op > 0 && op / (n * n) < 0.85 && lum / op > 0.86 ? 1 : 0;
+        } catch { /* ignore */ }
+        m[sym] = v;
+        try { localStorage.setItem('logoLight1', JSON.stringify(m)); } catch { /* ignore */ }
+    }
+    img.classList.toggle('is-light', v === 1);
 }
 function logoMarkSeen(sym) {
     const s = logoSeenSet();
