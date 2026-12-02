@@ -1719,14 +1719,25 @@ function updateDayChange() {
     if (!el) return;
     const { change, pct, known, open } = computeDayChange();
     const mascot = document.getElementById('hero-mascot');
-    if (!(known > 0)) { el.hidden = true; if (mascot) { mascot.hidden = true; const h = mascot.closest('.hero'); if (h) delete h.dataset.mood; } return; }
+    if (!(known > 0)) {
+        el.hidden = true;
+        // ยังไม่รู้ % วันนี้ (เช่น กองทุนที่ยังไม่มี NAV ก่อนหน้า) → แพะท่านิ่งไปก่อน
+        if (mascot) {
+            let m = mascot.dataset.mood;
+            if (!m) { try { m = localStorage.getItem('heroMood:' + activePortfolioId); } catch { /* ignore */ } }
+            m = m || 'flat';
+            if (mascot.dataset.mood !== m) { mascot.dataset.mood = m; mascot.src = mascotSrc(m); }
+            mascot.hidden = false; const h = mascot.closest('.hero'); if (h) h.dataset.mood = m; if (heroFx) heroFx.set(m);
+        }
+        return;
+    }
     const up = change >= 0;
     // ตัวการ์ตูนตามอารมณ์พอร์ตวันนี้: ขึ้น ≥1% จรวด · ลง ≤−1% ร่มกันฝน · นิ่ง ๆ จิบกาแฟ
     if (mascot) {
         const mood = pct >= 1 ? 'up' : pct <= -1 ? 'down' : 'flat';
-        if (mascot.dataset.mood !== mood) { mascot.dataset.mood = mood; mascot.src = `/mascot/${mood}.webp`; try { localStorage.setItem('heroMood:' + activePortfolioId, mood); } catch { /* ignore */ } }
+        if (mascot.dataset.mood !== mood) { mascot.dataset.mood = mood; mascot.src = mascotSrc(mood); try { localStorage.setItem('heroMood:' + activePortfolioId, mood); } catch { /* ignore */ } }
         const hero = mascot.closest('.hero'); if (hero) hero.dataset.mood = mood;
-        heroFx.set(mood);
+        if (heroFx) heroFx.set(mood);
         mascot.hidden = false;
     }
     const label = IS_FUND_PF ? 'NAV ล่าสุด' : open ? 'วันนี้' : 'ปิดล่าสุด';
@@ -3176,6 +3187,7 @@ function renderPortfolioList() {
                     <span class="pf-meta">${meta}${p.id === PF_MAIN_ID ? ' · พอร์ตหลัก' : ''}${p.cur === 'THB' ? ' · กองทุนรวม (บาท)' : ''}</span>
                 </span>
             </button>
+            <button type="button" class="pf-type-btn" title="เปลี่ยนประเภทพอร์ต" onclick="togglePortfolioType('${p.id}')">${p.cur === 'THB' ? '🇹🇭 กองทุน' : '🇺🇸 หุ้น US'}</button>
             <button type="button" class="pf-icon-btn" title="เปลี่ยนชื่อ" aria-label="เปลี่ยนชื่อ ${escapePfHtml(p.name)}" onclick="renamePortfolio('${p.id}')">✎</button>
             ${p.id === PF_MAIN_ID ? '<span class="pf-icon-spacer"></span>' : `<button type="button" class="pf-icon-btn danger" title="ลบพอร์ต" aria-label="ลบ ${escapePfHtml(p.name)}" onclick="deletePortfolio('${p.id}')">🗑</button>`}
         </div>`;
@@ -3253,6 +3265,20 @@ async function createPortfolio() {
     savePortfolioIndexLocal();
     await savePortfolioIndexToCloud();
     await switchPortfolio(id);
+}
+
+/* สลับประเภทพอร์ต: หุ้น US (เงินสด USD+THB) ⇄ กองทุนรวมไทย (บาทล้วน) · ข้อมูลหุ้นไม่หาย */
+async function togglePortfolioType(id) {
+    const p = portfolioIndex.list.find(x => x.id === id);
+    if (!p) return;
+    const toFund = p.cur !== 'THB';
+    if (!confirm(`เปลี่ยน "${p.name}" เป็น${toFund ? 'พอร์ตกองทุนรวมไทย (บาทล้วน)' : 'พอร์ตหุ้น US (เงินสด ฿ และ $)'}?\nรายการหุ้นและจำนวนยังอยู่ครบ`)) return;
+    if (toFund) p.cur = 'THB'; else delete p.cur;
+    portfolioIndex.updatedAt = Date.now();
+    savePortfolioIndexLocal();
+    await savePortfolioIndexToCloud();
+    if (id === activePortfolioId) location.reload();
+    else { renderPortfolioList(); renderPortfolioSwitcher(); }
 }
 
 async function renamePortfolio(id) {
@@ -4476,6 +4502,10 @@ setInterval(() => { if (todayView && !document.hidden) renderTodayCard(); }, 600
 let todaySel = null;
 const TD_VERB = { buy: 'ซื้อ', trim: 'ลด', review: 'ทบทวน', watch: 'จับตา' };
 function todayPick(key) { todaySel = todaySel === key ? null : key; renderTodayCard(); }
+/* รูปแพะ: เก็บในเครื่องถาวร · เปลี่ยนรูปเมื่อไรให้เพิ่มเลขเวอร์ชันนี้ (ทั้งที่นี่และ src/lib/mascot.ts) */
+var MASCOT_V = 3;   // var: ใช้ได้แม้ถูกเรียกก่อนบรรทัดนี้ (ตอนเรนเดอร์ครั้งแรก)
+function mascotSrc(m) { return `/mascot/${m}.webp?v=${MASCOT_V || 3}`; }
+
 function renderTodayCard() {
     const el = document.getElementById('today-card');
     if (!el) return;
@@ -4545,7 +4575,7 @@ function renderTargetRing(total) {
  * ลง:  ฝนตกเฉียง (ไกล/ใกล้ต่างความเร็ว) + น้ำกระเซ็นเป็นวงบนแอ่งน้ำ
  * นิ่ง: ไอกาแฟลอยขึ้นจากแก้ว ม้วนตัวแล้วจางหาย
  * หยุดเองเมื่อซ่อนหน้า/สลับแท็บ · ปิดถ้าเครื่องตั้งลดการเคลื่อนไหว */
-const heroFx = (() => {
+var heroFx = (() => {   // var: updateDayChange อาจถูกเรียกก่อนบรรทัดนี้ตอนเรนเดอร์ครั้งแรก
     const cv = document.getElementById('hero-canvas');
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (!cv || reduce) return { set() {} };
@@ -4674,13 +4704,14 @@ const heroFx = (() => {
 
 /* แพะขึ้นทันทีตอนเปิดหน้า: โหลดรูปทั้ง 3 ไว้ก่อน + ใช้อารมณ์ครั้งล่าสุดของพอร์ตนี้ระหว่างรอราคา */
 (function warmMascot() {
-    for (const m of ['up', 'down', 'flat']) { const i = new Image(); i.decoding = 'async'; i.src = `/mascot/${m}.webp`; }
+    for (const m of ['up', 'down', 'flat']) { const i = new Image(); i.decoding = 'async'; i.src = mascotSrc(m); }
     const mascot = document.getElementById('hero-mascot');
-    if (!mascot || mascot.dataset.mood) return;
+    if (!mascot) return;
+    if (mascot.dataset.mood) { heroFx.set(mascot.dataset.mood); return; }   // เรนเดอร์ไปก่อน heroFx พร้อม → เริ่มเอฟเฟกต์ตอนนี้
     let mood = null;
     try { mood = localStorage.getItem('heroMood:' + activePortfolioId); } catch { /* ignore */ }
     if (!mood) return;
-    mascot.dataset.mood = mood; mascot.src = `/mascot/${mood}.webp`; mascot.hidden = false;
+    mascot.dataset.mood = mood; mascot.src = mascotSrc(mood); mascot.hidden = false;
     const hero = mascot.closest('.hero'); if (hero) hero.dataset.mood = mood;
     heroFx.set(mood);
 })();
