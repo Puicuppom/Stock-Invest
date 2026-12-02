@@ -3711,7 +3711,16 @@ function renderBuyPlan(asset) {
                     <span class="bp-qty"><b>${t.shares >= 10 ? t.shares.toFixed(1) : t.shares.toFixed(2)} หุ้น</b><small>${CUR_SIGN}${Math.round(t.amount).toLocaleString('en-US')}</small></span>
                 </li>`).join('')}
             </ol>
-            <p class="bp-sum">ทุนเฉลี่ย <b>${CUR_SIGN}${fmt(avg)}</b> <em>−${((1 - avg / price) * 100).toFixed(1)}%</em></p>
+            ${(() => {
+                // ทุนทั้งตัวหลังซื้อครบ 3 ไม้ = (หุ้นเดิม × ทุนเดิม + งบ) ÷ (หุ้นเดิม + หุ้นใหม่)
+                const S = Number(asset.shares) || 0, A = Number(asset.avgCost) || 0;
+                if (S > 0 && A > 0) {
+                    const nAvg = (S * A + budget) / (S + sh), chg = (nAvg / A - 1) * 100;
+                    return `<p class="bp-sum">ทุนหลังซื้อครบ <b>${CUR_SIGN}${fmt(nAvg)}</b> <em class="${chg <= 0 ? '' : 'up'}">${chg <= 0 ? '−' : '+'}${Math.abs(chg).toFixed(1)}% จาก ${CUR_SIGN}${fmt(A)}</em></p>
+                        <p class="bp-sub">ราคาเฉลี่ยของ 3 ไม้นี้ ${CUR_SIGN}${fmt(avg)} · ได้หุ้นเพิ่ม ${sh >= 10 ? sh.toFixed(1) : sh.toFixed(2)} หุ้น</p>`;
+                }
+                return `<p class="bp-sum">ทุนเฉลี่ย <b>${CUR_SIGN}${fmt(avg)}</b> <em>−${((1 - avg / price) * 100).toFixed(1)}%</em></p>`;
+            })()}
             <p class="avg-note">แตะไม้เพื่อกรอกช่องซื้อ</p>
         </div>`;
 }

@@ -50,7 +50,7 @@ export default function BuyPlanCard({ id, price, candles, stop, fmt, cur, stage 
         ))}
       </ol>
       <div className="bp-sum">
-        <span>ทุนเฉลี่ย <b>{fmt(plan.avgPrice)}</b> <em>−{plan.belowNowPct.toFixed(1)}%</em></span>
+        <span>ราคาเฉลี่ย 3 ไม้ <b>{fmt(plan.avgPrice)}</b> <em>−{plan.belowNowPct.toFixed(1)}%</em></span>
         {risk != null && <span>หลุดจุดตัดขาดทุน {fmt(stop!)} เสีย <b className="down">{cur}{Math.round(risk).toLocaleString("en-US")}</b> ({(risk / plan.budget * 100).toFixed(0)}% ของงบ)</span>}
       </div>
       

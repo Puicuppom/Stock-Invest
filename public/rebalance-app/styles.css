@@ -2320,3 +2320,4 @@ html body #today-card.td-card { margin-top: 8px !important; }
 @media (prefers-reduced-motion: reduce) { .hero .hero-mascot, .hero-fx { animation: none !important; } }
 @media (max-width: 359px) { .hero .hero-mascot { display: none !important; } }
 .hero .hero-mascot { right: 6px !important; }
+.bp-sum em.up { color: #f87171 !important; } .bp-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--ui-muted, #9aa3ad); }
