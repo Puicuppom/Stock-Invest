@@ -8,6 +8,7 @@ import SwipeNav from "@/components/SwipeNav";
 import RebalanceHost from "@/components/RebalanceHost";
 import MoodFx from "@/components/MoodFx";
 import CronPing from "@/components/CronPing";
+import HotPrefetch from "@/components/HotPrefetch";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -51,6 +52,7 @@ export default function RootLayout({
         <RebalanceHost />
         <MoodFx />
         <CronPing />
+        <HotPrefetch />
         <RegisterSW />
         <SwipeNav />
         <Script src="/ptr.js" strategy="afterInteractive" />

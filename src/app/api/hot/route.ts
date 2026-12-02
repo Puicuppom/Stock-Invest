@@ -64,7 +64,10 @@ async function headline(symbol: string, name: string, auth: { cookie: string; cr
     // ข่าวที่พาดหัวพูดถึงหุ้นตัวนี้จริง (ชื่อย่อ หรือคำแรกของชื่อบริษัท)
     const word = name.split(/[\s,.]+/).find(w => w.length >= 4 && !/^(the|inc|corp|holdings?|group|company)$/i.test(w));
     const mentions = (t: string) => new RegExp(`\\b${symbol.replace(".", "\\.")}\\b`).test(t) || (word ? t.toLowerCase().includes(word.toLowerCase()) : false);
-    const n = list.find(x => mentions(x.title!)) ?? list.find(x => x.relatedTickers?.length === 1 && x.relatedTickers[0] === symbol);
+    // เลือกข่าวที่ใหม่สุดที่เกี่ยวกับหุ้นตัวนี้ · เก่ากว่า 7 วันไม่เอา (กันหลงข่าวเก่า)
+    const fresh = (x: { providerPublishTime?: number }) => !x.providerPublishTime || Date.now() / 1000 - x.providerPublishTime < 7 * 86400;
+    const byNew = [...list].filter(fresh).sort((a, b) => (b.providerPublishTime ?? 0) - (a.providerPublishTime ?? 0));
+    const n = byNew.find(x => mentions(x.title!)) ?? byNew.find(x => x.relatedTickers?.length === 1 && x.relatedTickers[0] === symbol);
     return n ? { title: n.title!, titleTh: await toThai(n.title!), publisher: n.publisher ?? "", link: n.link!, time: n.providerPublishTime ?? 0 } : null;
   } catch { return null; }
 }
@@ -105,7 +108,7 @@ export async function GET(request: NextRequest) {
         { id: "active", title: "ซื้อขายมากสุด", items: pick(active, 8) },
       ];
     }
-    return NextResponse.json({ market, at: Date.now(), sections: sections.filter(s => s.items.length) }, { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=1800" } });
+    return NextResponse.json({ market, at: Date.now(), sections: sections.filter(s => s.items.length) }, { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=21600" } });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "โหลดไม่สำเร็จ" }, { status: 502 });
   }

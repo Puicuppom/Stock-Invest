@@ -9,32 +9,52 @@ import { StarIcon } from "./Icons";
 import { appToast, nowHHMM } from "@/lib/app-toast";
 import { getPrices, publishPrices, subscribePrices } from "@/lib/live-prices";
 import { useWatchlist } from "@/hooks/useWatchlist";
-import type { HotSection } from "@/app/api/hot/route";
+import { fetchHot, readHot, HOT_FRESH_MS, type HotData } from "@/lib/hot-cache";
 
-const ago = (sec: number) => {
-  const m = Math.max(0, Math.round((Date.now() / 1000 - sec) / 60));
-  return m < 60 ? `${m} นาที` : m < 1440 ? `${Math.round(m / 60)} ชม.` : `${Math.round(m / 1440)} วัน`;
-};
+/** เวลาลงข่าว: บอกทั้งเวลาจริงและผ่านมานานเท่าไหร่ · ใหม่ (≤6 ชม.) / เก่า (>2 วัน) */
+function newsWhen(sec: number): { text: string; full: string; cls: "new" | "old" | "" } | null {
+  if (!(sec > 0)) return null;
+  const t = new Date(sec * 1000), now = new Date();
+  const mins = Math.max(0, Math.round((now.getTime() - t.getTime()) / 60000));
+  const hm = t.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((day(now) - day(t)) / 86400000);
+  const ago = mins < 60 ? `${mins} นาทีที่แล้ว` : mins < 1440 ? `${Math.round(mins / 60)} ชม.ที่แล้ว` : `${Math.round(mins / 1440)} วันก่อน`;
+  const when = days === 0 ? `วันนี้ ${hm}` : days === 1 ? `เมื่อวาน ${hm}` : t.toLocaleDateString("th-TH", { day: "numeric", month: "short" });
+  const cls = mins <= 360 ? "new" : mins > 2880 ? "old" : "";
+  return { text: mins < 60 ? ago : `${when} · ${ago}`, full: t.toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }), cls };
+}
+const agoMin = (ms: number) => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? "เมื่อสักครู่" : m < 60 ? `${m} นาทีที่แล้ว` : `${Math.round(m / 60)} ชม.ที่แล้ว`; };
 const fmt = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** หุ้นเด่นวันนี้: กำลังเป็นข่าว / ขึ้นแรง / ลงแรง / ซื้อขายมาก · แตะดาวเพื่อเพิ่ม Watchlist */
 export default function HotStocks() {
   const [market, setMarket] = useState<"US" | "TH">("US");
-  const [data, setData] = useState<{ sections: HotSection[]; at: number } | null>(null);
+  const [data, setData] = useState<HotData | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<string>("trend");
   const { items, addStock, removeStock, loaded } = useWatchlist();
   useEffect(() => { try { if (localStorage.getItem("hotMkt") === "TH") setMarket("TH"); } catch { /* ignore */ } }, []);
   useEffect(() => {
     let alive = true;
-    setData(null); setError(null);
-    fetch(`/api/hot?market=${market}`).then(r => r.json()).then(j => {
+    setError(null);
+    // ชุดที่จำไว้ในเครื่อง → ขึ้นทันที · เก่ากว่า 10 นาทีค่อยโหลดใหม่เงียบ ๆ (ไม่ต้องรอหน้าว่าง)
+    const cached = readHot(market);
+    setData(cached);
+    if (cached) setTab(t => (cached.sections.some(s => s.id === t) ? t : cached.sections[0]?.id ?? "gain"));
+    if (cached && Date.now() - cached.at < HOT_FRESH_MS) return () => { alive = false; };
+    setRefreshing(true);
+    fetchHot(market).then(j => {
       if (!alive) return;
-      if (j.error || !Array.isArray(j.sections)) { setError("โหลดไม่สำเร็จ ลองใหม่อีกครั้ง"); return; }
-      setData(j);
-      appToast(`✓ อัปเดตข่าวเด่นล่าสุด · ${nowHHMM()}`);
-      setTab(t => (j.sections.some((s: HotSection) => s.id === t) ? t : j.sections[0]?.id ?? "gain"));
-    }).catch(() => alive && setError("โหลดไม่สำเร็จ ลองใหม่อีกครั้ง"));
+      // แจ้งเฉพาะตอนได้ชุดใหม่จริง (ไม่ใช่ชุดเดิมที่เซิร์ฟเวอร์จำไว้)
+      if (!cached || j.at > cached.at) {
+        setData(j);
+        if (cached) appToast(`✓ อัปเดตข่าวเด่นล่าสุด · ${nowHHMM()}`);
+        setTab(t => (j.sections.some(s => s.id === t) ? t : j.sections[0]?.id ?? "gain"));
+      }
+    }).catch(() => { if (alive && !cached) setError("โหลดไม่สำเร็จ ลองใหม่อีกครั้ง"); })
+      .finally(() => { if (alive) setRefreshing(false); });
     return () => { alive = false; };
   }, [market]);
   const pickMarket = (m: "US" | "TH") => { setMarket(m); try { localStorage.setItem("hotMkt", m); } catch { /* ignore */ } };
@@ -107,13 +127,19 @@ export default function HotStocks() {
                   <span className="hot-price"><b>{market === "TH" ? "฿" : "$"}{fmt(price)}</b><em className={up ? "up" : "down"}>{up ? "+" : ""}{pct.toFixed(2)}%</em></span>
                 </a>
                 <button type="button" className={`star-btn hot-star${saved ? " on" : ""}`} aria-pressed={saved} aria-label={saved ? "เอาออกจาก Watchlist" : "เพิ่ม Watchlist"} onClick={() => toggle(it.symbol)}><StarIcon filled={saved} size={20} /></button>
-                {it.news && <a className="hot-news" href={it.news.link} target="_blank" rel="noopener noreferrer" title={it.news.title} lang={it.news.titleTh ? "th" : "en"}>{it.news.titleTh || it.news.title}<small> · {ago(it.news.time)}</small></a>}
+                {it.news && (() => {
+                  const w = newsWhen(it.news.time);
+                  return <a className={`hot-news${w?.cls === "old" ? " is-old" : ""}`} href={it.news.link} target="_blank" rel="noopener noreferrer" title={`${it.news.title}${w ? ` · ลงข่าว ${w.full}` : ""}${it.news.publisher ? ` · ${it.news.publisher}` : ""}`} lang={it.news.titleTh ? "th" : "en"}>
+                    {w && <time className={`hot-when ${w.cls}`} dateTime={new Date(it.news.time * 1000).toISOString()}>{w.cls === "new" ? "ใหม่ · " : w.cls === "old" ? "ข่าวเก่า · " : ""}{w.text}</time>}
+                    {it.news.titleTh || it.news.title}
+                  </a>;
+                })()}
               </li>
             );
           })}
         </ul>
       )}
-      <p className="hot-foot">{data ? `อัปเดต ${new Date(data.at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })} · ` : ""}{market === "US" ? "เฉพาะบริษัทใหญ่ ≥ 1 หมื่นล้าน USD" : "เฉพาะบริษัท ≥ 1 หมื่นล้านบาท"}</p>
+      <p className="hot-foot">{data ? `รายชื่อหุ้นเด่นอัปเดต ${new Date(data.at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })} (${agoMin(data.at)})${refreshing ? " · กำลังโหลดชุดใหม่…" : ""} · ` : ""}{market === "US" ? "เฉพาะบริษัทใหญ่ ≥ 1 หมื่นล้าน USD" : "เฉพาะบริษัท ≥ 1 หมื่นล้านบาท"}</p>
     </main>
   );
 }
