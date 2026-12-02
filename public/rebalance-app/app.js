@@ -1726,6 +1726,7 @@ function updateDayChange() {
         const mood = pct >= 1 ? 'up' : pct <= -1 ? 'down' : 'flat';
         if (mascot.dataset.mood !== mood) { mascot.dataset.mood = mood; mascot.src = `/mascot/${mood}.webp`; }
         const hero = mascot.closest('.hero'); if (hero) hero.dataset.mood = mood;
+        heroFx.set(mood);
         mascot.hidden = false;
     }
     const label = IS_FUND_PF ? 'NAV ล่าสุด' : open ? 'วันนี้' : 'ปิดล่าสุด';
@@ -4537,3 +4538,135 @@ function renderTargetRing(total) {
     el.innerHTML = `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" class="rg-bg"/><circle cx="30" cy="30" r="26" class="rg-fg" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}"/></svg><b>${fmt(total, Number.isInteger(Math.round(total * 100) / 100) ? 0 : 1)}</b><small>% เป้า</small>`;
     el.hidden = false;
 }
+
+
+/* ── เอฟเฟกต์ในการ์ดมูลค่าพอร์ต (canvas) ─────────────────────────
+ * ขึ้น: ดาวตกพุ่งเป็นสาย + ดาวระยิบ + ประกายไฟท้ายจรวด
+ * ลง:  ฝนตกเฉียง (ไกล/ใกล้ต่างความเร็ว) + น้ำกระเซ็นเป็นวงบนแอ่งน้ำ
+ * นิ่ง: ไอกาแฟลอยขึ้นจากแก้ว ม้วนตัวแล้วจางหาย
+ * หยุดเองเมื่อซ่อนหน้า/สลับแท็บ · ปิดถ้าเครื่องตั้งลดการเคลื่อนไหว */
+const heroFx = (() => {
+    const cv = document.getElementById('hero-canvas');
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!cv || reduce) return { set() {} };
+    const ctx = cv.getContext('2d');
+    let mood = null, raf = 0, last = 0, W = 0, H = 0, dpr = 1;
+    let parts = [], stars = [], spawnT = 0;
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    function size() {
+        const r = cv.getBoundingClientRect();
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        W = r.width; H = r.height;
+        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    // ตำแหน่งบนตัวแพะ (สัดส่วนของรูป) → พิกัดใน canvas
+    function onMascot(fx, fy) {
+        const m = document.getElementById('hero-mascot');
+        if (!m || m.hidden) return null;
+        const a = m.getBoundingClientRect(), c = cv.getBoundingClientRect();
+        return { x: a.left - c.left + a.width * fx, y: a.top - c.top + a.height * fy, w: a.width, h: a.height, l: a.left - c.left, t: a.top - c.top };
+    }
+    function reset() {
+        parts = []; spawnT = 0;
+        stars = Array.from({ length: 22 }, () => ({ x: rnd(.42, 1) * W, y: rnd(0, .8) * H, r: rnd(.5, 1.5), p: rnd(0, 6.28), s: rnd(1.5, 3.5) }));
+        if (mood === 'down') for (let i = 0; i < 110; i++) parts.push(drop(true));
+    }
+    function drop(anyY) {
+        const z = Math.random();               // 0 = ไกล · 1 = ใกล้
+        return { k: 'rain', x: rnd(.25, 1.08) * W, y: anyY ? rnd(-H, H) : rnd(-40, -5), vy: 520 + z * 620, vx: -60 - z * 60, len: 8 + z * 16, a: .18 + z * .42, w: .6 + z * .9, z };
+    }
+    function step(dt, t) {
+        ctx.clearRect(0, 0, W, H);
+        if (mood === 'up') {
+            // ดาวระยิบ
+            for (const s of stars) {
+                const a = .25 + .75 * Math.max(0, Math.sin(t * s.s + s.p));
+                ctx.fillStyle = `rgba(255,247,214,${a * .9})`;
+                ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+            }
+            // ดาวตก
+            spawnT -= dt;
+            if (spawnT <= 0) {
+                spawnT = rnd(.35, 1.1);
+                const sp = rnd(520, 820), ang = rnd(2.45, 2.75);   // พุ่งลงซ้าย
+                parts.push({ k: 'shoot', x: rnd(.55, 1.1) * W, y: rnd(-20, .35 * H), vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 0, max: rnd(.55, .9), len: rnd(50, 110) });
+            }
+            // ประกายท้ายจรวด
+            const fl = onMascot(.56, .93);
+            if (fl && Math.random() < dt * 40) parts.push({ k: 'spark', x: fl.x + rnd(-8, 8), y: fl.y + rnd(-6, 6), vx: rnd(-70, -10), vy: rnd(30, 110), life: 0, max: rnd(.3, .7), r: rnd(.8, 2) });
+        } else if (mood === 'down') {
+            const pd = onMascot(.5, .9);
+            for (const d of parts) if (d.k === 'rain') {
+                d.x += d.vx * dt; d.y += d.vy * dt;
+                // ตกถึงแอ่งน้ำ → กระเซ็น
+                if (pd && d.z > .55 && d.y > pd.y + rnd(-6, 10) && d.x > pd.l + pd.w * .05 && d.x < pd.l + pd.w * .98) {
+                    parts.push({ k: 'ring', x: d.x, y: d.y, life: 0, max: rnd(.35, .6), r: rnd(5, 9) });
+                    for (let i = 0; i < 2; i++) parts.push({ k: 'splash', x: d.x, y: d.y, vx: rnd(-40, 40), vy: rnd(-90, -40), life: 0, max: .35 });
+                    Object.assign(d, drop(false));
+                } else if (d.y > H + 20) Object.assign(d, drop(false));
+            }
+        } else if (mood === 'flat') {
+            const cup = onMascot(.405, .505);
+            spawnT -= dt;
+            if (cup && spawnT <= 0) {
+                spawnT = .09;
+                parts.push({ k: 'steam', x: cup.x + rnd(-5, 5), y: cup.y, vy: rnd(-26, -18), ph: rnd(0, 6.28), life: 0, max: rnd(2.2, 3.2), r: rnd(2.5, 4) });
+            }
+        }
+        // วาด/อัปเดตอนุภาค
+        const keep = [];
+        for (const p of parts) {
+            if (p.k === 'rain') {
+                ctx.strokeStyle = `rgba(186,214,255,${p.a})`; ctx.lineWidth = p.w; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * p.len / p.vy, p.y - p.len); ctx.stroke();
+                keep.push(p); continue;
+            }
+            p.life += dt; if (p.life > p.max) continue;
+            const k = p.life / p.max;
+            if (p.k === 'shoot') {
+                p.x += p.vx * dt; p.y += p.vy * dt;
+                const n = Math.hypot(p.vx, p.vy), tx = p.x - p.vx / n * p.len, ty = p.y - p.vy / n * p.len;
+                const g = ctx.createLinearGradient(p.x, p.y, tx, ty);
+                const a = k < .15 ? k / .15 : 1 - (k - .15) / .85;
+                g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(.3, `rgba(253,230,138,${a * .6})`); g.addColorStop(1, 'rgba(253,230,138,0)');
+                ctx.strokeStyle = g; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(tx, ty); ctx.stroke();
+                ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.arc(p.x, p.y, 1.6, 0, 6.283); ctx.fill();
+            } else if (p.k === 'spark') {
+                p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt;
+                ctx.fillStyle = `rgba(253,${Math.round(186 - 80 * k)},${Math.round(116 - 90 * k)},${1 - k})`;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - k * .5), 0, 6.283); ctx.fill();
+            } else if (p.k === 'ring') {
+                ctx.strokeStyle = `rgba(200,225,255,${.7 * (1 - k)})`; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * (.3 + k * 1.4), p.r * (.1 + k * .45), 0, 0, 6.283); ctx.stroke();
+            } else if (p.k === 'splash') {
+                p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt;
+                ctx.fillStyle = `rgba(210,230,255,${.8 * (1 - k)})`; ctx.beginPath(); ctx.arc(p.x, p.y, 1, 0, 6.283); ctx.fill();
+            } else if (p.k === 'steam') {
+                p.y += p.vy * dt;
+                const sway = Math.sin(p.life * 2.2 + p.ph) * (4 + k * 10);
+                const r = p.r + k * 11, a = (k < .12 ? k / .12 : 1 - (k - .12) / .88) * .42;
+                const g = ctx.createRadialGradient(p.x + sway, p.y, 0, p.x + sway, p.y, r);
+                g.addColorStop(0, `rgba(245,245,250,${a})`); g.addColorStop(.55, `rgba(235,235,242,${a * .45})`); g.addColorStop(1, 'rgba(235,235,242,0)');
+                ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x + sway, p.y, r, 0, 6.283); ctx.fill();
+            }
+            keep.push(p);
+        }
+        parts = keep;
+    }
+    function loop(ts) {
+        raf = requestAnimationFrame(loop);
+        if (document.hidden || (typeof rbShown !== 'undefined' && !rbShown)) { last = ts; return; }
+        const dt = Math.min(.05, (ts - (last || ts)) / 1000); last = ts;
+        step(dt, ts / 1000);
+    }
+    new ResizeObserver(() => { size(); reset(); }).observe(cv);
+    return {
+        set(m) {
+            if (m === mood) return;
+            mood = m; size(); reset();
+            if (!raf) raf = requestAnimationFrame(loop);
+        },
+    };
+})();
