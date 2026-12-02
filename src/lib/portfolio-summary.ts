@@ -51,22 +51,59 @@ export async function loadPortfolios() {
   return { pfs, fx: indexRow?.data?.fx };
 }
 
+/** ตัวย่อหุ้น US (WDC, BRK.B) · หุ้นไทยลงท้าย .BK · นอกนั้น = รหัสกองทุนไทย */
+const US_TICKER = /^[A-Z]{1,5}([.-][A-Z]{1,2})?$/;
+const isThStock = (s: string) => /\.BK$/i.test(s);
+/** สินทรัพย์ที่น่าจะเป็นหุ้น (ใช้คัดหุ้นไปแจ้งเตือน/วิเคราะห์ ไม่เอากองทุน) */
+export const isStockLike = (name: string) => { const s = String(name).toUpperCase(); return isThStock(s) || US_TICKER.test(s); };
+
 export async function computeSummary(): Promise<PortfolioSummary> {
   const { pfs, fx: fxPref } = await loadPortfolios();
-  const usSymbols = [...new Set(pfs.filter(p => p.cur === "USD").flatMap(p => p.assets.filter(a => !isCash(a)).map(a => String(a.name))))];
-  const fundCodes = [...new Set(pfs.filter(p => p.cur === "THB").flatMap(p => p.assets.filter(a => !isCash(a)).map(a => String(a.name))))];
-  const [quotes, navs, fx] = await Promise.all([
-    fetchLiveQuotes(usSymbols.map(s => resolveSymbol(s, /\.BK$/i.test(s) ? "TH" : "US")).filter(Boolean)).catch(() => []),
-    Promise.all(fundCodes.map(c => fundNav(c).catch(() => null))),
-    fetchFx("USD", "THB"),
+  // พอร์ตผสมได้: แยกตามหน้าตารหัส · ในพอร์ตกองทุน รหัสคล้ายหุ้น US ถือเป็นกองทุนก่อน · พอร์ตหุ้นถือเป็นหุ้นก่อน (ไม่พบราคาค่อยลองอีกแบบ)
+  const names = (p: (typeof pfs)[number]) => p.assets.filter(a => !isCash(a) && a.name).map(a => String(a.name).toUpperCase());
+  const stockFirst = new Set<string>(), fundFirst = new Set<string>();
+  for (const p of pfs) for (const n of names(p)) {
+    if (isThStock(n)) stockFirst.add(n);
+    else if (!US_TICKER.test(n)) fundFirst.add(n);
+    else (p.cur === "THB" ? fundFirst : stockFirst).add(n);
+  }
+  const qid = (s: string) => resolveSymbol(s, isThStock(s) ? "TH" : "US").toUpperCase();
+  const getQuotes = async (syms: string[]) => {
+    const out = new Map<string, number>();
+    if (!syms.length) return out;
+    const qs = await fetchLiveQuotes(syms.map(s => resolveSymbol(s, isThStock(s) ? "TH" : "US")).filter(Boolean)).catch(() => []);
+    const by = new Map(qs.map(q => [q.symbol.toUpperCase(), q.price]));
+    for (const s of syms) { const v = by.get(qid(s)); if (v) out.set(s, v); }
+    return out;
+  };
+  const getNavs = async (codes: string[]) => {
+    const out = new Map<string, number>();
+    const navs = await Promise.all(codes.map(c => fundNav(c).catch(() => null)));
+    codes.forEach((c, i) => { if (navs[i]?.nav) out.set(c, navs[i]!.nav); });
+    return out;
+  };
+  const [q1, n1, fx] = await Promise.all([getQuotes([...stockFirst]), getNavs([...fundFirst]), fetchFx("USD", "THB")]);
+  // รอบสอง: รหัสคล้ายหุ้น US ที่ไม่พบราคาแบบแรก → ลองอีกแบบ
+  const [q2, n2] = await Promise.all([
+    getQuotes([...fundFirst].filter(s => !n1.has(s) && US_TICKER.test(s))),
+    getNavs([...stockFirst].filter(s => !q1.has(s) && !isThStock(s))),
   ]);
-  const price = new Map<string, number>();
-  for (const q of quotes) price.set(q.symbol.toUpperCase(), q.price);
-  fundCodes.forEach((c, i) => { if (navs[i]) price.set(c.toUpperCase(), navs[i]!.nav); });
+  /** ราคา + สกุลของแต่ละตัว: หุ้น US = USD · หุ้นไทย/กองทุน = THB */
+  const priceOf = (s: string): { px: number; cur: "USD" | "THB" } | null => {
+    const nav = n1.get(s) ?? n2.get(s);
+    const q = q1.get(s) ?? q2.get(s);
+    if (fundFirst.has(s) && nav) return { px: nav, cur: "THB" };
+    if (q) return { px: q, cur: isThStock(s) ? "THB" : "USD" };
+    if (nav) return { px: nav, cur: "THB" };
+    return null;
+  };
+  const usSymbols = [...stockFirst].filter(s => q1.has(s));
   // เรตเดียวกับหน้าปรับพอร์ต: แบบ Dime = อัตรากลางหัก 0.18% (ค่าเริ่มต้น)
   const fxMode = fxPref === "mid" ? "mid" : "dime";
   const usdThbMid = fx?.rate ?? null;
   const usdThb = usdThbMid != null ? usdThbMid * (fxMode === "dime" ? 1 - 0.0018 : 1) : null;
+  /** ตัวคูณจากสกุลของตัวนั้น → สกุลของพอร์ต · null = ยังไม่มีเรต */
+  const conv = (from: "USD" | "THB", to: "USD" | "THB") => (from === to ? 1 : usdThb ? (to === "USD" ? 1 / usdThb : usdThb) : null);
 
   const portfolios: PortfolioTotal[] = pfs.map(p => {
     let invested = 0, cost = 0, cash = 0;
@@ -80,10 +117,10 @@ export async function computeSummary(): Promise<PortfolioSummary> {
         continue;
       }
       const sym = String(a.name).toUpperCase();
-      const px = price.get(p.cur === "USD" ? resolveSymbol(sym, /\.BK$/i.test(sym) ? "TH" : "US").toUpperCase() : sym);
-      if (!px) { missing.push(sym); continue; }
-      invested += shares * px;
-      cost += shares * (a.avgCost ?? 0);
+      const pr = priceOf(sym), k = pr ? conv(pr.cur, p.cur) : null;
+      if (!pr || k == null) { missing.push(sym); continue; }
+      invested += shares * pr.px * k;
+      cost += shares * (a.avgCost ?? 0) * k;
     }
     const toThb = p.cur === "THB" ? 1 : usdThb;
     const thb = (n: number) => (toThb ? Math.round(n * toThb * 100) / 100 : null);

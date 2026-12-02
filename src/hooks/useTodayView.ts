@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { WatchlistSignals, WatchlistSrTags, WatchlistQuotes } from "@/hooks/useSrWatchlistTags";
 import { getCachedStock } from "@/hooks/useSrWatchlistTags";
-import { buildTodayPlan, readAllPortfolios, heldIds, type TodayItem, type TodayPlan } from "@/lib/today-actions";
+import { buildTodayPlan, readAllPortfolios, heldIds, assetValueUsd, type TodayItem, type TodayPlan } from "@/lib/today-actions";
 import { buildGlance } from "@/lib/today-glance";
 import { getPrices, priceKey } from "@/lib/live-prices";
 import { buildBuyPlan } from "@/lib/buy-plan";
@@ -39,7 +39,8 @@ export function useTodayView({ signals, tags, quotes, watchIds }: {
     };
     const tranchesOf = (it: TodayItem) => {
       const d = getCachedStock(it.id), p = price(it.id) ?? d?.lastClose;
-      if (!d || !p || !it.amount) return null;
+      // หุ้นไทย: ราคาเป็นบาท แต่งบเป็นดอลลาร์ → ไม่แตกไม้ (กันจำนวนหุ้นผิด)
+      if (!d || !p || !it.amount || it.id.endsWith("::TH")) return null;
       return buildBuyPlan(it.amount, p, completedCandles(d))?.tranches.map(t => ({ n: t.n, price: t.price, now: t.now, amount: t.amount })) ?? null;
     };
     const pct = (id: string) => quotes[id]?.changePercent ?? shared[priceKey(id)]?.changePercent ?? signals[id]?.changePercent ?? null;
@@ -50,7 +51,7 @@ export function useTodayView({ signals, tags, quotes, watchIds }: {
     for (const p of pfs) for (const a of p.assets) {
       const ids = heldIds({ assets: [a] });
       if (!ids.length) continue;
-      const v = (a.shares || 0) * (price(ids[0]) ?? a.avgCost ?? 0), c = pct(ids[0]);
+      const v = assetValueUsd(a, price), c = pct(ids[0]);
       if (v > 0 && c != null && Number.isFinite(c)) { val += v; chg += v * c; }
     }
     const allTotal = plans.reduce((s, x) => s + x.plan.total, 0);

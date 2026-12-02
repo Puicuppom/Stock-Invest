@@ -5,7 +5,7 @@ import { computeTradePlan } from "./trade-plan";
 import { atrSeries } from "./indicators";
 import { completedCandles } from "./screener";
 import { cloudConfig } from "./cloud-store";
-import { loadPortfolios, isCash } from "./portfolio-summary";
+import { loadPortfolios, isCash, isStockLike } from "./portfolio-summary";
 import { loadPushState, logNote, savePushState, sendEach, type AlertPrefs, type Note } from "./push";
 import { upcomingMacro, nyToMs } from "./macro-calendar";
 import { fetchLiveQuotes, type LiveQuote } from "./yahoo-quote";
@@ -55,7 +55,7 @@ export async function runAlerts(opts: { dryRun?: boolean } = {}) {
   const [wl, pf] = await Promise.all([watchlistItems(), loadPortfolios().catch(() => ({ pfs: [] as Awaited<ReturnType<typeof loadPortfolios>>["pfs"] }))]);
   const held = new Set<string>();
   const items = new Map<string, Item>();
-  for (const p of pf.pfs) if (p.cur === "USD") for (const a of p.assets) if (!isCash(a) && a.name) {
+  for (const p of pf.pfs) if (p.cur === "USD") for (const a of p.assets) if (!isCash(a) && a.name && isStockLike(String(a.name))) {
     const sym = String(a.name).toUpperCase();
     const it: Item = /\.BK$/.test(sym) ? { symbol: sym.replace(/\.BK$/, ""), market: "TH" } : { symbol: sym, market: "US" };
     items.set(`${it.symbol}:${it.market}`, it);

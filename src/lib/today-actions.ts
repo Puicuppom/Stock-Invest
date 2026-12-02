@@ -53,14 +53,46 @@ export function readAllPortfolios(): { id: string; name: string; assets: PfAsset
   } catch { return []; }
 }
 
+/* พอร์ตผสม: กองทุนไทย (ราคา NAV บาท) และหุ้นไทย (.BK ราคาบาท) ในพอร์ตดอลลาร์ → แปลงเป็น USD ตามเรต */
+const US_TICKER = /^[A-Z]{1,5}([.-][A-Z]{1,2})?$/;
+let navMemo: { at: number; map: Record<string, { price?: number; navDate?: string }> } | null = null;
+function navCache() {
+  if (navMemo && Date.now() - navMemo.at < 5000) return navMemo.map;
+  let map: Record<string, { price?: number; navDate?: string }> = {};
+  try { map = JSON.parse(localStorage.getItem("priceCache:v1") || "{}") || {}; } catch { map = {}; }
+  navMemo = { at: Date.now(), map };
+  return map;
+}
+/** กองทุนไทย: เคยได้ราคาเป็น NAV หรือรหัสไม่ใช่หน้าตาหุ้น */
+export const isFundAsset = (a: PfAsset) => {
+  if (isCash(a)) return false;
+  const s = String(a.name).toUpperCase();
+  if (s.endsWith(".BK")) return false;
+  return !US_TICKER.test(s) || !!navCache()[a.name]?.navDate || !!navCache()[s]?.navDate;
+};
+/** มูลค่าเป็น USD ของสินทรัพย์ 1 ตัว (ไม่มีราคา → ใช้ทุน · ยังไม่มีเรต = 0 สำหรับตัวเงินบาท) */
+export function assetValueUsd(a: PfAsset, price: (id: string) => number | null): number {
+  if (isCash(a)) return cashUsd(a);
+  const sh = a.shares || 0;
+  if (isFundAsset(a)) {
+    const c = navCache()[a.name] ?? navCache()[String(a.name).toUpperCase()];
+    const fx = fxRate();
+    return fx > 0 ? sh * (c?.price || a.avgCost || 0) / fx : 0;
+  }
+  const v = sh * (price(symId(a.name)) ?? a.avgCost ?? 0);
+  if (!String(a.name).toUpperCase().endsWith(".BK")) return v;
+  const fx = fxRate();
+  return fx > 0 ? v / fx : 0;
+}
+
 const symId = (name: string) => {
   const s = String(name).toUpperCase();
   return s.endsWith(".BK") ? `${s.slice(0, -3)}::TH` : `${s}::US`;
 };
 /** id หุ้นที่พอร์ตนี้ถือ (ไม่นับเงินสด) */
-export const heldIds = (pf: { assets: PfAsset[] }) => pf.assets.filter(a => !isCash(a) && (a.shares ?? 0) > 0).map(a => symId(a.name));
+export const heldIds = (pf: { assets: PfAsset[] }) => pf.assets.filter(a => !isCash(a) && !isFundAsset(a) && (a.shares ?? 0) > 0).map(a => symId(a.name));
 /** พอร์ตนี้ถือหุ้น id อยู่ไหม */
-export const holdsStock = (pf: { assets: PfAsset[] }, id: string) => pf.assets.some(a => !isCash(a) && symId(a.name) === id);
+export const holdsStock = (pf: { assets: PfAsset[] }, id: string) => pf.assets.some(a => !isCash(a) && !isFundAsset(a) && symId(a.name) === id);
 const near = (hits: SrHit[] | undefined, kind: SrHit["kind"]) => (hits ?? []).find(h => h.kind === kind) ?? null;
 
 export function buildTodayPlan(
@@ -70,14 +102,11 @@ export function buildTodayPlan(
   tags: Record<string, SrHit[]>,
   watchIds: string[],
 ): TodayPlan | null {
-  const rows = pf.assets.map(a => {
-    if (isCash(a)) return { a, id: "", value: cashUsd(a) };
-    const id = symId(a.name), p = price(id) ?? a.avgCost ?? 0;
-    return { a, id, value: (a.shares || 0) * p };
-  });
+  // กองทุนไทยนับรวมมูลค่าพอร์ต แต่ไม่มีสัญญาณหุ้น → ไม่ออกคำสั่งซื้อ/ขาย
+  const rows = pf.assets.map(a => ({ a, cash: isCash(a), id: isCash(a) || isFundAsset(a) ? "" : symId(a.name), value: assetValueUsd(a, price) }));
   const total = rows.reduce((s, r) => s + r.value, 0);
   if (!(total > 0)) return null;
-  const cash = rows.filter(r => !r.id).reduce((s, r) => s + r.value, 0);
+  const cash = rows.filter(r => r.cash).reduce((s, r) => s + r.value, 0);
   const plan: TodayPlan = { pfName: pf.name, buy: [], trim: [], review: [], hold: 0, watch: [], total };
   const held = new Set<string>();
 
@@ -122,10 +151,10 @@ export function buildTodayPlan(
 export function suggestBudget(pf: { assets: PfAsset[] }, id: string, price: (id: string) => number | null): { amount: number; gapPct: number; cash: number } | null {
   let total = 0, cash = 0, mine: PfAsset | null = null, myVal = 0;
   for (const a of pf.assets) {
-    if (isCash(a)) { const v = cashUsd(a); total += v; cash += v; continue; }
-    const sid = symId(a.name), v = (a.shares || 0) * (price(sid) ?? a.avgCost ?? 0);
+    const v = assetValueUsd(a, price);
     total += v;
-    if (sid === id) { mine = a; myVal = v; }
+    if (isCash(a)) { cash += v; continue; }
+    if (!isFundAsset(a) && symId(a.name) === id) { mine = a; myVal = v; }
   }
   if (!mine || !(total > 0) || !(Number(mine.target) > 0)) return null;
   const gapPct = Number(mine.target) - (myVal / total) * 100;
