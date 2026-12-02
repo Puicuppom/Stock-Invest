@@ -7,6 +7,7 @@ import Script from "next/script";
 import SwipeNav from "@/components/SwipeNav";
 import RebalanceHost from "@/components/RebalanceHost";
 import MoodFx from "@/components/MoodFx";
+import CronPing from "@/components/CronPing";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -49,6 +50,7 @@ export default function RootLayout({
         {children}
         <RebalanceHost />
         <MoodFx />
+        <CronPing />
         <RegisterSW />
         <SwipeNav />
         <Script src="/ptr.js" strategy="afterInteractive" />

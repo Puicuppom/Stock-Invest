@@ -6,6 +6,8 @@ const SYNC_KEY = window.REBALANCE_CONFIG?.SYNC_KEY || '';
  * พอร์ตหลัก (id "main") ใช้คีย์ localStorage และ sync_key เดิมทุกอย่าง ข้อมูลเก่าจึงไม่ต้องย้าย
  * พอร์ตอื่นเก็บคีย์แบบ "pf:<id>:<key>" และซิงค์เป็นแถวของตัวเอง "<SYNC_KEY>__pf_<id>"
  * รายชื่อพอร์ตซิงค์ในแถว "<SYNC_KEY>__portfolios" */
+/* ตัดคำขอที่ค้างเกินเวลา (เน็ตมือถือหลุด/เซิร์ฟเวอร์ช้า) · เบราว์เซอร์เก่าที่ไม่มี AbortSignal.timeout → ไม่ตัด */
+function tdTimeout(ms) { try { return AbortSignal.timeout(ms); } catch { return undefined; } }
 const PF_MAIN_ID = 'main';
 const PF_INDEX_KEY = 'rbPortfolioIndex';
 const PF_ACTIVE_KEY = 'rbActivePortfolio';
@@ -504,7 +506,7 @@ async function fetchPrices(fullRender = false, force = false) {
 
     await Promise.all(symbols.filter(sym => force || !analysisFresh(sym)).map(async (symbol) => {
         try {
-            const res = await fetch(`/api/stock?symbol=${encodeURIComponent(symbol)}`);
+            const res = await fetch(`/api/stock?symbol=${encodeURIComponent(symbol)}`, { signal: tdTimeout(25000) });
             const data = await res.json();
             if (res.ok && data.price) {
                 priceCache[symbol] = {
@@ -568,7 +570,7 @@ let lastLiveAt = 0;
 /* NAV กองทุนรวม (บาท/หน่วย) — อัปเดตวันละครั้งหลังกองทุนประกาศ */
 async function fetchFundNavs(codes) {
     try {
-        const res = await fetch(`/api/fund?codes=${codes.map(encodeURIComponent).join(',')}`, { cache: 'no-store' });
+        const res = await fetch(`/api/fund?codes=${codes.map(encodeURIComponent).join(',')}`, { cache: 'no-store', signal: tdTimeout(20000) });
         const { navs } = res.ok ? await res.json() : { navs: {} };
         for (const c of codes) {
             const n = navs?.[c];
@@ -589,7 +591,7 @@ async function fetchLiveQuotes(render = true) {
     let n = 0;
     try {
         const items = symbols.map(s => /\.BK$/i.test(s) ? `${encodeURIComponent(s)}:TH` : `${encodeURIComponent(s)}:US`).join(',');
-        const res = await fetch(`/api/quotes?items=${items}`, { cache: 'no-store' });
+        const res = await fetch(`/api/quotes?items=${items}`, { cache: 'no-store', signal: tdTimeout(12000) });   // ค้าง = ไม่ล็อกการดึงราคาถาวร
         if (!res.ok) { livePauseUntil = Date.now() + 30000; return 0; }
         const { quotes } = await res.json();
         // ราคาชุดเดียวทั้งเว็บ: ส่งให้ Watchlist / หน้าหุ้น / หุ้นเด่น ด้วย
@@ -1114,7 +1116,7 @@ function fetchUsdThbRate() {
 }
 async function loadUsdThbRate() {
     try {
-        const res = await fetch('/api/stock?symbol=THB%3DX');
+        const res = await fetch('/api/stock?symbol=THB%3DX', { signal: tdTimeout(15000) });
         const data = await res.json();
         if (res.ok && data.price > 0) {
             usdThbMid = data.price;

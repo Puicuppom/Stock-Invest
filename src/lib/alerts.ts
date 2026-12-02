@@ -44,6 +44,13 @@ const money = (n: number, m: "US" | "TH") => (m === "US" ? "$" : "฿") + n.toLo
 export async function runAlerts(opts: { dryRun?: boolean } = {}) {
   const state = await loadPushState();
   if (!state.subs.length && !opts.dryRun) return { checked: 0, alerts: [] as string[], sent: 0, note: "ยังไม่มีเครื่องที่สมัครรับแจ้งเตือน" };
+  // กันรันซ้อน (Vercel Cron / GitHub / แอปเรียกพร้อมกัน) → ไม่ส่งแจ้งเตือนซ้ำ
+  if (!opts.dryRun) {
+    const lockAt = state.sent.__lock ?? 0;
+    if (Date.now() - lockAt < 75_000) return { checked: 0, alerts: [] as string[], sent: 0, note: "กำลังตรวจอยู่แล้ว" };
+    state.sent.__lock = Date.now();
+    await savePushState(state);
+  }
 
   const [wl, pf] = await Promise.all([watchlistItems(), loadPortfolios().catch(() => ({ pfs: [] as Awaited<ReturnType<typeof loadPortfolios>>["pfs"] }))]);
   const held = new Set<string>();
@@ -190,18 +197,19 @@ function nyParts(ms: number) {
 const usTrading = (d: { date: string; wd: string }) => !["Sat", "Sun"].includes(d.wd) && !US_HOLIDAYS.has(d.date);
 export function dueSummary(now: number, sent: Record<string, number>): Slot | null {
   const bkkDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date(now));
-  // ก่อนเปิด: 08:30 นิวยอร์ก ของวันทำการ ถึงก่อนเปิดจริง
+  // ก่อนเปิด: ช่วง 3 ชม. ก่อนตลาด US เปิด (06:30–09:30 นิวยอร์ก = ราว 18:30–21:30 ไทย) ของวันทำการ
+  // หน้าต่างกว้างไว้ เพราะตัวตั้งเวลา (Vercel/GitHub) มักคลาดเคลื่อนเป็นชั่วโมง
   const ny = nyParts(now);
   if (usTrading(ny)) {
-    const at = nyToMs(ny.date, "08:30"), open = nyToMs(ny.date, "09:30");
+    const at = nyToMs(ny.date, "06:30"), open = nyToMs(ny.date, "09:30");
     const key = `sum:pre:${ny.date}`;
     if (now >= at && now < open && !sent[key]) return { id: "pre", key };
   }
-  // เช้า: 08:00–10:00 เวลาไทย หลังวันทำการของตลาด US (เมื่อคืน)
+  // เช้า: 08:00–12:00 เวลาไทย หลังวันทำการของตลาด US (เมื่อคืน)
   const bkkHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", hourCycle: "h23" }).format(new Date(now)));
   const lastNight = nyParts(now - 12 * 3600_000);
   const key = `sum:am:${bkkDate}`;
-  if (bkkHour >= 8 && bkkHour < 10 && usTrading(lastNight) && !sent[key]) return { id: "am", key };
+  if (bkkHour >= 8 && bkkHour < 12 && usTrading(lastNight) && !sent[key]) return { id: "am", key };
   return null;
 }
 

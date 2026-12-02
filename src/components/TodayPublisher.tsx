@@ -12,7 +12,8 @@ export default function TodayPublisher() {
   const { items, loaded } = useWatchlist();
   const { mode: srMode } = useSrMode();
   const { settings, loaded: tagLoaded } = useSrTagSettings();
-  const { tags, signals, quotes } = useSrWatchlistTags({ items, loaded: loaded && tagLoaded, tolerancePercent: settings.tolerancePercent, srMode });
+  const { tags, signals, quotes } = useSrWatchlistTags({ items, loaded: loaded && tagLoaded, tolerancePercent: settings.tolerancePercent, srMode, quotePollMs: 30_000 });
+  // ราคาสดหลักมาจากหน้าปรับพอร์ต (iframe) ผ่านราคากลางอยู่แล้ว → ที่นี่ดึงช้า ๆ พอ
   const watchIds = useMemo(() => items.map(watchlistId), [items]);
   useTodayView({ signals, tags, quotes, watchIds });
   return null;

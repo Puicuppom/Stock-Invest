@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { LiveQuote } from "@/lib/yahoo-quote";
 import { findSrHits, type SrHit } from "@/lib/sr-levels";
 import type { SrMode, StockData, WatchlistItem } from "@/lib/types";
@@ -84,9 +84,8 @@ export const putCachedStock = (id: string, data: StockData) => { stockCache.set(
 async function fetchStock(item: WatchlistItem): Promise<StockData | null> {
   // lite = ราคาย้อนหลัง ~1.5 ปี (พอสำหรับสัญญาณ) โหลดเร็วกว่าชุดเต็ม 10 ปี
   const params = new URLSearchParams({ market: item.market, mode: "lite" });
-  const res = await fetch(
-    `/api/stock/${encodeURIComponent(item.symbol)}?${params}`
-  );
+  // ตัดที่ 25 วิ: เน็ตค้าง/เซิร์ฟเวอร์ช้า ไม่ให้คิวสัญญาณติดทั้งรายการ
+  const res = await fetch(`/api/stock/${encodeURIComponent(item.symbol)}?${params}`, { signal: AbortSignal.timeout(25_000) });
   if (!res.ok) return null;
   const data = (await res.json()) as StockData;
   stockCache.set(watchlistId(item), data);
@@ -107,11 +106,21 @@ function saveLater(key: string, value: object) {
   saveTimers[key] = window.setTimeout(() => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* เต็ม → ข้าม */ } }, 800);
 }
 const CONCURRENCY = 4;
+/** วิเคราะห์เต็ม (แนวรับ/Stage/คะแนน) เปลี่ยนช้า → ตัวที่เพิ่งวิเคราะห์ภายใน 10 นาทีไม่ต้องดึงใหม่
+ * (เปลี่ยนแท็บไปมา/สลับแอป ไม่ยิง /api/stock ซ้ำทั้งรายการ) · กดรีเฟรชเอง = ดึงใหม่ทั้งหมด */
+const FULL_TTL_MS = 10 * 60 * 1000;
+const AT_KEY = "wlSignalsAt:v1";
+const analyzedAt: Record<string, number> = (() => {
+  if (typeof window === "undefined") return {};
+  try { return JSON.parse(localStorage.getItem(AT_KEY) || "{}") as Record<string, number>; } catch { return {}; }
+})();
+const inflightFull = new Set<string>();
 
 async function fetchQuotes(items: WatchlistItem[]): Promise<WatchlistQuotes | null> {
   const q = items.map(it => `${encodeURIComponent(it.symbol)}:${it.market}`).join(",");
   try {
-    const res = await fetch(`/api/quotes?items=${q}`, { cache: "no-store" });
+    // ตัดที่ 12 วิ: ถ้าค้าง ราคาจะไม่หยุดอัปเดตถาวร (เดิม inflight ค้าง = ราคาค้างทั้งหน้า)
+    const res = await fetch(`/api/quotes?items=${q}`, { cache: "no-store", signal: AbortSignal.timeout(12_000) });
     if (!res.ok) return null;
     return ((await res.json()) as { quotes?: WatchlistQuotes }).quotes ?? null;
   } catch {
@@ -128,13 +137,15 @@ export function useSrWatchlistTags({
   loaded,
   tolerancePercent,
   srMode,
-}: UseSrWatchlistTagsOptions) {
+  quotePollMs = QUOTE_POLL_MS,
+}: UseSrWatchlistTagsOptions & { quotePollMs?: number }) {
   const [tags, setTags] = useState<WatchlistSrTags>({});
   const [signals, setSignals] = useState<WatchlistSignals>({});
   const [quotes, setQuotes] = useState<WatchlistQuotes>({});
   const [refreshing, setRefreshing] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
+  const lastTickRef = useRef(0);
 
   // เปิดหน้า: ใช้ราคา/สัญญาณล่าสุดที่จำไว้ในเครื่องก่อน (เห็นตัวเลขทันที) แล้วค่อยอัปเดตเป็นของสด
   useEffect(() => {
@@ -176,11 +187,11 @@ export function useSrWatchlistTags({
       }
     };
     run();
-    const timer = window.setInterval(() => run(true), QUOTE_POLL_MS);
+    const timer = window.setInterval(() => run(true), quotePollMs);
     const onVisible = () => { if (document.visibilityState === "visible") run(true); };
     document.addEventListener("visibilitychange", onVisible);
     return () => { alive = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
-  }, [items, loaded, tick]);
+  }, [items, loaded, tick, quotePollMs]);
 
   // สัญญาณจากการวิเคราะห์เต็ม
   useEffect(() => {
@@ -191,15 +202,26 @@ export function useSrWatchlistTags({
       return;
     }
     let alive = true;
+    const forceAll = tick !== lastTickRef.current;   // กดรีเฟรชเอง
+    lastTickRef.current = tick;
 
-    const runCheck = async () => {
+    const runCheck = async (force = false) => {
       if (document.visibilityState !== "visible") return;
-      const queue = [...items];
+      const now = Date.now();
+      const queue = items.filter(it => {
+        const id = watchlistId(it);
+        if (inflightFull.has(id)) return false;
+        return force || !(now - (analyzedAt[id] ?? 0) < FULL_TTL_MS);
+      });
+      if (!queue.length) return;
       const worker = async () => {
         for (let item = queue.shift(); item; item = queue.shift()) {
-          const data = await fetchStock(item).catch(() => null);
-          if (!alive || !data) continue;
           const id = watchlistId(item);
+          inflightFull.add(id);
+          const data = await fetchStock(item).catch(() => null);
+          inflightFull.delete(id);
+          if (data) { analyzedAt[id] = Date.now(); try { localStorage.setItem(AT_KEY, JSON.stringify(analyzedAt)); } catch { /* ignore */ } }
+          if (!alive || !data) continue;
           const hits = findSrHits(data.pivot, data.zones, data.lastClose, srMode, tolerancePercent);
           setSignals(prev => ({ ...prev, [id]: chipSignalOf(data) }));
           setTags(prev => {
@@ -212,8 +234,8 @@ export function useSrWatchlistTags({
       await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, worker));
     };
 
-    runCheck();
-    const timer = window.setInterval(runCheck, POLL_MS);
+    runCheck(forceAll);
+    const timer = window.setInterval(() => runCheck(), POLL_MS);
     const onVisible = () => {
       if (document.visibilityState === "visible") runCheck();
     };

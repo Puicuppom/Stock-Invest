@@ -1,0 +1,6 @@
+{
+  "crons": [
+    { "path": "/api/cron/alerts?slot=am", "schedule": "0 1 * * *" },
+    { "path": "/api/cron/alerts?slot=pre", "schedule": "0 12 * * *" }
+  ]
+}
