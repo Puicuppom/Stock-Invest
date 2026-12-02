@@ -60,8 +60,28 @@ const activePortfolioId = (() => {
     return portfolioIndex.list.some(p => p.id === saved) ? saved : PF_MAIN_ID;
 })();
 const ACTIVE_SYNC_KEY = pfSyncKey(activePortfolioId);
-/* พอร์ตกองทุนรวมไทย: ทุกค่าเก็บเป็นบาท ราคา = NAV ต่อหน่วย */
-const PF_CUR = portfolioIndex.list.find(p => p.id === activePortfolioId)?.cur === 'THB' ? 'THB' : 'USD';
+/* พอร์ตกองทุนรวมไทย: ทุกค่าเก็บเป็นบาท ราคา = NAV ต่อหน่วย
+ * เลือกประเภทอัตโนมัติจากของในพอร์ต: มีหุ้น US (ตัวย่ออังกฤษล้วน เช่น WDC, BRK.B) → พอร์ตหุ้น US · มีแต่กองทุนไทย → พอร์ตกองทุน */
+const US_TICKER = /^[A-Z]{1,5}(\.[A-Z])?$/;
+function detectPortfolioCur(id, fallback) {
+    let list = null;
+    try { list = JSON.parse(localStorage.getItem(pfStorageKey(id, 'myPortfolio')) || 'null'); } catch { /* ignore */ }
+    const names = Array.isArray(list) ? list.filter(a => a && a.kind !== 'cash' && !['USD', 'THB'].includes(String(a.name).toUpperCase()) && (Number(a.shares) > 0 || Number(a.target) > 0)).map(a => String(a.name).toUpperCase()) : [];
+    if (!names.length) return fallback;
+    return names.some(n => US_TICKER.test(n)) ? 'USD' : 'THB';
+}
+const PF_CUR = (() => {
+    const entry = portfolioIndex.list.find(p => p.id === activePortfolioId);
+    const saved = entry?.cur === 'THB' ? 'THB' : 'USD';
+    const auto = detectPortfolioCur(activePortfolioId, saved);
+    if (entry && auto !== saved) {   // ปรับประเภทที่บันทึกไว้ให้ตรงกับของในพอร์ต
+        if (auto === 'THB') entry.cur = 'THB'; else delete entry.cur;
+        portfolioIndex.updatedAt = Date.now();
+        try { localStorage.setItem(PF_INDEX_KEY, JSON.stringify(portfolioIndex)); } catch { /* ignore */ }
+        window.__pfTypeAutoFixed = true;
+    }
+    return auto;
+})();
 const IS_FUND_PF = PF_CUR === 'THB';
 const CASH_NAME = IS_FUND_PF ? 'THB' : 'USD';
 const CUR_SIGN = IS_FUND_PF ? '฿' : '$';
@@ -238,7 +258,8 @@ function getAssetRole(name) {
 }
 
 function mergeDefaultPortfolio(list) {
-    if (IS_FUND_PF) return list;
+    // หุ้นตั้งต้นใส่ให้เฉพาะพอร์ตหลัก · พอร์ตย่อยมีแค่ที่ผู้ใช้เพิ่มเอง (เงินสดเติมให้ใน fixCashNames)
+    if (IS_FUND_PF || activePortfolioId !== PF_MAIN_ID) return list;
     const removed = new Set(deletedAssets.map(n => n.toUpperCase()));
     const names = new Set(list.map(a => a.name));
     defaultAssets.forEach(d => {
@@ -803,9 +824,16 @@ function repairPortfolioList(list) {
 
 /* USD / THB = เงินสดเสมอ (กันหลุดไปเป็นหุ้นเพราะกลุ่มไม่ตรง) */
 function fixCashNames(list) {
-    return list.map(a => CASH_SYMBOLS.has(String(a.name).toUpperCase()) && a.kind !== 'cash'
+    const out = list.map(a => CASH_SYMBOLS.has(String(a.name).toUpperCase()) && a.kind !== 'cash'
         ? { ...a, kind: 'cash', group: getCashGroupId(), avgCost: 1 }
         : a);
+    // พอร์ตหุ้น US: มีเงินสดครบทั้ง ฿ และ $ เสมอ (แสดงรวมเป็นแถวเดียว) · พอร์ตกองทุน: บาทอย่างเดียว
+    if (!IS_FUND_PF) {
+        for (const cur of ['USD', 'THB']) {
+            if (!out.some(a => String(a.name).toUpperCase() === cur)) out.push({ name: cur, kind: 'cash', group: getCashGroupId(), shares: 0, avgCost: 1, target: 0 });
+        }
+    }
+    return out;
 }
 
 function isPortfolioBroken(list) {
@@ -3187,7 +3215,7 @@ function renderPortfolioList() {
                     <span class="pf-meta">${meta}${p.id === PF_MAIN_ID ? ' · พอร์ตหลัก' : ''}${p.cur === 'THB' ? ' · กองทุนรวม (บาท)' : ''}</span>
                 </span>
             </button>
-            <button type="button" class="pf-type-btn" title="เปลี่ยนประเภทพอร์ต" onclick="togglePortfolioType('${p.id}')">${p.cur === 'THB' ? '🇹🇭 กองทุน' : '🇺🇸 หุ้น US'}</button>
+            <span class="pf-type-btn" title="ระบบเลือกให้อัตโนมัติจากของในพอร์ต">${detectPortfolioCur(p.id, p.cur === 'THB' ? 'THB' : 'USD') === 'THB' ? '🇹🇭 กองทุน' : '🇺🇸 หุ้น US'}</span>
             <button type="button" class="pf-icon-btn" title="เปลี่ยนชื่อ" aria-label="เปลี่ยนชื่อ ${escapePfHtml(p.name)}" onclick="renamePortfolio('${p.id}')">✎</button>
             ${p.id === PF_MAIN_ID ? '<span class="pf-icon-spacer"></span>' : `<button type="button" class="pf-icon-btn danger" title="ลบพอร์ต" aria-label="ลบ ${escapePfHtml(p.name)}" onclick="deletePortfolio('${p.id}')">🗑</button>`}
         </div>`;
@@ -4600,11 +4628,11 @@ var heroFx = (() => {   // var: updateDayChange อาจถูกเรีย�
     function reset() {
         parts = []; spawnT = 0;
         stars = Array.from({ length: 22 }, () => ({ x: rnd(.42, 1) * W, y: rnd(0, .8) * H, r: rnd(.5, 1.5), p: rnd(0, 6.28), s: rnd(1.5, 3.5) }));
-        if (mood === 'down') for (let i = 0; i < 110; i++) parts.push(drop(true));
+        if (mood === 'down') for (let i = 0; i < 48; i++) parts.push(drop(true));
     }
     function drop(anyY) {
         const z = Math.random();               // 0 = ไกล · 1 = ใกล้
-        return { k: 'rain', x: rnd(.25, 1.08) * W, y: anyY ? rnd(-H, H) : rnd(-40, -5), vy: 520 + z * 620, vx: -60 - z * 60, len: 8 + z * 16, a: .18 + z * .42, w: .6 + z * .9, z };
+        return { k: 'rain', x: rnd(.35, 1.08) * W, y: anyY ? rnd(-H, H) : rnd(-40, -5), vy: 420 + z * 420, vx: -40 - z * 40, len: 6 + z * 11, a: .1 + z * .25, w: .5 + z * .6, z };
     }
     function step(dt, t) {
         ctx.clearRect(0, 0, W, H);
@@ -4630,7 +4658,7 @@ var heroFx = (() => {   // var: updateDayChange อาจถูกเรีย�
             for (const d of parts) if (d.k === 'rain') {
                 d.x += d.vx * dt; d.y += d.vy * dt;
                 // ตกถึงแอ่งน้ำ → กระเซ็น
-                if (pd && d.z > .55 && d.y > pd.y + rnd(-6, 10) && d.x > pd.l + pd.w * .05 && d.x < pd.l + pd.w * .98) {
+                if (pd && d.z > .7 && d.y > pd.y + rnd(-6, 10) && d.x > pd.l + pd.w * .05 && d.x < pd.l + pd.w * .98) {
                     parts.push({ k: 'ring', x: d.x, y: d.y, life: 0, max: rnd(.35, .6), r: rnd(5, 9) });
                     for (let i = 0; i < 2; i++) parts.push({ k: 'splash', x: d.x, y: d.y, vx: rnd(-40, 40), vy: rnd(-90, -40), life: 0, max: .35 });
                     Object.assign(d, drop(false));
@@ -4715,3 +4743,6 @@ var heroFx = (() => {   // var: updateDayChange อาจถูกเรีย�
     const hero = mascot.closest('.hero'); if (hero) hero.dataset.mood = mood;
     heroFx.set(mood);
 })();
+
+// ประเภทพอร์ตถูกปรับอัตโนมัติ → บันทึกขึ้นคลาวด์ให้เครื่องอื่นตรงกัน
+setTimeout(() => { if (window.__pfTypeAutoFixed) savePortfolioIndexToCloud().catch(() => {}); }, 4000);
