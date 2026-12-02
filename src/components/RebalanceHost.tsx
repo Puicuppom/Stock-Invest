@@ -1,11 +1,18 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 /** หน้าปรับพอร์ต (iframe) ค้างไว้ตลอด ไม่โหลดใหม่ทุกครั้งที่เปลี่ยนแท็บ → สลับหน้าทันที
  * โหลดล่วงหน้าตอนเครื่องว่างหลังเปิดหน้าอื่น · ตอนอยู่หน้าปรับพอร์ต วางทับช่อง .rebalance-slot พอดี */
 export default function RebalanceHost() {
   const path = usePathname();
+  const router = useRouter();
+  // หน้าปรับพอร์ต (iframe) กดโลโก้หุ้น → เปิดหน้าวิเคราะห์หุ้นตัวนั้น แบบไม่โหลดเว็บใหม่
+  useEffect(() => {
+    const w = window as Window & { __investpuiOpen?: (id: string) => void };
+    w.__investpuiOpen = id => router.push(`/?open=${encodeURIComponent(id)}`);
+    return () => { delete w.__investpuiOpen; };
+  }, [router]);
   const active = path === "/rebalance";
   // เริ่ม false เสมอ (ฝั่งเซิร์ฟเวอร์ไม่มี window) แล้วเปิดใน effect
   const [mounted, setMounted] = useState(false);

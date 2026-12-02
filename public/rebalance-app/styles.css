@@ -2332,3 +2332,9 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .hero-fx { display: none !important; }
 .hero .hero-mascot { transition: opacity .35s ease; } .hero .hero-mascot:not([src]) { opacity: 0; }
 .pf-type-btn { flex: none; align-self: center; padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,.06); color: var(--ui-muted, #9aa3ad); font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+/* โลโก้หุ้นกดได้ → หน้าวิเคราะห์ */
+.asset-badge.can-open { cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; -webkit-tap-highlight-color: transparent; }
+.asset-badge.can-open:hover { box-shadow: 0 0 0 2px rgba(248, 183, 122, .55); }
+.asset-badge.can-open:active { transform: scale(.92); }
+.asset-badge.can-open:focus-visible { outline: 2px solid #f8b77a; outline-offset: 2px; }

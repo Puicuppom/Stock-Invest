@@ -441,7 +441,9 @@ function appendAssetCard(list, payload) {
             ${asset._combo ? '' : `<button type="button" class="ra-del" onclick="deleteAsset(${index})" aria-label="ลบ ${asset.name}">✕<small>ลบ</small></button>`}
         </span>
         <div class="cr-row" onclick="toggleRow('${asset.name}', event)" role="button" tabindex="0" aria-expanded="${open}">
-            <div class="asset-badge">${asset.name.slice(0, 4)}${logoImg(asset)}${scoreChipHtml(asset)}</div>
+            ${(() => { const aid = analysisIdOf(asset); return aid
+                ? `<div class="asset-badge can-open" role="link" tabindex="0" title="ดูวิเคราะห์ ${asset.name}" aria-label="ดูวิเคราะห์ ${asset.name}" onclick="openStockAnalysis(event, '${aid}')" onkeydown="if(event.key==='Enter'){openStockAnalysis(event, '${aid}')}">`
+                : '<div class="asset-badge">'; })()}${asset.name.slice(0, 4)}${logoImg(asset)}${scoreChipHtml(asset)}</div>
             <div class="cr-name">
                 <b>${asset.name}</b>
                 <small class="cr-pct">${crPctHtml(asset, curPct)}</small>
@@ -505,6 +507,24 @@ function cashCoinSvg(kind) {
     return `<svg viewBox="0 0 40 40" width="100%" height="100%"><defs>${defs}</defs><circle cx="20" cy="20" r="20" fill="url(#cb-${uid})"/>${body}</svg>`;
 }
 
+/** หุ้นตัวนี้ในหน้าวิเคราะห์ (SYMBOL::US / SYMBOL::TH) · เงินสด/กองทุน = ไม่มี
+ * @param {Asset} asset @returns {string} */
+function analysisIdOf(asset) {
+    if (asset._combo || isCashAsset(asset) || isFundAsset(asset)) return '';
+    const s = String(asset.name || '').toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
+    if (!s) return '';
+    return /\.BK$/.test(s) ? `${s.replace(/\.BK$/, '')}::TH` : `${s}::US`;
+}
+/** กดโลโก้/ตัวย่อ → หน้าวิเคราะห์หุ้น (ไม่เปิด/ปิดแถว) @param {Event} e @param {string} id */
+function openStockAnalysis(e, id) {
+    e.stopPropagation();
+    e.preventDefault();
+    try {
+        const top = /** @type {any} */ (window.top);
+        if (top && typeof top.__investpuiOpen === 'function') { top.__investpuiOpen(id); return; }
+        top.location.href = '/?open=' + encodeURIComponent(id);
+    } catch { location.href = '/?open=' + encodeURIComponent(id); }
+}
 /** @param {Asset} asset */
 function logoImg(asset) {
     // เงินสด: โลโก้สกุลเงิน ($ ดอลลาร์ · ฿ บาท)
