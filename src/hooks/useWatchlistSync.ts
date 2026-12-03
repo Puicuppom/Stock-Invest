@@ -8,6 +8,23 @@ export function markWatchlistDirty() {
   localStorage.setItem(WATCHLIST_DIRTY, "1");
   window.dispatchEvent(new Event(DIRTY_EVENT));
 }
+const HELD_SEEN = "wlHeldSeen";
+/** เพิ่มหุ้นที่ถือ (ที่ยังไม่เคยเพิ่มให้) ไว้บนสุดของ Watchlist → null = ไม่มีอะไรเปลี่ยน
+ *  จำว่าเพิ่มตัวไหนไปแล้ว: ผู้ใช้ลบออกเอง = ไม่เพิ่มกลับ · ขายแล้วซื้อใหม่ = เพิ่มใหม่ */
+export function addHeld(items: WatchlistItem[], held: WatchlistItem[], storage: Pick<Storage, "getItem" | "setItem"> = localStorage): WatchlistItem[] | null {
+  const ids = (list: WatchlistItem[]) => list.filter(h => h && typeof h.symbol === "string" && (h.market === "US" || h.market === "TH")).map(h => `${h.symbol.toUpperCase()}::${h.market}`);
+  const heldIds = ids(held);
+  let seen: string[] = [];
+  try { const v = JSON.parse(storage.getItem(HELD_SEEN) || "[]"); if (Array.isArray(v)) seen = v; } catch { /* ignore */ }
+  const have = new Set(ids(items));
+  const missing = heldIds.filter(id => !have.has(id) && !seen.includes(id));
+  // จำเฉพาะตัวที่ยังถืออยู่ (ขายหมดแล้ว → ลืม เพื่อให้ซื้อกลับมาแล้วเพิ่มใหม่ได้)
+  const nextSeen = heldIds;
+  if (JSON.stringify(nextSeen) !== JSON.stringify(seen)) { try { storage.setItem(HELD_SEEN, JSON.stringify(nextSeen)); } catch { /* ignore */ } }
+  if (!missing.length) return null;
+  return [...missing.map(id => { const [symbol, market] = id.split("::"); return { symbol, market } as WatchlistItem; }), ...items];
+}
+
 /* ดึงจากคลาวด์ทุก 30 วินาที เฉพาะตอนเปิดหน้าอยู่ (เดิม 5 วินาที = เรียก API ~720 ครั้ง/ชม.) */
 const POLL_MS = 30_000;
 
@@ -38,6 +55,18 @@ export function useWatchlistSync(loaded: boolean, setItems: Dispatch<SetStateAct
           try { localStorage.setItem("wlHeld", JSON.stringify(ids)); } catch { /* ignore */ }
         }
         if (cloud.items !== null && (!Array.isArray(cloud.items) || cloud.items.some((i: WatchlistItem)=>!i || typeof i.symbol!=="string" || !["TH","US"].includes(i.market)))) throw new Error();
+        // หุ้นที่ถืออยู่แต่ยังไม่อยู่ใน Watchlist → เพิ่มให้ (ครั้งเดียวต่อตัว · ลบเองแล้วไม่เพิ่มกลับ)
+        if (Array.isArray(cloud.held)) {
+          const local = localStorage.getItem(WATCHLIST_DIRTY) || cloud.items === null
+            ? JSON.parse(localStorage.getItem(WATCHLIST_KEY) || "[]") as WatchlistItem[]
+            : (cloud.items as WatchlistItem[]);
+          const added = addHeld(local, cloud.held);
+          if (added) {
+            localStorage.setItem(WATCHLIST_KEY, JSON.stringify(added));
+            localStorage.setItem(WATCHLIST_DIRTY, "1");
+            setItems(added);
+          }
+        }
         if (localStorage.getItem(WATCHLIST_DIRTY) || cloud.items === null) {
           const snapshot = localStorage.getItem(WATCHLIST_KEY) || "[]";
           setStatus("กำลังซิงค์ Watchlist…");

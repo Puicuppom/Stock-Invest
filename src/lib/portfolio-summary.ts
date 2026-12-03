@@ -57,6 +57,17 @@ const isThStock = (s: string) => /\.BK$/i.test(s);
 /** สินทรัพย์ที่น่าจะเป็นหุ้น (ใช้คัดหุ้นไปแจ้งเตือน/วิเคราะห์ ไม่เอากองทุน) */
 export const isStockLike = (name: string) => { const s = String(name).toUpperCase(); return isThStock(s) || US_TICKER.test(s); };
 
+/** หุ้นที่ถืออยู่ทุกพอร์ต (กติกาเดียวกับการหาราคา): หุ้นไทย .BK ทุกพอร์ต · ตัวย่อหุ้น US เฉพาะพอร์ตหุ้น (พอร์ตบาท = กองทุน) */
+export function heldStocks(pfs: { cur: "USD" | "THB"; assets: Asset[] }[]): { symbol: string; market: "US" | "TH" }[] {
+  const out = new Set<string>();
+  for (const p of pfs) for (const a of p.assets) {
+    if (isCash(a) || !a.name) continue;
+    const n = String(a.name).trim().toUpperCase();
+    if (isThStock(n) || (p.cur !== "THB" && US_TICKER.test(n))) out.add(n);
+  }
+  return [...out].map(n => ({ symbol: n.replace(/\.BK$/, ""), market: /\.BK$/.test(n) ? "TH" as const : "US" as const }));
+}
+
 export async function computeSummary(): Promise<PortfolioSummary> {
   const { pfs, fx: fxPref } = await loadPortfolios();
   // พอร์ตผสมได้: แยกตามหน้าตารหัส · ในพอร์ตกองทุน รหัสคล้ายหุ้น US ถือเป็นกองทุนก่อน · พอร์ตหุ้นถือเป็นหุ้นก่อน (ไม่พบราคาค่อยลองอีกแบบ)

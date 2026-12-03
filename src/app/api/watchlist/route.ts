@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { guard } from "@/lib/api-auth";
-import { isCash, isStockLike, loadPortfolios } from "@/lib/portfolio-summary";
+import { heldStocks, loadPortfolios } from "@/lib/portfolio-summary";
 
-/** หุ้นที่ถืออยู่ในหน้าปรับพอร์ต (เฉพาะชื่อ ไม่ส่งจำนวน/ต้นทุน) → ให้ Watchlist ดันขึ้นบนสุด */
+/** หุ้นที่ถืออยู่ในหน้าปรับพอร์ต ทุกพอร์ต (เฉพาะชื่อ ไม่ส่งจำนวน/ต้นทุน) → Watchlist เพิ่มให้อัตโนมัติและดันขึ้นบนสุด */
 // จำไว้ 2 นาทีต่อเครื่องเซิร์ฟเวอร์ ไม่ต้องอ่านพอร์ตจากคลาวด์ทุกครั้งที่ Watchlist ซิงค์ (ทุก 30 วิ)
 let heldCache: { at: number; v: { symbol: string; market: string }[] } | null = null;
 async function heldSymbols() {
@@ -12,12 +12,7 @@ async function heldSymbols() {
   return v;
 }
 async function heldSymbolsFresh() {
-  try {
-    const { pfs } = await loadPortfolios();
-    const out = new Set<string>();
-    for (const p of pfs) { if (p.cur !== "USD") continue; for (const a of p.assets) if (!isCash(a) && a.name && isStockLike(String(a.name))) out.add(String(a.name).toUpperCase()); }
-    return [...out].map(s => ({ symbol: s.replace(/\.BK$/, ""), market: /\.BK$/.test(s) ? "TH" : "US" }));
-  } catch { return []; }
+  try { return heldStocks((await loadPortfolios()).pfs); } catch { return []; }
 }
 
 function config() {
