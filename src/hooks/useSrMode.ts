@@ -1,32 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import type { SrMode } from "@/lib/types";
+import { useHydrated, useStoredValue, writeStored } from "@/hooks/useClientStore";
 
 export const SR_MODE_KEY = "stock-sr-mode";
 
 export function useSrMode() {
-  const [mode, setModeState] = useState<SrMode>("swing");
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(SR_MODE_KEY);
-      if (saved === "swing" || saved === "pivot") {
-        setModeState(saved);
-      }
-    } catch {
-      // ignore
-    }
-    setLoaded(true);
-  }, []);
-
-  const setMode = useCallback((next: SrMode) => {
-    setModeState(next);
-    try {
-      localStorage.setItem(SR_MODE_KEY, next);
-    } catch {
-      // ignore
-    }
-  }, []);
-
+  const saved = useStoredValue(SR_MODE_KEY);
+  const mode: SrMode = saved === "pivot" ? "pivot" : "swing";
+  const loaded = useHydrated();
+  const setMode = useCallback((next: SrMode) => writeStored(SR_MODE_KEY, next), []);
   return { mode, setMode, loaded };
 }

@@ -6,10 +6,7 @@ export function useKeyboardAwareModal(active: boolean) {
   const [offsetY, setOffsetY] = useState(0);
 
   useEffect(() => {
-    if (!active) {
-      setOffsetY(0);
-      return;
-    }
+    if (!active) return;   // ปิดอยู่ → ไม่ยก (คืนค่า 0 ด้านล่าง · ตอนปิด cleanup ล้างค่าให้แล้ว)
 
     const vv = window.visualViewport;
     if (!vv) return;
@@ -50,5 +47,5 @@ export function useKeyboardAwareModal(active: boolean) {
     };
   }, [active]);
 
-  return { panelRef, offsetY };
+  return { panelRef, offsetY: active ? offsetY : 0 };
 }

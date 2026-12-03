@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNow, useStoredValue, writeStored } from "@/hooks/useClientStore";
 import { useRouter } from "next/navigation";
 import AppNavigation from "./AppNavigation";
 import MacroCard, { type MacroStock } from "./MacroCard";
@@ -8,9 +9,9 @@ import type { WatchlistSignals } from "@/hooks/useSrWatchlistTags";
 import StockLogo from "./StockLogo";
 import { StarIcon } from "./Icons";
 import { appToast, nowHHMM } from "@/lib/app-toast";
-import { getPrices, publishPrices, subscribePrices } from "@/lib/live-prices";
+import { freshPrices, publishPrices, subscribePrices } from "@/lib/live-prices";
 import { useWatchlist } from "@/hooks/useWatchlist";
-import { fetchHot, readHot, HOT_FRESH_MS, type HotData } from "@/lib/hot-cache";
+import { fetchHot, hotKey, parseHot, readHot, HOT_FRESH_MS, type HotMarket } from "@/lib/hot-cache";
 
 /** เวลาลงข่าว: บอกทั้งเวลาจริงและผ่านมานานเท่าไหร่ · ใหม่ (≤6 ชม.) / เก่า (>2 วัน) */
 function newsWhen(sec: number): { text: string; full: string; cls: "new" | "old" | "" } | null {
@@ -32,45 +33,40 @@ const fmt = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2,
 /** หุ้นเด่นวันนี้: กำลังเป็นข่าว / ขึ้นแรง / ลงแรง / ซื้อขายมาก · แตะดาวเพื่อเพิ่ม Watchlist */
 export default function HotStocks() {
   const router = useRouter();
-  const [market, setMarket] = useState<"US" | "TH">("US");
-  const [data, setData] = useState<HotData | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const market: HotMarket = useStoredValue("hotMkt") === "TH" ? "TH" : "US";
+  const pickMarket = (m: HotMarket) => writeStored("hotMkt", m);
+  // ชุดที่จำไว้ในเครื่อง → ขึ้นทันที · fetchHot เขียนชุดใหม่ลงที่เดียวกัน → หน้านี้อัปเดตเอง
+  const rawHot = useStoredValue(hotKey(market));
+  const data = useMemo(() => parseHot(rawHot), [rawHot]);
   const [tab, setTab] = useState<string>("trend");
   const { items, addStock, removeStock, loaded } = useWatchlist();
-  useEffect(() => { try { if (localStorage.getItem("hotMkt") === "TH") setMarket("TH"); } catch { /* ignore */ } }, []);
+  // เก่ากว่า 10 นาที (หรือยังไม่มี) → โหลดใหม่เงียบ ๆ ไม่ต้องรอหน้าว่าง
+  const now = useNow(60_000);
+  const stale = now != null && (!data || now - data.at >= HOT_FRESH_MS);
+  const [tried, setTried] = useState<{ market: HotMarket; ok: boolean } | null>(null);
   useEffect(() => {
+    if (!stale) return;
     let alive = true;
-    setError(null);
-    // ชุดที่จำไว้ในเครื่อง → ขึ้นทันที · เก่ากว่า 10 นาทีค่อยโหลดใหม่เงียบ ๆ (ไม่ต้องรอหน้าว่าง)
-    const cached = readHot(market);
-    setData(cached);
-    if (cached) setTab(t => (cached.sections.some(s => s.id === t) ? t : cached.sections[0]?.id ?? "gain"));
-    if (cached && Date.now() - cached.at < HOT_FRESH_MS) return () => { alive = false; };
-    setRefreshing(true);
+    const before = readHot(market);
     fetchHot(market).then(j => {
-      if (!alive) return;
       // แจ้งเฉพาะตอนได้ชุดใหม่จริง (ไม่ใช่ชุดเดิมที่เซิร์ฟเวอร์จำไว้)
-      if (!cached || j.at > cached.at) {
-        setData(j);
-        if (cached) appToast(`✓ อัปเดตข่าวเด่นล่าสุด · ${nowHHMM()}`);
-        setTab(t => (j.sections.some(s => s.id === t) ? t : j.sections[0]?.id ?? "gain"));
-      }
-    }).catch(() => { if (alive && !cached) setError("โหลดไม่สำเร็จ ลองใหม่อีกครั้ง"); })
-      .finally(() => { if (alive) setRefreshing(false); });
+      if (alive && before && j.at > before.at) appToast(`✓ อัปเดตข่าวเด่นล่าสุด · ${nowHHMM()}`);
+      if (alive) setTried({ market, ok: true });
+    }, () => { if (alive) setTried({ market, ok: false }); });
     return () => { alive = false; };
-  }, [market]);
-  const pickMarket = (m: "US" | "TH") => { setMarket(m); try { localStorage.setItem("hotMkt", m); } catch { /* ignore */ } };
+  }, [market, stale]);
+  const refreshing = stale && tried?.market !== market;
+  const error = !data && tried?.market === market && !tried.ok ? "โหลดไม่สำเร็จ ลองใหม่อีกครั้ง" : null;
   const section = data?.sections.find(s => s.id === tab) ?? data?.sections[0];
 
   // ราคาสดของรายการที่เปิดดูอยู่: ทุก 5 วิ แหล่งเดียวกับ Watchlist (รายชื่อหุ้นเด่นยังจัดใหม่ทุก ~10 นาที)
-  const [live, setLive] = useState<Record<string, { price: number; changePercent: number }>>({});
+  // เริ่มจากราคาล่าสุดที่หน้าอื่นดึงไว้ (ไม่เกิน 10 นาที) แล้วรับอัปเดตจากทุกหน้า
+  const [live, setLive] = useState<Record<string, { price: number; changePercent: number }>>(() => freshPrices(10 * 60 * 1000));
+  useEffect(() => subscribePrices(ch => setLive(prev => ({ ...prev, ...ch }))), []);
   const liveKey = section ? section.items.map(it => `${it.symbol}:${market}`).join(",") : "";
   useEffect(() => {
     if (!liveKey) return;
     let alive = true, inflight = false, pauseUntil = 0;
-    setLive(prev => ({ ...Object.fromEntries(Object.entries(getPrices()).filter(([, v]) => Date.now() - v.at < 10 * 60 * 1000)), ...prev }));
-    const unsub = subscribePrices(ch => setLive(prev => ({ ...prev, ...ch })));
     const run = async () => {
       if (document.visibilityState !== "visible" || inflight || Date.now() < pauseUntil) return;
       inflight = true;
@@ -87,11 +83,11 @@ export default function HotStocks() {
     const t = window.setInterval(run, 5000);
     const onVis = () => { if (document.visibilityState === "visible") run(); };
     document.addEventListener("visibilitychange", onVis);
-    return () => { alive = false; unsub(); window.clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
+    return () => { alive = false; window.clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
   }, [liveKey]);
   // วัน XD/งบของหุ้นใน Watchlist (ใช้ข้อมูลที่หน้า Watchlist เก็บไว้ล่าสุด)
-  const [sigs, setSigs] = useState<WatchlistSignals>({});
-  useEffect(() => { try { setSigs(JSON.parse(localStorage.getItem("wlSignals:v1") || "{}") as WatchlistSignals); } catch { /* ignore */ } }, []);
+  const rawSigs = useStoredValue("wlSignals:v1");
+  const sigs = useMemo<WatchlistSignals>(() => { try { return JSON.parse(rawSigs || "{}") as WatchlistSignals; } catch { return {}; } }, [rawSigs]);
   const calStocks: MacroStock[] = items.map(it => { const id = `${it.symbol}::${it.market}`; return { id, symbol: displaySymbol(normalizeInput(it.symbol)), dates: sigs[id]?.dates ?? null }; });
   const inList = (sym: string) => items.some(i => i.symbol === sym && i.market === market);
   const toggle = (sym: string) => {

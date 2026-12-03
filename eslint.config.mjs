@@ -5,9 +5,9 @@ const eslintConfig = [
   ...nextVitals,
   ...nextTs,
   { ignores: [".next/**", "node_modules/**", "public/**", "rebalance-src/**", "next-env.d.ts"] },
-  // กฎใหม่ของ React Compiler (มากับ Next 16): โค้ดเดิมตั้งใจใช้รูปแบบเหล่านี้ (โหลดค่าจากเครื่องใน effect · ref เก็บค่าล่าสุด)
-  // ไม่ใช่บั๊ก → เตือนไว้ค่อย ๆ ปรับ แทนบังคับแก้ทีเดียว 35 จุด
-  { rules: { "react-hooks/set-state-in-effect": "warn", "react-hooks/refs": "warn", "react-hooks/purity": "warn" } },
+  // กฎของ React Compiler บังคับเป็น error แล้ว (ปรับโค้ดครบ 3 ธ.ค. 2026) · ค่าในเครื่องใช้ src/hooks/useClientStore.ts
+  // ไม่ให้มีคำเตือนค้าง: npm run lint ใช้ --max-warnings 0
+  { rules: { "react-hooks/set-state-in-effect": "error", "react-hooks/refs": "error", "react-hooks/purity": "error" } },
 ];
 
 export default eslintConfig;

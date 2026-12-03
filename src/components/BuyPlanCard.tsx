@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Candle } from "@/lib/types";
 import { buildBuyPlan } from "@/lib/buy-plan";
 import type { Stage } from "@/lib/stage";
@@ -8,22 +8,31 @@ import { getPrices, priceKey } from "@/lib/live-prices";
 
 const PRESETS = [250, 500, 1000, 2000];
 
+/** ถือหุ้นนี้อยู่และต่ำกว่าเป้า → งบเท่าที่ขาด · ไม่งั้นใช้งบล่าสุดที่เคยตั้ง */
+function startBudget(id: string, price: number): { budget: number | null; hint: string | null } {
+  const pf = readPortfolio();
+  const shared = getPrices();
+  const s = pf ? suggestBudget(pf, id, sid => shared[priceKey(sid)]?.price ?? (sid === id ? price : null)) : null;
+  if (s && s.amount > 0) return { budget: s.amount, hint: `💡 ขาดเป้า ${s.gapPct.toFixed(1)}% → งบที่ควรเติม` };
+  let saved: number | null = null;
+  try { const v = Number(localStorage.getItem("buyBudget")); if (v > 0) saved = v; } catch { /* ignore */ }
+  return { budget: saved, hint: pf && holdsStock(pf, id) ? "✅ ถึงเป้าแล้ว" : null };
+}
+
 /** แผนซื้อ 3 ไม้: งบเท่าไหร่ → ซื้อกี่หุ้น ที่ราคาเท่าไหร่ · ถ้าหลุดจุดตัดขาดทุนเสียเท่าไหร่ */
 export default function BuyPlanCard({ id, price, candles, stop, fmt, cur, stage }: {
   id: string; price: number; candles: Candle[]; stop: number | null; fmt: (n: number) => string; cur: string; stage?: Stage | null;
 }) {
   const [budget, setBudget] = useState<number>(500);
   const [hint, setHint] = useState<string | null>(null);
-  useEffect(() => {
-    // ถือหุ้นนี้อยู่และต่ำกว่าเป้า → ตั้งงบให้เท่าที่ขาด · ไม่งั้นใช้งบล่าสุดที่เคยตั้ง
-    const pf = readPortfolio();
-    const shared = getPrices();
-    const s = pf ? suggestBudget(pf, id, sid => shared[priceKey(sid)]?.price ?? (sid === id ? price : null)) : null;
-    if (s && s.amount > 0) { setBudget(s.amount); setHint(`💡 ขาดเป้า ${s.gapPct.toFixed(1)}% → งบที่ควรเติม`); return; }
-    setHint(pf && holdsStock(pf, id) ? "✅ ถึงเป้าแล้ว" : null);
-    try { const v = Number(localStorage.getItem("buyBudget")); if (v > 0) setBudget(v); } catch { /* ignore */ }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  // เปลี่ยนหุ้น → ตั้งงบเริ่มต้นใหม่ (ปรับระหว่างเรนเดอร์ · การ์ดนี้แสดงเฉพาะฝั่งเบราว์เซอร์หลังโหลดข้อมูลแล้ว)
+  const [forId, setForId] = useState<string | null>(null);
+  if (forId !== id) {
+    setForId(id);
+    const start = startBudget(id, price);
+    if (start.budget) setBudget(start.budget);
+    setHint(start.hint);
+  }
   const pick = (v: number) => { setBudget(v); setHint(null); try { localStorage.setItem("buyBudget", String(v)); } catch { /* ignore */ } };
   const plan = useMemo(() => buildBuyPlan(budget, price, candles), [budget, price, candles]);
   if (!plan) return null;

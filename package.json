@@ -7,7 +7,7 @@
     "build": "npm run build:rebalance && tsc -p tsconfig.rebalance.json && vitest run && next build",
     "build:rebalance": "node scripts/build-rebalance.mjs",
     "start": "next start",
-    "lint": "eslint src tests",
+    "lint": "eslint src tests --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "typecheck:rebalance": "tsc -p tsconfig.rebalance.json",
     "test": "vitest run",

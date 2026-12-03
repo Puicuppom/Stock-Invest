@@ -47,4 +47,10 @@ function chan() {
 }
 export function publishPrices(q: Record<string, Partial<LivePrice>> | null | undefined) { chan(); apply(q, true); }
 export function getPrices(): Map_ { chan(); return load(); }
+/** ราคาที่ดึงมาไม่เกิน maxAgeMs · ฝั่งเซิร์ฟเวอร์ได้ {} */
+export function freshPrices(maxAgeMs: number): Map_ {
+  if (typeof window === "undefined") return {};
+  const now = Date.now();
+  return Object.fromEntries(Object.entries(getPrices()).filter(([, v]) => now - v.at < maxAgeMs));
+}
 export function subscribePrices(fn: (changed: Map_) => void) { chan(); subs.add(fn); return () => { subs.delete(fn); }; }

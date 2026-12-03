@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useHydrated } from "@/hooks/useClientStore";
 import type { LiveQuote } from "@/lib/yahoo-quote";
 import { findSrHits, type SrHit } from "@/lib/sr-levels";
 import type { SrMode, StockData, WatchlistItem } from "@/lib/types";
@@ -148,7 +149,11 @@ export function useSrWatchlistTags({
   const lastTickRef = useRef(0);
 
   // เปิดหน้า: ใช้ราคา/สัญญาณล่าสุดที่จำไว้ในเครื่องก่อน (เห็นตัวเลขทันที) แล้วค่อยอัปเดตเป็นของสด
-  useEffect(() => {
+  // (ทำครั้งเดียวหลัง hydrate · ปรับระหว่างเรนเดอร์ → ตัวเลขขึ้นตั้งแต่เฟรมแรกที่วาดในเครื่อง)
+  const hydrated = useHydrated();
+  const [seeded, setSeeded] = useState(false);
+  if (hydrated && !seeded) {
+    setSeeded(true);
     const read = <T,>(k: string): T | null => { try { return JSON.parse(localStorage.getItem(k) || "null") as T | null; } catch { return null; } };
     const q = read<WatchlistQuotes>(CACHE_KEYS.quotes), sg = read<WatchlistSignals>(CACHE_KEYS.signals), tg = read<WatchlistSrTags>(CACHE_KEYS.tags);
     // ราคากลางทั้งเว็บ (ใหม่กว่า) ทับค่าที่จำไว้
@@ -156,7 +161,11 @@ export function useSrWatchlistTags({
     setQuotes(prev => ({ ...(q ?? {}), ...shared, ...prev }));
     if (sg) setSignals(prev => ({ ...sg, ...prev }));
     if (tg) setTags(prev => ({ ...tg, ...prev }));
-  }, []);
+  }
+  // Watchlist ว่าง → ล้างราคา/สัญญาณ (เช็คตอนเรนเดอร์ · ไม่วนเพราะล้างแล้วว่าง)
+  if (loaded && items.length === 0 && (Object.keys(quotes).length || Object.keys(tags).length || Object.keys(signals).length)) {
+    setQuotes({}); setTags({}); setSignals({});
+  }
   useEffect(() => { saveLater(CACHE_KEYS.quotes, quotes); }, [quotes]);
   // หน้าอื่น (ปรับพอร์ต / หน้าหุ้น / หุ้นเด่น) ดึงราคามา → Watchlist ได้ราคาเดียวกันทันที
   useEffect(() => subscribePrices(changed => setQuotes(prev => ({ ...prev, ...(changed as unknown as WatchlistQuotes) }))), []);
@@ -165,8 +174,7 @@ export function useSrWatchlistTags({
 
   // ราคาเร็ว
   useEffect(() => {
-    if (!loaded) return;
-    if (items.length === 0) { setQuotes({}); return; }
+    if (!loaded || items.length === 0) return;
     let alive = true;
     let inflight = false, pauseUntil = 0;
     // silent = อัปเดตอัตโนมัติเบื้องหลัง (ไม่หมุนปุ่ม) · ไม่ silent = เปิดหน้า/กดรีเฟรชเอง
@@ -195,12 +203,7 @@ export function useSrWatchlistTags({
 
   // สัญญาณจากการวิเคราะห์เต็ม
   useEffect(() => {
-    if (!loaded) return;
-    if (items.length === 0) {
-      setTags({});
-      setSignals({});
-      return;
-    }
+    if (!loaded || items.length === 0) return;
     let alive = true;
     const forceAll = tick !== lastTickRef.current;   // กดรีเฟรชเอง
     lastTickRef.current = tick;

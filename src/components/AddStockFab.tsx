@@ -1,7 +1,8 @@
 "use client";
 import { PlusIcon } from "./Icons";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useHydrated } from "@/hooks/useClientStore";
 import { createPortal } from "react-dom";
 import { useKeyboardAwareModal } from "@/hooks/useKeyboardAwareModal";
 import { normalizeInput } from "@/lib/symbol";
@@ -22,10 +23,10 @@ interface AddStockFabProps {
 /** ปุ่ม + และหน้าต่างเพิ่มหุ้น: พิมพ์ → หาทั้งหุ้น US และไทยพร้อมกัน → ขึ้นการ์ดผลค้นหาเหมือนช่องค้นหา */
 export default function AddStockFab({ open, onOpenChange, isSaved, onToggle, onOpen }: AddStockFabProps) {
   const [symbol, setSymbol] = useState("");
-  const [portalReady, setPortalReady] = useState(false);
-
-  useEffect(() => { setPortalReady(true); }, []);
-  useEffect(() => { if (!open) setSymbol(""); }, [open]);
+  const portalReady = useHydrated();
+  // ปิดหน้าต่าง → ล้างคำค้น (ปรับ state ระหว่างเรนเดอร์ ไม่ต้องรอ effect)
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) { setWasOpen(open); if (!open) setSymbol(""); }
 
   const normalized = normalizeInput(symbol);
   const results = useStockLookupAll(normalized);

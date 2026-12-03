@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useNow } from "@/hooks/useClientStore";
 import type { WatchlistSignals, WatchlistSrTags, WatchlistQuotes } from "@/hooks/useSrWatchlistTags";
 import { useTodayView } from "@/hooks/useTodayView";
 import type { TodayViewItem, TodayView } from "@/lib/today-view";
@@ -72,8 +73,7 @@ export function relDay(iso: string, now = Date.now()): string {
 
 /** แถบภาพรวม 3 ช่อง: ตลาด US · ประกาศถัดไป · หุ้นในพอร์ตที่ขยับแรงสุด */
 function Glance({ v, onOpen }: { v: TodayView; onOpen: (id: string) => void }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
+  const now = useNow(60_000);
   if (now == null) return null;
   const mk = usMarketClock(now);
   const nx = v.glance?.next && v.glance.next.at > now - 3600_000 ? v.glance.next : null;

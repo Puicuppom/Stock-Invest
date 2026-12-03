@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useNow } from "@/hooks/useClientStore";
 import type { WatchlistSignals, WatchlistSrTags, WatchlistQuotes } from "@/hooks/useSrWatchlistTags";
 import { getCachedStock } from "@/hooks/useSrWatchlistTags";
 import { buildTodayPlan, readAllPortfolios, heldIds, assetValueUsd, type TodayItem, type TodayPlan } from "@/lib/today-actions";
@@ -9,17 +10,24 @@ import { buildBuyPlan } from "@/lib/buy-plan";
 import { completedCandles } from "@/lib/screener";
 import { publishTodayView, toView, type TodayView } from "@/lib/today-view";
 
+let pfVersion = 0;
+function subscribePortfolios(cb: () => void) {
+  pfVersion++; cb();   // เริ่มฟัง → อ่านพอร์ตใหม่ (อาจถูกแก้ตอนอยู่หน้าอื่น)
+  const onStore = (e: StorageEvent) => { if (!e.key || /myPortfolio|rbActivePortfolio|rbPortfolioIndex/.test(e.key)) { pfVersion++; cb(); } };
+  window.addEventListener("storage", onStore);
+  return () => window.removeEventListener("storage", onStore);
+}
+
 /** คำนวณ "วันนี้ทำอะไรดี" + ไม้ซื้อ แล้วส่งให้ทุกหน้า (ข้อมูลชุดเดียวกัน) */
 export function useTodayView({ signals, tags, quotes, watchIds }: {
   signals: WatchlistSignals; tags: WatchlistSrTags; quotes: WatchlistQuotes; watchIds: string[];
 }): TodayView | null {
-  const [pfs, setPfs] = useState<ReturnType<typeof readAllPortfolios>>([]);
-  useEffect(() => {
-    setPfs(readAllPortfolios());
-    const onStore = (e: StorageEvent) => { if (!e.key || /myPortfolio|rbActivePortfolio|rbPortfolioIndex/.test(e.key)) setPfs(readAllPortfolios()); };
-    window.addEventListener("storage", onStore);
-    return () => window.removeEventListener("storage", onStore);
-  }, []);
+  // พอร์ตในเครื่อง: อ่านใหม่เมื่อหน้าปรับพอร์ต (หรือแท็บอื่น) แก้ · ฝั่งเซิร์ฟเวอร์ = ยังไม่มี
+  const pfVer = useSyncExternalStore(subscribePortfolios, () => pfVersion, () => -1);
+  const pfs = useMemo(() => (pfVer < 0 ? [] : readAllPortfolios()), [pfVer]);
+  // ประกาศถัดไปเปลี่ยนช้า → ใช้เวลาปัดเป็นชั่วโมง (ไม่คำนวณใหม่ทุกนาที)
+  const now = useNow(5 * 60_000);
+  const hour = now == null ? 0 : Math.floor(now / 3600_000) * 3600_000;
   const view = useMemo(() => {
     if (!pfs.length) return null;
     const shared = getPrices();
@@ -44,8 +52,7 @@ export function useTodayView({ signals, tags, quotes, watchIds }: {
       return buildBuyPlan(it.amount, p, completedCandles(d))?.tranches.map(t => ({ n: t.n, price: t.price, now: t.now, amount: t.amount })) ?? null;
     };
     const pct = (id: string) => quotes[id]?.changePercent ?? shared[priceKey(id)]?.changePercent ?? signals[id]?.changePercent ?? null;
-    // ชั่วโมงละรอบพอ (ประกาศถัดไปเปลี่ยนช้า) · ไม่ใส่ Date.now() ตรง ๆ กันส่งซ้ำทุกครั้ง
-    const glance = buildGlance([...held], watchIds, signals, id => { const v = pct(id); return v == null ? null : Math.round(v * 10) / 10; }, Math.floor(Date.now() / 3600_000) * 3600_000);
+    const glance = buildGlance([...held], watchIds, signals, id => { const v = pct(id); return v == null ? null : Math.round(v * 10) / 10; }, hour);
     // % ทั้งพอร์ตวันนี้ (ถ่วงตามมูลค่า) → ใช้เล่นแอนิเมชันวันขึ้น/ลงแรง
     let val = 0, chg = 0;
     for (const p of pfs) for (const a of p.assets) {
@@ -57,7 +64,7 @@ export function useTodayView({ signals, tags, quotes, watchIds }: {
     const allTotal = plans.reduce((s, x) => s + x.plan.total, 0);
     glance.dayPct = allTotal > 0 && val > 0 ? Math.round((chg / allTotal) * 100) / 100 : null;
     return toView(plan, tranchesOf, glance);
-  }, [pfs, signals, tags, quotes, watchIds]);
+  }, [pfs, signals, tags, quotes, watchIds, hour]);
   useEffect(() => { if (view) publishTodayView(view); }, [view]);
   return view;
 }

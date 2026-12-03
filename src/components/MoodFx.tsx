@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { TODAY_KEY, type TodayView } from "@/lib/today-view";
+import Image from "next/image";
 import { mascotSrc } from "@/lib/mascot";
 
 /** การ์ตูนแพะผ่านจอ วันละครั้ง: พอร์ตขึ้นแรง = แพะขี่จรวด 🚀 · ลงแรง = แพะกางร่มกลางฝน ☔
@@ -37,14 +38,14 @@ export default function MoodFx() {
       {mood.kind === "up" ? (
         <>
           {Array.from({ length: 14 }, (_, i) => <i key={i} className="mfx-star" style={{ left: `${(i * 37) % 100}%`, top: `${(i * 53) % 90}%`, animationDelay: `${(i % 7) * 0.15}s` }}>✦</i>)}
-          <div className="mfx-rocket"><img className="mfx-body" src={mascotSrc("up")} alt="" width={150} height={157} /></div>
+          <div className="mfx-rocket"><Image className="mfx-body" src={mascotSrc("up")} alt="" width={150} height={157} unoptimized /></div>
           <p className="mfx-msg">พอร์ต {pct} วันนี้<br /><small>ขึ้นยานไปดวงจันทร์! 🌕</small></p>
         </>
       ) : (
         <>
           
           {Array.from({ length: 22 }, (_, i) => <i key={i} className="mfx-drop" style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i % 8) * 0.12}s` }} />)}
-          <img className="mfx-umbrella" src={mascotSrc("down")} alt="" width={150} height={168} />
+          <Image className="mfx-umbrella" src={mascotSrc("down")} alt="" width={150} height={168} unoptimized />
           <p className="mfx-msg">พอร์ต {pct} วันนี้<br /><small>ฝนตกเดี๋ยวก็หยุด · ใจเย็น ถือตามแผน ☕</small></p>
         </>
       )}

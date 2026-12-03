@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useHydrated } from "./useClientStore";
 import { markWatchlistDirty, useWatchlistSync } from "./useWatchlistSync";
 import { watchlistId } from "@/lib/watchlist-id";
 import { normalizeInput } from "@/lib/symbol";
@@ -29,7 +30,10 @@ export function useWatchlist() {
 
   const { syncStatus, held } = useWatchlistSync(loaded, setItems);
 
-  useEffect(() => {
+  // อ่านรายการในเครื่องครั้งเดียวหลัง hydrate (ปรับระหว่างเรนเดอร์ · ไม่รอ effect รอบถัดไป)
+  const hydrated = useHydrated();
+  if (hydrated && !loaded) {
+    setLoaded(true);
     try {
       const raw = localStorage.getItem(WATCHLIST_KEY);
       if (raw) {
@@ -46,8 +50,7 @@ export function useWatchlist() {
     } catch {
       // ignore corrupt storage
     }
-    setLoaded(true);
-  }, []);
+  }
 
   useEffect(() => {
     if (!loaded) return;

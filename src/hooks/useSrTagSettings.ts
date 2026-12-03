@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo } from "react";
+import { useHydrated, useStoredValue, writeStored } from "@/hooks/useClientStore";
 
 export const SR_TAG_SETTINGS_KEY = "stock-sr-tag-settings";
 
@@ -12,11 +13,11 @@ const DEFAULT_SETTINGS: SrTagSettings = {
 
 const TOLERANCE_OPTIONS = [0.5, 1, 1.5, 2] as const;
 
-function loadSettings(): SrTagSettings {
+const LEGACY_KEY = "stock-sr-alert-settings";
+
+function parseSettings(raw: string | null, legacy: string | null): SrTagSettings {
   try {
-    const raw = localStorage.getItem(SR_TAG_SETTINGS_KEY);
     if (!raw) {
-      const legacy = localStorage.getItem("stock-sr-alert-settings");
       if (legacy) {
         const parsed = JSON.parse(legacy) as { tolerancePercent?: number };
         if (
@@ -42,18 +43,13 @@ function loadSettings(): SrTagSettings {
 }
 
 export function useSrTagSettings() {
-  const [settings, setSettingsState] = useState<SrTagSettings>(DEFAULT_SETTINGS);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    setSettingsState(loadSettings());
-    setLoaded(true);
-  }, []);
+  const raw = useStoredValue(SR_TAG_SETTINGS_KEY);
+  const legacy = useStoredValue(LEGACY_KEY);
+  const settings = useMemo(() => parseSettings(raw, legacy), [raw, legacy]);
+  const loaded = useHydrated();
 
   const setTolerance = useCallback((tolerancePercent: number) => {
-    const next = { tolerancePercent };
-    setSettingsState(next);
-    localStorage.setItem(SR_TAG_SETTINGS_KEY, JSON.stringify(next));
+    writeStored(SR_TAG_SETTINGS_KEY, JSON.stringify({ tolerancePercent }));
   }, []);
 
   return {

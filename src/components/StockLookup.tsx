@@ -4,6 +4,7 @@ import StockLogo from "./StockLogo";
 import { StarIcon } from "./Icons";
 
 type Mkt = "TH" | "US";
+const VALID = /^[A-Z0-9.\-^=&/]{1,15}$/;
 export type Found = { key: string; state: "loading" | "found" | "none"; symbol: string; market: Mkt; name?: string | null; price?: number; changePercent?: number; both?: boolean };
 
 /** ค้นหาสด: พิมพ์แล้วหยุด 0.35 วิ → เช็กว่ามีหุ้นตัวนี้ไหม พร้อมชื่อ/ราคา/% วันนี้ */
@@ -12,10 +13,10 @@ export function useStockLookup(input: string, market: Mkt): Found | null {
   const sym = q.replace(/\.BK$/, "");
   const mkt: Mkt = q.endsWith(".BK") ? "TH" : market;
   const key = sym ? `${sym}::${mkt}` : "";
+  const valid = !!key && VALID.test(sym);
   const [found, setFound] = useState<Found | null>(null);
   useEffect(() => {
-    if (!key || !/^[A-Z0-9.\-^=&/]{1,15}$/.test(sym)) { setFound(null); return; }
-    setFound({ key, state: "loading", symbol: sym, market: mkt });
+    if (!valid) return;
     const ctrl = new AbortController();
     const t = window.setTimeout(async () => {
       try {
@@ -30,7 +31,9 @@ export function useStockLookup(input: string, market: Mkt): Found | null {
     return () => { ctrl.abort(); window.clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return found && found.key === key ? found : null;
+  // ผลที่ยังไม่ตรงคำค้นล่าสุด = กำลังค้นหา (คิดจากค่า ไม่ต้องตั้ง state "loading")
+  if (!valid) return null;
+  return found && found.key === key ? found : { key, state: "loading", symbol: sym, market: mkt };
 }
 
 /** ค้นหาทั้งตลาด US และไทยพร้อมกัน (คำขอเดียว) → คืนทุกตัวที่เจอ · ลงท้าย .BK = เฉพาะไทย */
@@ -39,10 +42,10 @@ export function useStockLookupAll(input: string): Found[] | null {
   const sym = q.replace(/\.BK$/, "");
   const onlyTh = q.endsWith(".BK");
   const key = sym ? `${sym}::${onlyTh ? "TH" : "ALL"}` : "";
+  const valid = !!key && VALID.test(sym);
   const [res, setRes] = useState<{ key: string; list: Found[] } | null>(null);
   useEffect(() => {
-    if (!key || !/^[A-Z0-9.\-^=&/]{1,15}$/.test(sym)) { setRes(null); return; }
-    setRes({ key, list: [{ key, state: "loading", symbol: sym, market: onlyTh ? "TH" : "US" }] });
+    if (!valid) return;
     const ctrl = new AbortController();
     const t = window.setTimeout(async () => {
       const mkts: Mkt[] = onlyTh ? ["TH"] : ["US", "TH"];
@@ -59,7 +62,8 @@ export function useStockLookupAll(input: string): Found[] | null {
     return () => { ctrl.abort(); window.clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return res && res.key === key ? res.list : null;
+  if (!valid) return null;
+  return res && res.key === key ? res.list : [{ key, state: "loading", symbol: sym, market: onlyTh ? "TH" : "US" }];
 }
 
 /** การ์ดผลค้นหา: แตะ = เปิดหน้าข้อมูล · ดาว = เพิ่ม/เอาออกจาก Watchlist */

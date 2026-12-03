@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useStoredValue, writeStored } from "@/hooks/useClientStore";
 import {
   AreaSeries,
   CandlestickSeries,
@@ -80,7 +81,7 @@ export default function StockChart({
   const seriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const areaRef = useRef<ISeriesApi<"Area"> | null>(null);
   // แท่งเทียน / กราฟเส้น (จำค่าที่เลือกไว้)
-  const [chartType, setChartType] = useState<"candle" | "line">("candle");
+  const chartType: "candle" | "line" = useStoredValue("chartType") === "line" ? "line" : "candle";
   // ดูเต็มจอ: ใช้ Fullscreen API ถ้าเครื่องรองรับ (Android/คอม) · iPhone ใช้ขยายเต็มหน้าแทน
   const shellRef = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
@@ -112,12 +113,10 @@ export default function StockChart({
     document.body.classList.toggle("chart-full-open", full);
     return () => document.body.classList.remove("chart-full-open");
   }, [full]);
-  useEffect(() => { try { if (localStorage.getItem("chartType") === "line") setChartType("line"); } catch { /* ignore */ } }, []);
-  const changeChartType = (t: "candle" | "line") => { setChartType(t); try { localStorage.setItem("chartType", t); } catch { /* ignore */ } };
+  const changeChartType = (t: "candle" | "line") => writeStored("chartType", t);
   // Stage: แท่งเป็นสีตาม Stage + เส้นเฉลี่ย 150 วัน + ลูกศรจุดเปลี่ยน (ค่าเริ่มต้นเปิด · จำค่าที่เลือก)
-  const [stageOn, setStageOn] = useState(true);
-  useEffect(() => { try { if (localStorage.getItem("chartStage") === "0") setStageOn(false); } catch { /* ignore */ } }, []);
-  const toggleStage = () => setStageOn(v => { try { localStorage.setItem("chartStage", v ? "0" : "1"); } catch { /* ignore */ } return !v; });
+  const stageOn = useStoredValue("chartStage") !== "0";
+  const toggleStage = () => writeStored("chartStage", stageOn ? "0" : "1");
   const stageLineRef = useRef<ISeriesApi<"Line"> | null>(null);
   const markersRef = useRef<{ candle: ISeriesMarkersPluginApi<Time> | null; area: ISeriesMarkersPluginApi<Time> | null }>({ candle: null, area: null });
   const maSeriesRef = useRef<
@@ -132,11 +131,14 @@ export default function StockChart({
 
   const stockKey = `${symbol}::${market}`;
 
-  useEffect(() => {
+  // เปลี่ยนหุ้น → เริ่มช่วงเวลาเริ่มต้นใหม่ ล้างกราฟเก่า (ปรับระหว่างเรนเดอร์ ไม่ต้องรอ effect)
+  const [shownKey, setShownKey] = useState(stockKey);
+  if (shownKey !== stockKey) {
+    setShownKey(stockKey);
     setTimeRange(DEFAULT_CHART_RANGE);
     setCandles([]);
     setChartError("");
-  }, [stockKey]);
+  }
 
   useEffect(() => {
     let cancelled = false;

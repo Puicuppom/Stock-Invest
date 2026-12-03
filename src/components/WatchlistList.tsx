@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useStoredValue, writeStored } from "@/hooks/useClientStore";
 import { attachRowGestures } from "@/lib/row-gestures";
 import StockLogo from "./StockLogo";
 import { StockFoundCard, useStockLookupAll } from "./StockLookup";
@@ -29,7 +30,7 @@ function Spark({ values }: { values?: number[] }) {
 const DIP_ICON: Record<string, string> = { good: "🏷️", trap: "⚠️", watch: "👀" };
 
 /** รายการหุ้นแบบ Dime: โลโก้ · ชื่อ · ราคา · % — แตะเพื่อเปิดหน้าวิเคราะห์ */
-export default function WatchlistList({ items, signals, quotes, onRefresh, refreshing, updatedAt, srTags, onOpen, onSearch, onRemove, onReorder, onToggleStock, syncStatus, held = [] }: {
+export default function WatchlistList({ items, signals, quotes, onRefresh, refreshing, srTags, onOpen, onSearch, onRemove, onReorder, onToggleStock, syncStatus, held = [] }: {
   items: WatchlistItem[];
   signals: WatchlistSignals;
   quotes: WatchlistQuotes;
@@ -64,13 +65,14 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
   const inList = (sym: string, m: "TH" | "US") => items.some(it => watchlistId(it) === watchlistId({ symbol: sym, market: m }));
 
   // เรียง: manual = ลำดับที่จัดเอง · up/down = % เปลี่ยนแปลงวันนี้
-  const [sort, setSort] = useState<"manual" | "up" | "down">("manual");
-  useEffect(() => { try { const v = localStorage.getItem("wlSort"); if (v === "up" || v === "down") setSort(v); } catch { /* ignore */ } }, []);
-  const changeSort = (v: "manual" | "up" | "down") => { setSort(v); try { localStorage.setItem("wlSort", v); } catch { /* ignore */ } };
+  const savedSort = useStoredValue("wlSort");
+  const sort: "manual" | "up" | "down" = savedSort === "up" || savedSort === "down" ? savedSort : "manual";
+  const changeSort = (v: "manual" | "up" | "down") => writeStored("wlSort", v);
   // ปัดซ้าย = โชว์ปุ่มลบ · กดค้าง = ลากจัดเรียง (ดู row-gestures.ts)
   const listRef = useRef<HTMLUListElement>(null);
   const live = useRef({ sort, onReorder, count: items.length });
-  live.current = { sort, onReorder, count: items.length };
+  // ค่าล่าสุดสำหรับตัวจัดการท่าทาง (อัปเดตหลังเรนเดอร์ · ห้ามเขียน ref ระหว่างเรนเดอร์)
+  useEffect(() => { live.current = { sort, onReorder, count: items.length }; });
   useEffect(() => {
     const el = listRef.current;
     if (!el) return;

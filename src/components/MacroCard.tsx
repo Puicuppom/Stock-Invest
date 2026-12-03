@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useNow } from "@/hooks/useClientStore";
 import { upcomingMacro, nyToMs, MACRO_LAST, type MacroKind } from "@/lib/macro-calendar";
 import type { ChipSignal } from "@/hooks/useSrWatchlistTags";
 
@@ -44,9 +45,8 @@ function when(r: Row, now: number): { text: string; hot: boolean } {
 
 /** ปฏิทินประกาศ: เศรษฐกิจ US (FED/CPI/PCE/จ้างงาน) + วัน XD/งบของหุ้นใน Watchlist · เวลาไทย */
 export default function MacroCard({ stocks, onOpen }: { stocks: MacroStock[]; onOpen: (id: string) => void }) {
-  const [now, setNow] = useState<number | null>(null);
+  const now = useNow(10 * 60_000);
   const [open, setOpen] = useState(false);
-  useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 10 * 60_000); return () => clearInterval(t); }, []);
   if (now == null) return null;
   const list = rowsOf(now, stocks, 45);
   const shown = open ? list : list.slice(0, 3);

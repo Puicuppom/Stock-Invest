@@ -11,11 +11,14 @@ export default function HealthBanner() {
     let alive = true;
     const load = () => {
       if (document.visibilityState !== "visible") return;
-      fetch("/api/health", { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(j => { if (alive && j) setDown(Array.isArray(j.down) ? j.down : []); }).catch(() => {});
+      fetch("/api/health", { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(j => {
+        if (!alive || !j) return;
+        try { setHidden(sessionStorage.getItem("healthHide") ?? ""); } catch { /* ignore */ }
+        setDown(Array.isArray(j.down) ? j.down : []);
+      }).catch(() => {});
     };
     const t = window.setTimeout(load, 3000);
     const iv = window.setInterval(load, 10 * 60_000);
-    try { setHidden(sessionStorage.getItem("healthHide") ?? ""); } catch { /* ignore */ }
     return () => { alive = false; window.clearTimeout(t); window.clearInterval(iv); };
   }, []);
   const sig = down.map(d => d.id).join(",");

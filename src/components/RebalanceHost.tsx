@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useHydrated } from "@/hooks/useClientStore";
 
 /** หน้าปรับพอร์ต (iframe) ค้างไว้ตลอด ไม่โหลดใหม่ทุกครั้งที่เปลี่ยนแท็บ → สลับหน้าทันที
  * โหลดล่วงหน้าตอนเครื่องว่างหลังเปิดหน้าอื่น · ตอนอยู่หน้าปรับพอร์ต วางทับช่อง .rebalance-slot พอดี */
@@ -14,8 +15,11 @@ export default function RebalanceHost() {
     return () => { delete w.__investpuiOpen; };
   }, [router]);
   const active = path === "/rebalance";
-  // เริ่ม false เสมอ (ฝั่งเซิร์ฟเวอร์ไม่มี window) แล้วเปิดใน effect
-  const [mounted, setMounted] = useState(false);
+  // ฝั่งเซิร์ฟเวอร์/ตอน hydrate ยังไม่วาด (ไม่มี window) · เปิดหน้าปรับพอร์ตครั้งแรกหรือโหลดล่วงหน้าแล้ว = ค้างไว้ตลอด
+  const hydrated = useHydrated();
+  const [kept, setKept] = useState(false);
+  if (active && !kept) setKept(true);
+  const mounted = hydrated && (active || kept);
   const [rect, setRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -24,13 +28,12 @@ export default function RebalanceHost() {
   useEffect(tell);
 
   useEffect(() => {
-    if (active) { setMounted(true); return; }
-    if (mounted) return;
+    if (kept) return;
     // โหลดล่วงหน้าเมื่อเครื่องว่าง (ไม่แย่งหน้าแรก)
     const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-    const t = window.setTimeout(() => { if (ric) ric(() => setMounted(true), { timeout: 4000 }); else setMounted(true); }, 3500);
+    const t = window.setTimeout(() => { if (ric) ric(() => setKept(true), { timeout: 4000 }); else setKept(true); }, 3500);
     return () => window.clearTimeout(t);
-  }, [active, mounted]);
+  }, [kept]);
 
   // ตามตำแหน่ง/ขนาดของช่องในหน้า
   useLayoutEffect(() => {

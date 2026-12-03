@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { noSubscribe, useStoredValue, writeStored } from "@/hooks/useClientStore";
 import { StarIcon } from "./Icons";
 import AddStockFab from "@/components/AddStockFab";
 import AppNavigation from "@/components/AppNavigation";
@@ -33,6 +34,7 @@ import { computeTradePlan } from "@/lib/trade-plan";
 
 /** ข้อมูลเต็มของหุ้นที่เพิ่งโหลด (ทั้งเซสชัน) → สลับแท็บกลับมาไม่ต้องโหลดซ้ำทันที · กันยิงซ้อนตัวเดียวกัน */
 const fullAt = new Map<string, number>();
+const NO_TAGS: WatchlistSrTags = {};
 const fullInflight = new Map<string, Promise<{ ok: boolean; json: StockData & { error?: string } }>>();
 const FULL_FRESH_MS = 60_000;
 import { analyzeTrend } from "@/lib/trend";
@@ -71,24 +73,27 @@ export default function StockApp() {
   });
 
   const [data, setData] = useState<StockData | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  // กดรีเฟรชเองอยู่ · โหลดครั้งแรกไม่ใช้ state นี้ (คิดจาก "ยังไม่มีข้อมูลและยังไม่ error" ด้านล่าง)
+  const [manualBusy, setManualBusy] = useState(false);
+  const [loadError, setLoadError] = useState<{ id: string; msg: string } | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [toastError, setToastError] = useState(false);
   // แท็บหน้าวิเคราะห์: ภาพรวม (สัญญาณ) · กราฟ · พื้นฐาน
-  const [tab, setTab] = useState<"overview" | "chart" | "fund">("overview");
-  useEffect(() => { try { const t = localStorage.getItem("detailTab"); if (t === "chart" || t === "fund") setTab(t); } catch { /* ignore */ } }, []);
-  const pickTab = useCallback((t: "overview" | "chart" | "fund") => { setTab(t); try { localStorage.setItem("detailTab", t); } catch { /* ignore */ } }, []);
+  const savedTab = useStoredValue("detailTab");
+  const tab: "overview" | "chart" | "fund" = savedTab === "chart" || savedTab === "fund" ? savedTab : "overview";
+  const pickTab = useCallback((t: "overview" | "chart" | "fund") => writeStored("detailTab", t), []);
   useEffect(() => {
     const onTab = (e: Event) => pickTab((e as CustomEvent).detail);
     window.addEventListener("investpui:tab", onTab);
     return () => window.removeEventListener("investpui:tab", onTab);
   }, [pickTab]);
   // หน้าแรก = รายการหุ้นแบบ Dime · แตะหุ้น = หน้าวิเคราะห์ (ปุ่มย้อนกลับของเบราว์เซอร์กลับมารายการได้)
-  const [view, setView] = useState<"list" | "detail">("list");
+  // เปิดจากลิงก์ /?s=SYMBOL::MARKET = เริ่มที่หน้าวิเคราะห์ (ฝั่งเซิร์ฟเวอร์ไม่รู้ URL → เริ่มที่รายการก่อน)
+  const urlDetail = useSyncExternalStore(noSubscribe, () => !!new URLSearchParams(window.location.search).get("s"), () => false);
+  const [viewState, setView] = useState<"list" | "detail" | null>(null);
+  const view = viewState ?? (urlDetail ? "detail" : "list");
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("s")) setView("detail");
     const onPop = () => setView(window.history.state?.investpuiDetail ? "detail" : "list");
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -103,39 +108,45 @@ export default function StockApp() {
     window.history.pushState({ investpuiDetail: true }, "");
     window.scrollTo(0, 0);
   }, [setSelected]);
-  const openSearch = useCallback((symbol: string, market: "TH" | "US") => {
+  /** สลับไปหน้าวิเคราะห์ของหุ้นที่ค้นหา (เฉพาะ state · ไม่แตะประวัติเบราว์เซอร์) → true = เปิดได้ */
+  const showSearched = (symbol: string, market: "TH" | "US") => {
     const normalized = normalizeInput(symbol).replace(/\.BK$/, "");
-    if (!normalized) return;
+    if (!normalized) return false;
     const id = watchlistId({ symbol: normalized, market });
-    if (items.some(item => watchlistId(item) === id)) { openStock(id); return; }
-    setPreviewItem({ symbol: normalized, market });
+    if (items.some(item => watchlistId(item) === id)) { setPreviewItem(null); setSelected(id); }
+    else setPreviewItem({ symbol: normalized, market });
     setView("detail");
+    return true;
+  };
+  const openSearch = (symbol: string, market: "TH" | "US") => {
+    if (!showSearched(symbol, market)) return;
     window.history.pushState({ investpuiDetail: true }, "");
     window.scrollTo(0, 0);
-  }, [items, openStock]);
-  // เปิดจากหน้าหุ้นเด่น: /?open=SYMBOL::US
-  const openedFromLink = useRef(false);
+  };
+  // เปิดจากหน้าหุ้นเด่น/ปรับพอร์ต: /?open=SYMBOL::US → เปิดทันทีตอนรายการพร้อม (ปรับระหว่างเรนเดอร์) แล้วค่อยล้าง URL
+  const urlOpen = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get("open"), () => null);
+  const [linkOpened, setLinkOpened] = useState<"no" | "yes" | "none">("no");
+  if (loaded && linkOpened === "no") {
+    const [sym, mkt] = (urlOpen ?? "").split("::");
+    setLinkOpened(sym && showSearched(sym, mkt === "TH" ? "TH" : "US") ? "yes" : "none");
+  }
   useEffect(() => {
-    if (!loaded || openedFromLink.current) return;
-    const v = new URLSearchParams(window.location.search).get("open");
-    if (!v) return;
-    openedFromLink.current = true;
-    const [sym, mkt] = v.split("::");
-    if (sym) openSearch(sym, mkt === "TH" ? "TH" : "US");
+    if (linkOpened !== "yes") return;
     window.history.replaceState(null, "", window.location.pathname);
-  }, [loaded, openSearch]);
+    window.history.pushState({ investpuiDetail: true }, "");
+    window.scrollTo(0, 0);
+  }, [linkOpened]);
   const backToList = useCallback(() => {
     if (window.history.state?.investpuiDetail) window.history.back();
     else setView("list");
     window.scrollTo(0, 0);
   }, []);
-  const [liveTagCache, setLiveTagCache] = useState<WatchlistSrTags>({});
 
   // ราคาสดในหน้าหุ้น: ดึงทุก 5 วิ จากแหล่งเดียวกับ Watchlist (ข้อมูลวิเคราะห์ยังใช้ชุดเต็มด้านล่าง)
   type LiveQ = { id: string; price: number; changePercent: number; ext: StockData["extended"] };
   const [liveQ, setLiveQ] = useState<LiveQ | null>(null);
   useEffect(() => {
-    if (view !== "detail" || !activeItem) { setLiveQ(null); return; }
+    if (view !== "detail" || !activeItem) return;
     const id = watchlistId(activeItem);
     let alive = true, inflight = false, pauseUntil = 0;
     // ราคากลางทั้งเว็บ: เปิดหน้ามาใช้ราคาล่าสุดที่หน้าอื่นดึงไว้ทันที และรับอัปเดตจากทุกหน้า
@@ -163,7 +174,7 @@ export default function StockApp() {
     document.addEventListener("visibilitychange", onVis);
     return () => { alive = false; unsub(); window.clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
   }, [view, activeItem]);
-  const live = liveQ && activeItem && liveQ.id === watchlistId(activeItem) ? liveQ : null;
+  const live = liveQ && view === "detail" && activeItem && liveQ.id === watchlistId(activeItem) ? liveQ : null;
   const rawData =
     activeItem && data && stockDataMatchesItem(data, activeItem) ? data : null;
   // ทุกตัวเลขในหน้า (หัว, จุดซื้อ/ขาย, ทุนส่วนใหญ่, แนวรับ/ต้าน) ใช้ราคาสดชุดเดียวกับ Watchlist
@@ -219,42 +230,22 @@ export default function StockApp() {
   const curSign = selectedData?.market === "TH" ? "฿" : "$";
   const fmtMoney = useCallback((n: number) => `${curSign}${n.toFixed(2)}`, [curSign]);
 
-  useEffect(() => {
-    setLiveTagCache({});
-  }, [srMode, tagSettings.tolerancePercent]);
-
-  useEffect(() => {
-    if (!activeItem || !selectedData) return;
-
+  // แท็กแนวรับ/ต้านของหุ้นที่เปิดดู (ราคาสด) จำไว้ทับค่าของ Watchlist · เปลี่ยนโหมด/ระยะ = เริ่มใหม่
+  // ปรับระหว่างเรนเดอร์: เปลี่ยนเฉพาะตอนผลต่างจากเดิม จึงไม่วน
+  const tagSig = `${srMode}|${tagSettings.tolerancePercent}`;
+  const [liveTags, setLiveTags] = useState<{ sig: string; cache: WatchlistSrTags }>({ sig: tagSig, cache: {} });
+  let liveTagCache = liveTags.sig === tagSig ? liveTags.cache : NO_TAGS;
+  if (activeItem && selectedData) {
     const id = watchlistId(activeItem);
-    const hits = findSrHits(
-      selectedData.pivot,
-      selectedData.zones,
-      selectedData.lastClose,
-      srMode,
-      tagSettings.tolerancePercent
-    );
-
-    setLiveTagCache((prev) => {
-      const prevHits = prev[id];
-      const same =
-        prevHits?.length === hits.length &&
-        hits.every(
-          (hit, index) =>
-            prevHits[index]?.kind === hit.kind &&
-            prevHits[index]?.level.price === hit.level.price
-        );
-
-      if (same) return prev;
-      if (hits.length === 0) {
-        if (!(id in prev)) return prev;
-        const rest = { ...prev };
-        delete rest[id];
-        return rest;
-      }
-      return { ...prev, [id]: hits };
-    });
-  }, [activeItem, selectedData, srMode, tagSettings.tolerancePercent]);
+    const prevHits = liveTagCache[id];
+    const same = (prevHits?.length ?? 0) === currentHits.length && currentHits.every((hit, i) => prevHits?.[i]?.kind === hit.kind && prevHits?.[i]?.level.price === hit.level.price);
+    if (!same) {
+      const next = { ...liveTagCache };
+      if (currentHits.length) next[id] = currentHits; else delete next[id];
+      liveTagCache = next;
+    }
+  }
+  if (liveTags.sig !== tagSig || liveTags.cache !== liveTagCache) setLiveTags({ sig: tagSig, cache: liveTagCache });
 
   const mergedWatchlistTags = useMemo(() => {
     const merged = { ...watchlistTags };
@@ -321,47 +312,36 @@ export default function StockApp() {
   // กันข้อมูลหุ้นตัวก่อนที่โหลดเสร็จทีหลังมาทับ (เปิดจากลิงก์/สลับหุ้นเร็ว ๆ แล้วหน้าว่าง)
   const currentReq = useRef("");
   const fetchStock = useCallback(
-    async (manual = false, silent = false) => {
-      if (!activeItem) return;
-      const reqId = watchlistId(activeItem);
+    (manual = false, silent = false): Promise<void> => {
+      if (!activeItem) return Promise.resolve();
+      const item = activeItem;
+      const reqId = watchlistId(item);
       currentReq.current = reqId;
       const stale = () => currentReq.current !== reqId;
-
-      if (!silent) { setLoading(true); setError(""); }
-      if (manual) setToastError(false);
-
-      try {
-        const params = new URLSearchParams({
-          market: activeItem.market,
-        });
-        // คำขอเดียวกันที่กำลังโหลดอยู่ (เช่น สลับแท็บกลับมาเร็ว ๆ) → รอผลเดียวกัน ไม่ยิงซ้ำ
-        let p = manual ? undefined : fullInflight.get(reqId);
-        if (!p) {
-          p = fetch(`/api/stock/${encodeURIComponent(activeItem.symbol)}?${params}`)
-            .then(async r => ({ ok: r.ok, json: await r.json() }));
-          fullInflight.set(reqId, p);
-          const mine = p;
-          void mine.finally(() => { if (fullInflight.get(reqId) === mine) fullInflight.delete(reqId); }).catch(() => {});
-        }
-        const res = await p;
-        const json = res.json;
+      // คำขอเดียวกันที่กำลังโหลดอยู่ (เช่น สลับแท็บกลับมาเร็ว ๆ) → รอผลเดียวกัน ไม่ยิงซ้ำ
+      let p = manual ? undefined : fullInflight.get(reqId);
+      if (!p) {
+        const params = new URLSearchParams({ market: item.market });
+        p = fetch(`/api/stock/${encodeURIComponent(item.symbol)}?${params}`)
+          .then(async r => ({ ok: r.ok, json: await r.json() }));
+        fullInflight.set(reqId, p);
+        const mine = p;
+        void mine.finally(() => { if (fullInflight.get(reqId) === mine) fullInflight.delete(reqId); }).catch(() => {});
+      }
+      // อัปเดต state เฉพาะใน callback ตอนได้ผล (ไม่ตั้งค่าทันทีตอนเรียก)
+      return p.then(res => {
         if (stale()) return;
-
-        if (!res.ok) {
-          throw new Error(json.error ?? "ไม่พบข้อมูลหุ้น");
-        }
-
-        setData(json as StockData);
-        putCachedStock(watchlistId(activeItem), json as StockData);
+        if (!res.ok) throw new Error(res.json.error ?? "ไม่พบข้อมูลหุ้น");
+        const json = res.json as StockData;
+        setData(json);
+        setLoadError(e => (e?.id === reqId ? null : e));
+        putCachedStock(reqId, json);
         fullAt.set(reqId, Date.now());
         if (manual) {
-          const time = new Date().toLocaleTimeString("th-TH", {
-            hour: "2-digit",
-            minute: "2-digit",
-          });
-          setToast(`อัปเดต ${normalizeInput(activeItem.symbol)} แล้ว · ${time}`);
+          const time = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+          setToast(`อัปเดต ${normalizeInput(item.symbol)} แล้ว · ${time}`);
         }
-      } catch (err) {
+      }).catch(err => {
         if (stale()) return;
         const message = err instanceof Error ? err.message : "โหลดข้อมูลไม่สำเร็จ";
         if (manual) {
@@ -370,22 +350,33 @@ export default function StockApp() {
           setToast(`อัปเดตไม่สำเร็จ: ${message}`);
         } else if (!silent) {
           setData(null);
-          setError(message);
+          setLoadError({ id: reqId, msg: message });
         }
-      } finally {
-        if (!silent && !stale()) setLoading(false);
-      }
+      });
     },
     [activeItem]
   );
+  const refreshStock = () => {
+    setManualBusy(true);
+    setToastError(false);
+    void fetchStock(true).finally(() => setManualBusy(false));
+  };
 
 
+  // แสดงข้อมูลที่ Watchlist โหลดไว้ทันที (ปรับระหว่างเรนเดอร์ตอนเปลี่ยนหุ้น) แล้วโหลดชุดเต็มตามมาใน effect
+  const activeId = activeItem ? watchlistId(activeItem) : null;
+  const [seededFor, setSeededFor] = useState<string | null>(null);
+  const error = loadError && loadError.id === activeId ? loadError.msg : "";
+  const loading = manualBusy || (loaded && !!activeId && !rawData && !error);
+  if (loaded && activeId && seededFor !== activeId) {
+    setSeededFor(activeId);
+    const cached = getCachedStock(activeId);
+    if (cached) setData(cached);
+  }
   useEffect(() => {
     if (!loaded || !activeItem) return;
-    // แสดงข้อมูลที่ Watchlist โหลดไว้ทันที แล้วโหลดชุดเต็มตามมา
     const id = watchlistId(activeItem);
     const cached = getCachedStock(id);
-    if (cached) setData(cached);
     // เพิ่งโหลดชุดเต็มไม่เกิน 1 นาที (เช่น สลับแท็บไปมา) → ใช้ของเดิม ไม่ยิงซ้ำ
     if (!(cached && Date.now() - (fullAt.get(id) ?? 0) < FULL_FRESH_MS)) fetchStock();
     // ข้อมูลวิเคราะห์ (แนวรับ/ต้าน สัญญาณ) ดึงใหม่เงียบ ๆ ทุก 3 นาที เท่ากับ Watchlist · ราคาสดมาจากด้านบนทุก 5 วิ
@@ -430,7 +421,7 @@ export default function StockApp() {
               </button>
             );
           })()}
-          <button type="button" className={`wl-refresh bar-refresh${loading ? " spin" : ""}`} onClick={() => fetchStock(true)} disabled={loading} aria-label="อัปเดตราคา" title="อัปเดตราคา">
+          <button type="button" className={`wl-refresh bar-refresh${loading ? " spin" : ""}`} onClick={refreshStock} disabled={loading} aria-label="อัปเดตราคา" title="อัปเดตราคา">
             <svg className="rf-ico refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg>
           </button>
         </div>
@@ -464,7 +455,7 @@ export default function StockApp() {
           nearSupport={nearSupport}
           nearResistance={nearResistance}
           loading={loading}
-          onRefresh={() => fetchStock(true)}
+          onRefresh={refreshStock}
           trend={trend}
           events={selectedData.events}
           extended={selectedData.extended}

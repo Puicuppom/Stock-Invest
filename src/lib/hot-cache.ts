@@ -1,17 +1,23 @@
 /* ข่าวเด่น: จำชุดล่าสุดไว้ในเครื่อง → เปิดหน้าแล้วเห็นทันที แล้วค่อยอัปเดตเงียบ ๆ */
 import type { HotSection } from "@/app/api/hot/route";
+import { writeStored } from "@/hooks/useClientStore";
 
 export type HotData = { sections: HotSection[]; at: number };
 export type HotMarket = "US" | "TH";
 /** เซิร์ฟเวอร์จัดชุดใหม่ทุก ~10 นาที → ในเครื่องเก่ากว่านี้ค่อยโหลด */
 export const HOT_FRESH_MS = 10 * 60 * 1000;
-const key = (m: HotMarket) => `hot:v1:${m}`;
+export const hotKey = (m: HotMarket) => `hot:v1:${m}`;
+const key = hotKey;
 
-export function readHot(m: HotMarket): HotData | null {
+export function parseHot(raw: string | null): HotData | null {
   try {
-    const d = JSON.parse(localStorage.getItem(key(m)) || "null") as HotData | null;
+    const d = JSON.parse(raw || "null") as HotData | null;
     return d && Array.isArray(d.sections) && Number.isFinite(d.at) ? d : null;
   } catch { return null; }
+}
+
+export function readHot(m: HotMarket): HotData | null {
+  try { return parseHot(localStorage.getItem(key(m))); } catch { return null; }
 }
 
 export async function fetchHot(m: HotMarket): Promise<HotData> {
@@ -19,7 +25,7 @@ export async function fetchHot(m: HotMarket): Promise<HotData> {
   const j = await r.json();
   if (!r.ok || j.error || !Array.isArray(j.sections)) throw new Error(j.error || "โหลดไม่สำเร็จ");
   const d: HotData = { sections: j.sections, at: Number(j.at) || Date.now() };
-  try { localStorage.setItem(key(m), JSON.stringify(d)); } catch { /* ignore */ }
+  writeStored(key(m), JSON.stringify(d));   // หน้าข่าวเด่นที่เปิดอยู่เห็นชุดใหม่ทันที
   return d;
 }
 
