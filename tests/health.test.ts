@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // แหล่งข้อมูลจำลอง: สลับให้พัง/ปกติได้
-const ok = { quotes: true };
+const ok: { quotes: boolean; navDate?: string } = { quotes: true };
 const db = new Map<string, unknown>();
 vi.mock("@/lib/yahoo-quote", () => ({ fetchLiveQuotes: async (s: string[]) => (ok.quotes || s[0] === "PTT.BK" ? [{ symbol: s[0], price: 100 }] : []) }));
 vi.mock("@/lib/valuation-currency", () => ({ fetchFx: async () => ({ rate: 35, timestamp: 0 }) }));
-vi.mock("@/lib/fund", () => ({ fundNav: async () => ({ nav: 20 }) }));
+vi.mock("@/lib/fund", () => ({ fundNav: async () => ({ nav: 20, date: ok.navDate ?? new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10) }), navAgeDays: (d: string) => Math.round((Date.now() + 7 * 3600_000 - Date.parse(d)) / 86400_000) }));
 vi.mock("@/lib/stock-service", () => ({ getStockData: async () => ({ lastClose: 400 }) }));
 vi.mock("@/lib/cloud-store", () => ({
   cloudConfig: () => ({ url: "x", key: "k", sync: "s" }), rowKey: (s: string) => `s__${s}`,
@@ -13,7 +13,7 @@ vi.mock("@/lib/cloud-store", () => ({
 }));
 const { healthTick } = await import("@/lib/health");
 
-beforeEach(() => { db.clear(); ok.quotes = true; });
+beforeEach(() => { db.clear(); ok.quotes = true; ok.navDate = undefined; });
 const H = 3600_000;
 
 describe("เช็คสุขภาพแหล่งข้อมูล", () => {
@@ -29,6 +29,13 @@ describe("เช็คสุขภาพแหล่งข้อมูล", () =
     expect(second?.notify?.title).toContain("มีปัญหา");
     expect(second?.notify?.body).toContain("ราคาหุ้น US");
     expect((await healthTick(3 * H, true))?.notify).toBeNull();   // ยังพังอยู่ → ไม่แจ้งซ้ำ
+  });
+  it("NAV กองทุนค้างเกิน 5 วัน = นับว่าแหล่งข้อมูลมีปัญหา", async () => {
+    ok.navDate = "2020-01-01";
+    await healthTick(1 * H, true);
+    const r = await healthTick(2 * H, true);
+    expect(r?.state.down).toContain("fund");
+    expect(r?.notify?.body).toContain("NAV ค้าง");
   });
   it("กลับมาใช้ได้ → แจ้งว่าปกติแล้ว", async () => {
     ok.quotes = false;

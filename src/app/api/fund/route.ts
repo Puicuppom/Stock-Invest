@@ -16,7 +16,9 @@ export async function GET(request: NextRequest) {
     if (q != null) return NextResponse.json({ funds: await searchFunds(q.slice(0, 40)) }, { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
     const codes = [...new Set((sp.get("codes") ?? "").split(",").map(s => s.trim()).filter(Boolean))].slice(0, 40);
     const errors: string[] = [];
-    const rows = await Promise.all(codes.map(c => fundNav(c).catch(e => { errors.push(`${c}: ${e instanceof Error ? e.message : e}`); return null; })));
+    const src = sp.get("src");
+    const only = src === "sec" || src === "finnomena" ? src : undefined;   // ไว้เทียบแหล่งข้อมูล
+    const rows = await Promise.all(codes.map(c => fundNav(c, only).catch(e => { errors.push(`${c}: ${e instanceof Error ? e.message : e}`); return null; })));
     const navs: Record<string, unknown> = {};
     codes.forEach((c, i) => { if (rows[i]) navs[c] = rows[i]; });
     // NAV ประกาศวันละครั้ง → ให้ CDN จำ 10 นาที (เปิดพอร์ตกองทุนซ้ำได้ทันที ไม่ต้องรอค้น ก.ล.ต. ใหม่) · มีข้อผิดพลาด = ไม่จำ

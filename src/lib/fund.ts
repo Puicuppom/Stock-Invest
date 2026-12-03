@@ -10,7 +10,7 @@ const HEADERS = {
 };
 
 export interface FundInfo { id: string; code: string; name: string }
-export interface FundNav { code: string; name: string; nav: number; date: string; changePercent: number | null }
+export interface FundNav { code: string; name: string; nav: number; date: string; changePercent: number | null; source?: "sec" | "finnomena" }
 
 let listMemo: { at: number; list: FundInfo[] } | null = null;
 
@@ -118,7 +118,7 @@ async function secNav(code: string): Promise<FundNav | null> {
   if (!last) return null;
   const nav = Number(last.last_val);
   const prevNav = Number(prev?.last_val);
-  return { code: code.toUpperCase(), name: f.name, nav, date: String(last.nav_date).slice(0, 10), changePercent: prevNav > 0 ? (nav / prevNav - 1) * 100 : null };
+  return { code: code.toUpperCase(), name: f.name, nav, date: String(last.nav_date).slice(0, 10), changePercent: prevNav > 0 ? (nav / prevNav - 1) * 100 : null, source: "sec" };
 }
 
 async function secSearch(q: string, limit: number): Promise<FundInfo[]> {
@@ -138,9 +138,23 @@ async function secSearch(q: string, limit: number): Promise<FundInfo[]> {
 /** แหล่งข้อมูล: ก.ล.ต. ถ้ามีคีย์ · ไม่งั้น Finnomena */
 export function fundSource() { return secKey() ? "sec" : "finnomena"; }
 
-export async function fundNav(code: string): Promise<FundNav | null> {
-  if (secKey()) return secNav(code);
-  return finnomenaNav(code);
+/** NAV ห่างจากวันนี้ (เวลาไทย) กี่วัน */
+export function navAgeDays(date: string, now = Date.now()): number {
+  const today = new Date(now + 7 * 3600_000).toISOString().slice(0, 10);
+  return Math.round((Date.parse(today) - Date.parse(date)) / 86400_000);
+}
+
+/** NAV ล่าสุด: ก.ล.ต. ก่อน · ถ้าข้อมูล ก.ล.ต. เก่ากว่า 1 วัน (ประกาศช้า/ระบบค้าง) ดู Finnomena ด้วยแล้วเลือกวันที่ใหม่กว่า
+ *  (เคยเจอ ก.ล.ต. หยุดอัปเดตทั้งสัปดาห์ → NAV ค้าง ไม่ตรงแอปธนาคาร) */
+export async function fundNav(code: string, only?: "sec" | "finnomena"): Promise<FundNav | null> {
+  if (only === "sec") return secKey() ? secNav(code) : null;
+  if (only === "finnomena" || !secKey()) return finnomenaNav(code);
+  const sec = await secNav(code).catch(() => null);
+  if (sec && navAgeDays(sec.date) <= 1) return sec;
+  const fin = await finnomenaNav(code).catch(() => null);
+  if (!sec || !sec.date) return fin;
+  if (!fin || !fin.date || fin.date <= sec.date) return sec;
+  return { ...fin, code: sec.code, name: sec.name || fin.name };
 }
 
 export async function searchFunds(q: string, limit = 8): Promise<FundInfo[]> {
@@ -157,5 +171,5 @@ async function finnomenaNav(code: string): Promise<FundNav | null> {
   const nav = Number(d?.value);
   if (!Number.isFinite(nav) || nav <= 0) return null;
   const ch = Number(d?.d_change);
-  return { code: f.code, name: f.name, nav, date: String(d?.date ?? "").slice(0, 10), changePercent: Number.isFinite(ch) ? ch : null };
+  return { code: f.code, name: f.name, nav, date: String(d?.date ?? "").slice(0, 10), changePercent: Number.isFinite(ch) ? ch : null, source: "finnomena" };
 }

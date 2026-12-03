@@ -4,7 +4,7 @@
  */
 import { fetchLiveQuotes } from "./yahoo-quote";
 import { fetchFx } from "./valuation-currency";
-import { fundNav } from "./fund";
+import { fundNav, navAgeDays } from "./fund";
 import { getStockData } from "./stock-service";
 import { cloudConfig, readRow, writeRow, rowKey } from "./cloud-store";
 
@@ -36,7 +36,12 @@ export async function runChecks(): Promise<CheckResult[]> {
     timed("thai", async () => { const q = await fetchLiveQuotes(["PTT.BK"]); return q.some(x => x.price > 0) || "ไม่ได้ราคา"; }),
     timed("analysis", async () => { const d = await getStockData("MSFT", "US", { screening: true }); return (!!d && d.lastClose > 0) || "ไม่ได้ข้อมูล"; }),
     timed("fx", async () => { const f = await fetchFx("USD", "THB"); return (!!f && f.rate > 20 && f.rate < 60) || "ไม่ได้เรต"; }),
-    timed("fund", async () => { const n = await fundNav("K-USA-A(A)"); return (!!n && n.nav > 0) || "ไม่ได้ NAV"; }),
+    timed("fund", async () => {
+      const n = await fundNav("K-USA-A(A)");
+      if (!n || !(n.nav > 0)) return "ไม่ได้ NAV";
+      // NAV เก่าเกิน 5 วัน (เผื่อเสาร์-อาทิตย์ + วันหยุด) = แหล่งข้อมูลค้าง
+      return navAgeDays(n.date) <= 5 || `NAV ค้างตั้งแต่ ${n.date}`;
+    }),
     timed("db", async () => { if (!cloudConfig()) return "ยังไม่ตั้งค่าฐานข้อมูล"; await readRow(HEALTH_ROW()); return true; }),
   ]);
 }
