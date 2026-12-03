@@ -271,7 +271,7 @@ function detailStatsHtml(asset) {
     // NAV เก่ากว่า 4 วัน (เผื่อเสาร์-อาทิตย์/วันหยุด) = แหล่งข้อมูลประกาศช้า → เตือนว่าอาจไม่ตรงแอปธนาคาร
     const navAge = pc.navDate ? Math.round((Date.now() + 7 * 3600_000 - Date.parse(pc.navDate)) / 86400_000) : 0;
     const navStale = pc.manual ? ` <span class="nav-manual">✍ กรอกเอง</span>`
-        : navAge > 4 ? ` <span class="nav-stale" title="แหล่งข้อมูล NAV ยังไม่อัปเดต อาจไม่ตรงกับแอปธนาคาร">⚠ ค้าง ${navAge} วัน</span>` : '';
+        : navAge > 4 ? ` <span class="nav-stale" title="แหล่งข้อมูล NAV ยังไม่อัปเดต อาจไม่ตรงกับแอปธนาคาร">❗ ค้าง ${navAge} วัน</span>` : '';
     // ชื่อกองใส่ใน onclick: ส่งเป็นสตริง JSON แล้ว escape สำหรับแอตทริบิวต์ (กันชื่อมี ' หรือ ")
     const nameJs = escapePfHtml(JSON.stringify(String(asset.name)));
     const navEdit = isFundAsset(asset) && (pc.manual || navAge > 1 || pc.error)
@@ -389,17 +389,33 @@ function dayLineHtml(asset) {
     if (isCashAsset(asset)) return '';
     const pc = priceCache[asset.name];
     const pct = pc?.changePercent;
-    if (!Number.isFinite(pct)) return '';
+    const fundA = isFundAsset(asset);
+    const navDate = fundA ? navDateChip(pc) : '';
+    if (!Number.isFinite(pct)) {
+        // กองทุนที่ไม่มี % เปลี่ยน (เช่น NAV กรอกเอง) ยังบอกราคาและวันที่ของ NAV · วันที่ขึ้นก่อน (จอแคบตัดท้ายได้ แต่วันที่ต้องเห็น)
+        const px = fundA ? getPrice(asset.name) : 0;
+        return px > 0 ? `<small class="cr-ext cr-day">${navDate} <span>NAV</span> ${fmtPx(px, asset)}</small>` : '';
+    }
     const up = pct >= 0;
     const value = asset.value || 0;
     const amt = value > 0 ? value - value / (1 + pct / 100) : 0;
     const open = pc.marketState === 'REGULAR';
-    const fundA = isFundAsset(asset);
     const label = fundA ? 'NAV' : open ? 'วันนี้' : 'ปิดล่าสุด';
     const title = fundA ? `NAV ล่าสุด${pc.navDate ? ` (${pc.navDate})` : ''} เทียบวันก่อน` : open ? 'เปลี่ยนแปลงวันนี้ (ตลาดเปิดอยู่)' : 'เปลี่ยนแปลงของวันทำการล่าสุด';
     const px = getPrice(asset.name);
     const pxText = px > 0 ? `${fmtPx(px, asset)} ` : '';
-    return `<small class="cr-ext cr-day ${up ? 'gain' : 'loss'}" title="${title}"><span>${label}</span> ${pxText}<i class="cr-chg">${up ? '+' : ''}${fmt(pct, 2)}%</i>${amt ? `<em class="cr-amt"> (${up ? '+' : '−'}${fmtUsd(Math.abs(amt))})</em>` : ''}</small>`;
+    return `<small class="cr-ext cr-day ${up ? 'gain' : 'loss'}" title="${title}">${navDate ? `${navDate} ` : ''}<span>${label}</span> ${pxText}<i class="cr-chg">${up ? '+' : ''}${fmt(pct, 2)}%</i>${amt ? `<em class="cr-amt"> (${up ? '+' : '−'}${fmtUsd(Math.abs(amt))})</em>` : ''}</small>`;
+}
+/** วันที่ของ NAV แบบสั้น (วว/ดด/ปป พ.ศ.) · เก่ากว่า 4 วัน = ❗ สีส้ม (แหล่งข้อมูลยังไม่อัปเดต) · กรอกเอง = ✍
+ * @param {PriceEntry | undefined} pc */
+function navDateChip(pc) {
+    if (!pc?.navDate) return '';
+    const [y, m, d] = pc.navDate.split('-').map(Number);
+    const txt = `${d}/${m}/${String(y + 543).slice(-2)}`;
+    const age = Math.round((Date.now() + 7 * 3600_000 - Date.parse(pc.navDate)) / 86400_000);
+    if (pc.manual) return `<b class="nav-date is-manual" title="NAV กรอกเองจากแอปธนาคาร">✍ ${txt}</b>`;
+    if (age > 4) return `<b class="nav-date is-stale" title="NAV ล่าสุดของวันที่ ${txt} · แหล่งข้อมูลยังไม่อัปเดต อาจไม่ตรงกับแอปธนาคาร">❗ ${txt}</b>`;
+    return `<b class="nav-date">${txt}</b>`;
 }
 /** @param {Asset} asset */
 function crProfitMain(asset, cost, profit, profitPct) {

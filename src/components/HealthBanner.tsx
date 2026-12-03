@@ -14,7 +14,8 @@ export default function HealthBanner() {
       fetch("/api/health", { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then(j => {
         if (!alive || !j) return;
         try { setHidden(sessionStorage.getItem("healthHide") ?? ""); } catch { /* ignore */ }
-        setDown(Array.isArray(j.down) ? j.down : []);
+        // NAV กองทุนค้าง: บอกที่แถวกองทุนในหน้าปรับพอร์ตแล้ว (❗ + วันที่) ไม่ต้องขึ้นแถบบนสุดให้รก
+        setDown(Array.isArray(j.down) ? j.down.filter((d: Down) => d.id !== "fund") : []);
       }).catch(() => {});
     };
     const t = window.setTimeout(load, 3000);
