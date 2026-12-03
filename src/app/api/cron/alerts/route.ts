@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { guard } from "@/lib/api-auth";
 import { runAlerts } from "@/lib/alerts";
 import { takeSnapshot } from "@/lib/history";
+import { healthTick } from "@/lib/health";
+import { loadPushState, logNote, savePushState, sendToAll } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -22,7 +24,22 @@ export async function GET(request: Request) {
     if (!dry && url.searchParams.get("slot") === "am") {
       snapshot = await takeSnapshot().catch(e => ({ error: e instanceof Error ? e.message : "snapshot failed" }));
     }
-    return NextResponse.json({ ...result, snapshot }, { headers: { "Cache-Control": "no-store" } });
+    // เช็คแหล่งข้อมูลราวชั่วโมงละครั้ง · พัง/หายพัง → แจ้งเจ้าของ
+    let health: unknown = undefined;
+    if (!dry) {
+      health = await healthTick().then(async h => {
+        if (!h) return undefined;
+        if (h.notify) {
+          const st = await loadPushState();
+          const note = { ...h.notify, url: "/", tag: "health" };
+          await sendToAll(st, note).catch(() => 0);
+          logNote(st, note, "health");
+          await savePushState(st);
+        }
+        return { down: h.state.down, failing: Object.keys(h.state.fails) };
+      }).catch(e => ({ error: e instanceof Error ? e.message : "health failed" }));
+    }
+    return NextResponse.json({ ...result, snapshot, health }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "alerts failed" }, { status: 502 });
   }
