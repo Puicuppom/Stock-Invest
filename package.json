@@ -4,13 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/build-rebalance.mjs && next dev",
-    "build": "npm run build:rebalance && tsc -p tsconfig.rebalance.json && next build",
+    "build": "npm run build:rebalance && tsc -p tsconfig.rebalance.json && vitest run && next build",
     "build:rebalance": "node scripts/build-rebalance.mjs",
     "start": "next start",
-    "lint": "eslint src",
+    "lint": "eslint src tests",
     "typecheck": "tsc --noEmit",
     "typecheck:rebalance": "tsc -p tsconfig.rebalance.json",
-    "check": "npm run lint && npm run typecheck && npm run typecheck:rebalance && node scripts/build-rebalance.mjs --check"
+    "test": "vitest run",
+    "check": "npm run lint && npm run typecheck && npm run typecheck:rebalance && node scripts/build-rebalance.mjs --check && vitest run"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",
@@ -23,13 +24,17 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
     "@tailwindcss/postcss": "^4.1.8",
+    "@types/jsdom": "^21.1.7",
     "@types/node": "^22.15.21",
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.5",
     "@types/web-push": "^3.6.4",
+    "esbuild": "^0.25.10",
     "eslint": "^9.27.0",
     "eslint-config-next": "^15.3.3",
+    "jsdom": "^26.1.0",
     "tailwindcss": "^4.1.8",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
   }
 }

@@ -2455,3 +2455,8 @@ a.tg-tile, button.tg-tile { cursor: pointer; }
 .auth-card button:disabled { opacity: .6; }
 .auth-card small { text-align: center; font-size: .72rem; color: var(--muted); }
 .auth-err { color: #f87171 !important; font-weight: 600; }
+
+/* มือถือ: ช่องกรอกตัวอักษร ≥16px → iPhone ไม่ซูมหน้าเองตอนแตะช่อง (เปิดให้ซูมด้วยสองนิ้วได้แล้ว) */
+@media (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea { font-size: max(16px, 1em) !important; }
+}

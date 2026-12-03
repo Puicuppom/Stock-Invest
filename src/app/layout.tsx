@@ -36,8 +36,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // ซูมด้วยสองนิ้วได้ (อ่านตัวเลขเล็ก) · กันมือถือซูมเองตอนแตะช่องกรอก ด้วยตัวอักษร ≥16px ในช่องกรอก (globals.css)
   themeColor: "#15111f",
 };
 

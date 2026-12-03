@@ -2338,3 +2338,8 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .asset-badge.can-open:hover { box-shadow: 0 0 0 2px rgba(248, 183, 122, .55); }
 .asset-badge.can-open:active { transform: scale(.92); }
 .asset-badge.can-open:focus-visible { outline: 2px solid #f8b77a; outline-offset: 2px; }
+
+/* มือถือ: ช่องกรอกตัวอักษร ≥16px → iPhone ไม่ซูมหน้าเองตอนแตะช่อง (เปิดให้ซูมด้วยสองนิ้วได้แล้ว) */
+@media (pointer: coarse) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea { font-size: max(16px, 1em) !important; }
+}
