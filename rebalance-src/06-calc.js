@@ -10,7 +10,8 @@ function persistPortfolio() {
         avgCost: isCashAsset(a) ? 1 : (a.avgCost || 0),
         target: a.target || 0,
         peakValue: a.peakValue || 0,
-        tiersDone: a.tiersDone || [false, false, false]
+        tiersDone: a.tiersDone || [false, false, false],
+        ...(a.navManual ? { navManual: a.navManual } : {})
     }));
     store.setItem('myPortfolio', JSON.stringify(data));
     store.setItem('localUpdatedAt', String(Date.now()));

@@ -73,7 +73,8 @@ function normalizePortfolioList(list, skipMigration = false) {
             avgCost: kind === 'cash' ? 1 : (a.avgCost ?? 0),
             target: a.target ?? 0,
             peakValue: a.peakValue || 0,
-            tiersDone: a.tiersDone || [false, false, false]
+            tiersDone: a.tiersDone || [false, false, false],
+            ...(a.navManual ? { navManual: a.navManual } : {})
         };
     });
     return repairPortfolioList(list);
@@ -208,7 +209,8 @@ function getCloudPayload() {
             avgCost: a.avgCost || 0,
             target: a.target || 0,
             peakValue: a.peakValue || 0,
-            tiersDone: a.tiersDone || [false, false, false]
+            tiersDone: a.tiersDone || [false, false, false],
+            ...(a.navManual ? { navManual: a.navManual } : {})
         })),
         profitTiers,
         dipBuyPct,

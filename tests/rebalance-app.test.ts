@@ -75,3 +75,22 @@ describe("หน้าปรับพอร์ต: สูตรตรงกั�
     }
   });
 });
+
+describe("หน้าปรับพอร์ต: NAV กรอกเอง (แหล่งข้อมูลทางการค้าง)", () => {
+  const run = (js: string) => w.eval(js);
+  it("ค่าที่กรอก (วันใหม่กว่า) ใช้แทนค่าทางการ และถูกบันทึกไว้กับพอร์ต", () => {
+    run(`priceCache['K-USA-A(A)'] = { price: 20, at: Date.now(), navDate: '2026-11-25' };
+         myPortfolio.find(a => a.name === 'K-USA-A(A)').navManual = { nav: 21.5, date: '2026-12-02' };
+         applyManualNav('K-USA-A(A)'); persistPortfolio();`);
+    expect(run("getPrice('K-USA-A(A)')")).toBe(21.5);
+    expect(run("priceCache['K-USA-A(A)'].manual")).toBe(true);
+    expect(run("JSON.parse(localStorage.getItem('myPortfolio')).find(a => a.name === 'K-USA-A(A)').navManual")).toEqual({ nav: 21.5, date: "2026-12-02" });
+    expect(run("getCloudPayload().portfolio.find(a => a.name === 'K-USA-A(A)').navManual")).toEqual({ nav: 21.5, date: "2026-12-02" });
+  });
+  it("ค่าทางการตามทัน (วันเดียวกัน) → ใช้ค่าทางการ แล้วลบค่าที่กรอกทิ้ง", () => {
+    run(`priceCache['K-USA-A(A)'] = { price: 21.4, at: Date.now(), navDate: '2026-12-02' };`);
+    expect(run("applyManualNav('K-USA-A(A)')")).toBe(true);
+    expect(run("getPrice('K-USA-A(A)')")).toBe(21.4);
+    expect(run("myPortfolio.find(a => a.name === 'K-USA-A(A)').navManual")).toBeUndefined();
+  });
+});

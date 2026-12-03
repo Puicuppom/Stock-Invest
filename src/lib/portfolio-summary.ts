@@ -5,7 +5,7 @@ import { fetchFx } from "./valuation-currency";
 import { cloudConfig, readRows } from "./cloud-store";
 
 /** มูลค่ารวมของทุกพอร์ตในหน้าปรับพอร์ต (ราคาสด) — ใช้ทั้ง /api/portfolio-summary และบันทึกรายวัน */
-export type Asset = { name?: string; kind?: string; group?: string; shares?: number; avgCost?: number };
+export type Asset = { name?: string; kind?: string; group?: string; shares?: number; avgCost?: number; navManual?: { nav: number; date: string } };
 type IndexData = { list?: { id: string; name: string; cur?: string }[]; deleted?: string[]; fx?: string };
 export type Deposit = { id: string; at: number; thb: number; cancel?: string };
 type PfData = { portfolio?: Asset[]; deposits?: Deposit[] };
@@ -87,10 +87,23 @@ export async function computeSummary(): Promise<PortfolioSummary> {
     for (const s of syms) { const v = by.get(qid(s)); if (v) out.set(s, v); }
     return out;
   };
+  // NAV ที่ผู้ใช้กรอกเองในหน้าปรับพอร์ต (ตอนแหล่งข้อมูลทางการค้าง) → ใช้เมื่อวันที่ใหม่กว่าค่าทางการ
+  const manual = new Map<string, { nav: number; date: string }>();
+  for (const p of pfs) for (const a of p.assets) {
+    const m = a.navManual;
+    if (a.name && m && m.nav > 0 && typeof m.date === "string") {
+      const k = String(a.name).toUpperCase(), prev = manual.get(k);
+      if (!prev || m.date > prev.date) manual.set(k, m);
+    }
+  }
   const getNavs = async (codes: string[]) => {
     const out = new Map<string, number>();
     const navs = await Promise.all(codes.map(c => fundNav(c).catch(() => null)));
-    codes.forEach((c, i) => { if (navs[i]?.nav) out.set(c, navs[i]!.nav); });
+    codes.forEach((c, i) => {
+      const n = navs[i], m = manual.get(c);
+      if (m && (!n?.nav || !n.date || m.date > n.date)) out.set(c, m.nav);
+      else if (n?.nav) out.set(c, n.nav);
+    });
     return out;
   };
   const [q1, n1, fx] = await Promise.all([getQuotes([...stockFirst]), getNavs([...fundFirst]), fetchFx("USD", "THB")]);

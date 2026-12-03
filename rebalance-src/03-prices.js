@@ -116,6 +116,50 @@ async function fetchPrices(fullRender = false, force = false) {
 /* ── ราคาสด: ดึงทุกตัวในคำขอเดียว (ไม่แคช) ทุก 30 วิ ขณะเปิดหน้าอยู่ ── */
 let liveFetching = false;
 let lastLiveAt = 0;
+/* NAV ที่กรอกเองจากแอปธนาคาร (ใช้ตอนแหล่งข้อมูลทางการค้าง)
+ * ค่าทางการวันเดียวกันหรือใหม่กว่ามาเมื่อไหร่ → ใช้ค่าทางการ แล้วลบค่าที่กรอกทิ้ง · คืน true = พอร์ตเปลี่ยน (ต้องบันทึก) */
+/** @param {string} name */
+function applyManualNav(name) {
+    const m = myPortfolio.find(a => a.name === name && a.navManual)?.navManual;
+    if (!m) return false;
+    const pc = priceCache[name];
+    if (pc && !pc.manual && !pc.error && pc.navDate && pc.navDate >= m.date) {
+        for (const a of myPortfolio) if (a.name === name) delete a.navManual;
+        return true;
+    }
+    priceCache[name] = { ...(pc || {}), price: m.nav, navDate: m.date, manual: true, error: false, changePercent: undefined };
+    return false;
+}
+/** แตะ "กรอก NAV เอง" ในรายละเอียดกองทุน */
+function editManualNav(e, name) {
+    e?.stopPropagation?.();
+    const cur = myPortfolio.find(a => a.name === name)?.navManual;
+    const navIn = prompt(`NAV ของ ${name} (บาท/หน่วย) จากแอปธนาคาร\nเว้นว่าง = ใช้ค่าทางการ`, cur ? String(cur.nav) : '');
+    if (navIn == null) return;
+    if (!navIn.trim()) {
+        for (const a of myPortfolio) if (a.name === name) delete a.navManual;
+        if (priceCache[name]?.manual) delete priceCache[name];
+        persistPortfolio(); fetchPrices().then(() => renderAndCalculate()); return;
+    }
+    const nav = Number(navIn.replace(/,/g, ''));
+    if (!(nav > 0)) { showToast?.('NAV ไม่ถูกต้อง'); return; }
+    const y = new Date(Date.now() + 7 * 3600_000 - 86400_000);   // ค่าเริ่มต้น = เมื่อวาน (NAV ประกาศช้า 1 วัน)
+    const defDate = cur?.date ? cur.date.split('-').reverse().join('/') : `${y.getUTCDate()}/${y.getUTCMonth() + 1}/${y.getUTCFullYear() + 543 - 2500}`;
+    const dIn = prompt('NAV ของวันที่ (วัน/เดือน/ปี เช่น 2/12/69)', defDate);
+    if (dIn == null) return;
+    const [d, mo, yr] = dIn.split(/[\/.\-\s]+/).map(Number);
+    const year = !yr ? new Date().getFullYear() : yr < 100 ? yr + 2500 - 543 : yr > 2400 ? yr - 543 : yr;
+    const date = d >= 1 && d <= 31 && mo >= 1 && mo <= 12 ? `${year}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}` : '';
+    if (!date || Date.parse(date) > Date.now() + 86400_000) { showToast?.('วันที่ไม่ถูกต้อง'); return; }
+    const official = priceCache[name] && !priceCache[name].manual ? priceCache[name].navDate : null;
+    if (official && official >= date) { showToast?.(`ค่าทางการ (${official}) ใหม่กว่าแล้ว ไม่ต้องกรอก`); return; }
+    for (const a of myPortfolio) if (a.name === name) a.navManual = { nav, date };
+    applyManualNav(name);
+    persistPortfolio();
+    renderAndCalculate();
+    showToast?.(`บันทึก NAV ${name} = ${nav} (${dIn})`);
+}
+
 /* NAV กองทุนรวม (บาท/หน่วย) — อัปเดตวันละครั้งหลังกองทุนประกาศ */
 async function fetchFundNavs(codes) {
     try {
@@ -130,6 +174,8 @@ async function fetchFundNavs(codes) {
     } catch {
         for (const c of codes) priceCache[c] = { ...(priceCache[c] || {}), price: priceCache[c]?.price || 0, error: true };
     }
+    // ทับด้วยค่าที่กรอกเอง (ถ้าใหม่กว่า) · ค่าทางการตามทันแล้ว = ลบค่าที่กรอก แล้วบันทึกพอร์ต
+    if (codes.map(applyManualNav).some(Boolean)) persistPortfolio();
 }
 
 async function fetchLiveQuotes(render = true) {

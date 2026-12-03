@@ -108,6 +108,7 @@ myPortfolio = applyStrategyMigration(myPortfolio);
 myPortfolio = myPortfolio.map(a => {
     const group = a.group || inferGroup(a.name, a.kind);
     const kind = a.kind || inferKind(a.name, group);
+    /** @type {Asset} */
     const item = {
         name: a.name,
         kind,
@@ -116,7 +117,8 @@ myPortfolio = myPortfolio.map(a => {
         avgCost: kind === 'cash' ? 1 : (a.avgCost ?? 0),
         target: a.target ?? 0,
         peakValue: a.peakValue || 0,
-        tiersDone: a.tiersDone || [false, false, false]
+        tiersDone: a.tiersDone || [false, false, false],
+        ...(a.navManual ? { navManual: a.navManual } : {})
     };
     if ((!item.shares || item.shares === 0) && a.value > 0) item._legacyValue = a.value;
     if ((!item.avgCost || item.avgCost === 0) && a.cost > 0 && item.shares > 0) {

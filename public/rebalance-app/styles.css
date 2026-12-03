@@ -1806,6 +1806,8 @@ html:root { font-size: 16px; }
 .fund-opt:hover { background: color-mix(in srgb, var(--ui-text, #fff) 5%, transparent); }
 .fund-none { margin: 0; font-size: 13px; color: var(--ui-muted, #a89fba); }
 .rb2 .dt-sub { font-size: 11px; color: var(--ui-muted); }
+.rb2 .dt-sub .nav-manual { color: var(--ui-accent, #60a5fa); font-weight: 700; }
+.rb2 .dt-sub .nav-edit { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--ui-border, rgba(148,163,184,.35)); background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 .rb2 .dt-sub .nav-stale { color: var(--ui-warning, #f59e0b); font-weight: 700; }
 .rb2 .dt-sub .gain { color: var(--ui-success, #4ade80); } .rb2 .dt-sub .loss { color: var(--ui-danger, #f87171); }
 /* กองทุนรวม: ไม่มีเป้านักวิเคราะห์/แนวรับต้าน */
