@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import AppNavigation from "./AppNavigation";
 import MacroCard, { type MacroStock } from "./MacroCard";
 import { displaySymbol, normalizeInput } from "@/lib/symbol";
@@ -30,6 +31,7 @@ const fmt = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2,
 
 /** หุ้นเด่นวันนี้: กำลังเป็นข่าว / ขึ้นแรง / ลงแรง / ซื้อขายมาก · แตะดาวเพื่อเพิ่ม Watchlist */
 export default function HotStocks() {
+  const router = useRouter();
   const [market, setMarket] = useState<"US" | "TH">("US");
   const [data, setData] = useState<HotData | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -107,7 +109,7 @@ export default function HotStocks() {
           {(["US", "TH"] as const).map(m => <button key={m} type="button" aria-pressed={market === m} onClick={() => pickMarket(m)}>{m === "US" ? "USD" : "THB"}</button>)}
         </span>
       </div>
-      <MacroCard stocks={calStocks} onOpen={id => { window.location.href = `/?open=${encodeURIComponent(id)}`; }} />
+      <MacroCard stocks={calStocks} onOpen={id => router.push(`/?open=${encodeURIComponent(id)}`)} />
       {data && <div className="hot-tabs" role="tablist">
         {data.sections.map(s => <button key={s.id} type="button" role="tab" aria-selected={section?.id === s.id} className={section?.id === s.id ? "on" : ""} onClick={() => setTab(s.id)}>{s.title}</button>)}
       </div>}
