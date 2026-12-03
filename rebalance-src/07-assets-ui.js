@@ -268,7 +268,10 @@ function detailStatsHtml(asset) {
     const totalCost = shares > 0 && asset.avgCost > 0 ? shares * asset.avgCost : 0;
     const cell = (label, value, sub = '') => `<div class="dt-cell"><span class="dt-label">${label}</span><b class="dt-value">${value}</b>${sub}</div>`;
     const pc = priceCache[asset.name] || /** @type {PriceEntry} */ ({});
-    const navSub = pc.navDate ? `<small class="dt-sub">${new Date(pc.navDate).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}${Number.isFinite(pc.changePercent) ? ` · <span class="${pc.changePercent >= 0 ? 'gain' : 'loss'}">${pc.changePercent >= 0 ? '+' : ''}${fmt(pc.changePercent, 2)}%</span>` : ''}</small>` : '';
+    // NAV เก่ากว่า 4 วัน (เผื่อเสาร์-อาทิตย์/วันหยุด) = แหล่งข้อมูลประกาศช้า → เตือนว่าอาจไม่ตรงแอปธนาคาร
+    const navAge = pc.navDate ? Math.round((Date.now() + 7 * 3600_000 - Date.parse(pc.navDate)) / 86400_000) : 0;
+    const navStale = navAge > 4 ? ` <span class="nav-stale" title="แหล่งข้อมูล NAV ยังไม่อัปเดต อาจไม่ตรงกับแอปธนาคาร">⚠ ค้าง ${navAge} วัน</span>` : '';
+    const navSub = pc.navDate ? `<small class="dt-sub">${new Date(pc.navDate).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}${navStale}${Number.isFinite(pc.changePercent) ? ` · <span class="${pc.changePercent >= 0 ? 'gain' : 'loss'}">${pc.changePercent >= 0 ? '+' : ''}${fmt(pc.changePercent, 2)}%</span>` : ''}</small>` : '';
     const px = n => fmtPx(n, asset);
     const vsCost = price > 0 && asset.avgCost > 0 ? (price / asset.avgCost - 1) * 100 : null;
     const costSub = vsCost != null ? `<small class="dt-sub ${vsCost >= 0 ? 'gain' : 'loss'}">${vsCost >= 0 ? '+' : '−'}${fmt(Math.abs(vsCost), 1)}%</small>` : '';
