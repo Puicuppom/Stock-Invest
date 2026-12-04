@@ -1,6 +1,15 @@
 {
+  "regions": [
+    "sin1"
+  ],
   "crons": [
-    { "path": "/api/cron/alerts?slot=am", "schedule": "0 1 * * *" },
-    { "path": "/api/cron/alerts?slot=pre", "schedule": "0 12 * * *" }
+    {
+      "path": "/api/cron/alerts?slot=am",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/alerts?slot=pre",
+      "schedule": "0 12 * * *"
+    }
   ]
 }
