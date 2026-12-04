@@ -50,21 +50,38 @@ type SecProfile = { proj_id?: string; proj_abbr_name?: string; fund_class_name?:
 type SecNav = { proj_id?: string; fund_class_name?: string; nav_date?: string; last_val?: number };
 const secKey = () => process.env.SEC_API_KEY?.trim() || "";
 
-async function secGet<T>(path: string, revalidate: number): Promise<T[]> {
+async function secPage<T>(path: string, revalidate: number): Promise<{ items: T[]; next: string }> {
   const res = await fetch(SEC + path, { headers: { "Ocp-Apim-Subscription-Key": secKey(), Accept: "application/json" }, next: { revalidate }, signal: AbortSignal.timeout(10000) });
-  if (res.status === 204 || res.status === 404) return [];
+  if (res.status === 204 || res.status === 404) return { items: [], next: "" };
   if (!res.ok) throw new Error(`SEC API ${res.status}`);
   const text = await res.text();
-  if (!text.trim()) return [];
+  if (!text.trim()) return { items: [], next: "" };
   const json = JSON.parse(text);
-  return Array.isArray(json?.items) ? json.items : Array.isArray(json) ? json : [];
+  return { items: Array.isArray(json?.items) ? json.items : Array.isArray(json) ? json : [], next: typeof json?.next_cursor === "string" ? json.next_cursor : "" };
+}
+async function secGet<T>(path: string, revalidate: number): Promise<T[]> {
+  return (await secPage<T>(path, revalidate)).items;
+}
+/** อ่านครบทุกหน้า (ก.ล.ต. ให้หน้าละไม่เกิน 100 แถว ไม่เรียงวันที่ → วันล่าสุดอาจอยู่หน้าหลัง) · หน้าถัดไปพังก็ใช้เท่าที่ได้ */
+async function secGetAll<T>(path: string, revalidate: number, maxPages = 6): Promise<T[]> {
+  const first = await secPage<T>(path, revalidate);
+  const out = [...first.items];
+  let next = first.next;
+  for (let i = 1; next && i < maxPages; i++) {
+    try {
+      const page = await secPage<T>(`${path}&cursor=${encodeURIComponent(next)}`, revalidate);
+      out.push(...page.items);
+      next = page.next;
+    } catch { break; }
+  }
+  return out;
 }
 
 /** ดูข้อมูลดิบจาก ก.ล.ต. (ไว้ตรวจรูปแบบข้อมูล) — ไม่ส่งคีย์ออกไป */
 export async function secRaw(path: string): Promise<{ status: number; body: string }> {
   if (!secKey() || !/^\/v2\/fund\//.test(path)) return { status: 400, body: "" };
   const res = await fetch(SEC + path, { headers: { "Ocp-Apim-Subscription-Key": secKey(), Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(10000) });
-  return { status: res.status, body: (await res.text()).slice(0, 6000) };
+  return { status: res.status, body: (await res.text()).slice(0, 60000) };
 }
 
 // คลาสเดียว = "main" → ใช้ชื่อย่อโครงการ
@@ -107,8 +124,11 @@ async function secNav(code: string): Promise<FundNav | null> {
   if (!f) return null;
   const key = norm(code);
   const day = (d: number) => new Date(Date.now() + 7 * 3600_000 - d * 86400_000).toISOString().slice(0, 10);
-  const all = (await secGet<SecNav>(`/v2/fund/daily-info/nav?proj_id=${encodeURIComponent(f.projId)}&start_nav_date=${day(12)}&end_nav_date=${day(0)}&page_size=300`, 3600))
-    .filter(r => Number(r.last_val) > 0 && r.nav_date);
+  const range = (from: number, to: number) => secGetAll<SecNav>(`/v2/fund/daily-info/nav?proj_id=${encodeURIComponent(f.projId)}&start_nav_date=${day(from)}&end_nav_date=${day(to)}&page_size=100`, 3600)
+    .then(rows => rows.filter(r => Number(r.last_val) > 0 && r.nav_date));
+  // ปกติ 12 วันล่าสุดพอ · แหล่งข้อมูลค้างนานกว่านั้น → ย้อนถึง 60 วัน (ยังมี NAV ล่าสุดที่รู้ ดีกว่าราคาหายทั้งกอง)
+  let all = await range(12, 0);
+  if (!all.length) all = await range(60, 13);
   const classes = [...new Set(all.map(r => norm(r.fund_class_name ?? "")))];
   // คลาสที่ตรงรหัส > คลาส main > มีคลาสเดียว
   const want = classes.includes(key) ? key : classes.includes("MAIN") ? "MAIN" : classes.length === 1 ? classes[0] : null;

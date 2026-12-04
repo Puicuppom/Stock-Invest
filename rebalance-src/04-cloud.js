@@ -7,14 +7,15 @@
 const sb = SUPABASE_URL && SUPABASE_ANON_KEY && SYNC_KEY
     ? window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
-/* แนบโทเคนล็อกอินให้คำขอ /api/ ของเว็บ (แจ้งเตือน ฯลฯ ตรวจสิทธิ์จากโทเคนนี้) */
+/* แนบโทเคนล็อกอินให้คำขอ API ข้อมูลส่วนตัว (แจ้งเตือน ฯลฯ ตรวจสิทธิ์จากโทเคนนี้) */
 (() => {
     if (!sb) return;
     const orig = window.fetch.bind(window);
     window.fetch = async (input, init) => {
         try {
             const u = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.href);
-            if (u.origin === location.origin && u.pathname.startsWith('/api/')) {
+            // เฉพาะ API ข้อมูลส่วนตัว (ตรงกับ PRIVATE_API ใน src/lib/supabase-browser.ts) · API ราคา/NAV ไม่แนบ → ใช้แคช CDN ได้
+            if (u.origin === location.origin && /^\/api\/(cron|health|history|me|portfolio-summary|push|watchlist)(\/|$)/.test(u.pathname)) {
                 const token = (await sb.auth.getSession()).data.session?.access_token;
                 if (token) {
                     const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));

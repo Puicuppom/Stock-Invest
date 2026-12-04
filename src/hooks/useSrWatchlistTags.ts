@@ -106,7 +106,8 @@ function saveLater(key: string, value: object) {
   window.clearTimeout(saveTimers[key]);
   saveTimers[key] = window.setTimeout(() => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* เต็ม → ข้าม */ } }, 800);
 }
-const CONCURRENCY = 4;
+// ใช้แคช CDN ได้แล้ว (ไม่แนบโทเคน) → ส่วนใหญ่ตอบในไม่กี่ร้อยมิลลิวินาที ขยับเป็น 6 ตัวพร้อมกัน
+const CONCURRENCY = 6;
 /** วิเคราะห์เต็ม (แนวรับ/Stage/คะแนน) เปลี่ยนช้า → ตัวที่เพิ่งวิเคราะห์ภายใน 10 นาทีไม่ต้องดึงใหม่
  * (เปลี่ยนแท็บไปมา/สลับแอป ไม่ยิง /api/stock ซ้ำทั้งรายการ) · กดรีเฟรชเอง = ดึงใหม่ทั้งหมด */
 const FULL_TTL_MS = 10 * 60 * 1000;

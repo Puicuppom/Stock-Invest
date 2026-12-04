@@ -12,6 +12,11 @@ export function supabaseBrowser(url: string, anon: string): SupabaseClient | nul
 
 /* แนบโทเคนให้คำขอ /api/ ของเว็บเอง (เส้นทางข้อมูลส่วนตัวตรวจสิทธิ์จากโทเคนนี้) */
 let patched = false;
+/** API ที่ตรวจสิทธิ์ (ข้อมูลส่วนตัว) — แนบโทเคนเฉพาะพวกนี้
+ *  API ข้อมูลสาธารณะ (ราคา · วิเคราะห์ · ข่าวเด่น · NAV · โลโก้) ห้ามแนบ: คำขอที่มี Authorization ทำให้ CDN ของ Vercel ไม่ใช้แคช → ช้าทุกครั้ง
+ *  ต้องตรงกับ route ที่เรียก guard() (tests/api-auth-routes.test.ts ตรวจให้) */
+export const PRIVATE_API = /^\/api\/(cron|health|history|me|portfolio-summary|push|watchlist)(\/|$)/;
+
 export function attachTokenToApi(getToken: () => Promise<string | null>) {
   if (patched || typeof window === "undefined") return;
   patched = true;
@@ -20,7 +25,7 @@ export function attachTokenToApi(getToken: () => Promise<string | null>) {
     try {
       const u = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       const url = new URL(u, location.href);
-      if (url.origin === location.origin && url.pathname.startsWith("/api/")) {
+      if (url.origin === location.origin && PRIVATE_API.test(url.pathname)) {
         const token = await getToken();
         if (token) {
           const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));

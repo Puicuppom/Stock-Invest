@@ -374,7 +374,8 @@ export default function StockApp() {
     if (cached) setData(cached);
   }
   useEffect(() => {
-    if (!loaded || !activeItem) return;
+    // ชุดเต็มโหลดเฉพาะตอนเปิดหน้าวิเคราะห์ (หน้ารายการใช้ชุด lite ของ Watchlist อยู่แล้ว · เดิมโหลดตัวแรกทิ้งไว้ทุกครั้งที่เปิดแอป)
+    if (!loaded || !activeItem || view !== "detail") return;
     const id = watchlistId(activeItem);
     const cached = getCachedStock(id);
     // เพิ่งโหลดชุดเต็มไม่เกิน 1 นาที (เช่น สลับแท็บไปมา) → ใช้ของเดิม ไม่ยิงซ้ำ
@@ -382,7 +383,7 @@ export default function StockApp() {
     // ข้อมูลวิเคราะห์ (แนวรับ/ต้าน สัญญาณ) ดึงใหม่เงียบ ๆ ทุก 3 นาที เท่ากับ Watchlist · ราคาสดมาจากด้านบนทุก 5 วิ
     const t = window.setInterval(() => { if (document.visibilityState === "visible") fetchStock(false, true); }, 3 * 60 * 1000);
     return () => window.clearInterval(t);
-  }, [loaded, activeItem, fetchStock]);
+  }, [loaded, activeItem, fetchStock, view]);
 
   return (
     <div className="app-shell">
