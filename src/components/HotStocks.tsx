@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNow, useStoredValue, writeStored } from "@/hooks/useClientStore";
 import { useRouter } from "next/navigation";
 import AppNavigation from "./AppNavigation";
+import MarketStrip from "./MarketStrip";
 import MacroCard, { type MacroStock } from "./MacroCard";
 import { displaySymbol, normalizeInput } from "@/lib/symbol";
 import type { WatchlistSignals } from "@/hooks/useSrWatchlistTags";
@@ -105,6 +106,7 @@ export default function HotStocks() {
           {(["US", "TH"] as const).map(m => <button key={m} type="button" aria-pressed={market === m} onClick={() => pickMarket(m)}>{m === "US" ? "USD" : "THB"}</button>)}
         </span>
       </div>
+      <MarketStrip />
       <MacroCard stocks={calStocks} onOpen={id => router.push(`/?open=${encodeURIComponent(id)}`)} />
       {data && <div className="hot-tabs" role="tablist">
         {data.sections.map(s => <button key={s.id} type="button" role="tab" aria-selected={section?.id === s.id} className={section?.id === s.id ? "on" : ""} onClick={() => setTab(s.id)}>{s.title}</button>)}
