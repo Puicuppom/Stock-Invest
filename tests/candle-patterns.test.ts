@@ -36,6 +36,10 @@ describe("findCandlePatterns", () => {
     const d = stock([...drift(40, 100, 81), HAMMER, [80, 80.2, 74, 75]]);
     expect(findCandlePatterns(d).find(p => p.id === "hammer")).toBeUndefined();
   });
+  it("ยืนยันแล้วแต่วันหลัง ๆ ปิดหลุดจุดต่ำของรูปแบบ = ล้มเหลว ไม่แสดง", () => {
+    const d = stock([...drift(40, 100, 81), HAMMER, [81, 83, 80.8, 82.6], [82, 82.2, 77, 77.5], [77, 77.2, 74, 75]]);
+    expect(findCandlePatterns(d).find(p => p.id === "hammer")).toBeUndefined();
+  });
   it("Bullish Engulfing วันล่าสุด = รอวันถัดไปยืนยัน", () => {
     const d = stock([...drift(40, 100, 82), [82, 82.3, 80, 80.2], [79.8, 83.5, 79.5, 83.2, 1100]]);
     const p = findCandlePatterns(d)[0];

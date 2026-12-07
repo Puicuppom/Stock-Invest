@@ -128,9 +128,10 @@ export function findCandlePatterns(data: StockData): CandlePattern[] {
       checks.push({ id: "volume", label: "วอลุ่มหนุน", state: avgVol > 0 && last.volume >= avgVol * 1.3 ? "yes" : "no" });
       const next = c[i + 1];
       const confirmed = !next ? "wait" : d.side === "bull" ? (next.close > last.close ? "yes" : "no") : d.side === "bear" ? (next.close < last.close ? "yes" : "no") : "wait";
-      // วันถัดไปสวนทางชัด (หลุดจุดต่ำ/ทะลุจุดสูงของรูปแบบ) = รูปแบบล้มเหลว ไม่แสดง
-      if (next && d.side === "bull" && next.close < Math.min(...c.slice(start, i + 1).map(x => x.low))) continue;
-      if (next && d.side === "bear" && next.close > Math.max(...c.slice(start, i + 1).map(x => x.high))) continue;
+      // หลังจากนั้นราคาปิดหลุดจุดต่ำ/ทะลุจุดสูงของรูปแบบ (วันไหนก็ได้) = รูปแบบล้มเหลว ไม่แสดง
+      const after = c.slice(i + 1);
+      if (d.side === "bull" && after.some(x => x.close < Math.min(...c.slice(start, i + 1).map(y => y.low)))) continue;
+      if (d.side === "bear" && after.some(x => x.close > Math.max(...c.slice(start, i + 1).map(y => y.high)))) continue;
       if (d.side !== "neutral") checks.push({ id: "confirm", label: confirmed === "wait" ? "รอวันถัดไปยืนยัน" : "วันถัดไปยืนยัน", state: confirmed });
 
       const pts = checks.filter(x => x.state === "yes").length;
