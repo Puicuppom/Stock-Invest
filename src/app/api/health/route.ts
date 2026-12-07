@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     return Response.json({ region: process.env.VERCEL_REGION ?? null, ms }, { headers: { "Cache-Control": "no-store" } });
   }
   // ?diag=yahoo&s=NVDA → ข้อมูลดิบจาก Yahoo (ตรวจรอบซื้อขายใหม่/ฟิลด์ใหม่)
-  if (sp.get("diag") === "yahoo") return Response.json(await yahooRaw((sp.get("s") ?? "NVDA").slice(0, 15)), { headers: { "Cache-Control": "no-store" } });
+  if (sp.get("diag") === "yahoo") return Response.json(await yahooRaw((sp.get("s") ?? "NVDA").slice(0, 15), sp.get("fields")?.slice(0, 500)), { headers: { "Cache-Control": "no-store" } });
   const run = sp.get("run") === "1";
   const state = run ? (await healthTick(Date.now(), true))?.state ?? null : await loadHealth();
   const down = (state?.down ?? []).map(id => ({ id, name: CHECK_NAME[id], detail: state?.results.find(r => r.id === id)?.detail ?? null }));
