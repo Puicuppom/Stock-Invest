@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     const codes = [...new Set((sp.get("codes") ?? "").split(",").map(s => s.trim()).filter(Boolean))].slice(0, 40);
     const errors: string[] = [];
     const src = sp.get("src");
-    const only = src === "sec" || src === "finnomena" ? src : undefined;   // ไว้เทียบแหล่งข้อมูล
+    const only = src === "sec" || src === "amc" ? src : undefined;   // ไว้เทียบแหล่งข้อมูล (ก.ล.ต. / เว็บ บลจ.)
     const rows = await Promise.all(codes.map(c => fundNav(c, only).catch(e => { errors.push(`${c}: ${e instanceof Error ? e.message : e}`); return null; })));
     const navs: Record<string, unknown> = {};
     codes.forEach((c, i) => { if (rows[i]) navs[c] = rows[i]; });

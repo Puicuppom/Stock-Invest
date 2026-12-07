@@ -1,48 +1,12 @@
 /**
- * กองทุนรวมไทย: NAV ล่าสุด — ก.ล.ต. Open API (ตั้ง SEC_API_KEY) หรือ Finnomena (ไม่เป็นทางการ อาจถูกบล็อกจากเซิร์ฟเวอร์)
+ * กองทุนรวมไทย: NAV ล่าสุด — ก.ล.ต. Open API (ตั้ง SEC_API_KEY) · ค้างเกิน 1 วัน → ดูเว็บ บลจ. (amc-nav.ts) แล้วเลือกวันที่ใหม่กว่า
  */
-const BASE = "https://www.finnomena.com/fn3/api/fund";
-const HEADERS = {
-  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-  Accept: "application/json, text/plain, */*",
-  "Accept-Language": "th-TH,th;q=0.9,en;q=0.8",
-  Referer: "https://www.finnomena.com/fund",
-};
+import { amcNav } from "./amc-nav";
 
 export interface FundInfo { id: string; code: string; name: string }
-export interface FundNav { code: string; name: string; nav: number; date: string; changePercent: number | null; source?: "sec" | "finnomena" }
-
-let listMemo: { at: number; list: FundInfo[] } | null = null;
-
-export async function fundList(): Promise<FundInfo[]> {
-  if (listMemo && Date.now() - listMemo.at < 6 * 3600_000) return listMemo.list;
-  // รายชื่อใหญ่ (~1MB) เกินแคชของ Next → เก็บในหน่วยความจำแทน
-  const res = await fetch(`${BASE}/public/list`, { headers: HEADERS, cache: "no-store", signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error(`fund list failed (${res.status})`);
-  const raw = (await res.json()) as { id?: string; short_code?: string; name_th?: string }[];
-  const list = (Array.isArray(raw) ? raw : [])
-    .filter(x => x.id && x.short_code)
-    .map(x => ({ id: x.id!, code: x.short_code!.trim(), name: (x.name_th ?? "").trim() }));
-  if (list.length) listMemo = { at: Date.now(), list };
-  return list;
-}
+export interface FundNav { code: string; name: string; nav: number; date: string; changePercent: number | null; source?: "sec" | "eastspring" }
 
 const norm = (s: string) => s.toUpperCase().replace(/\s+/g, "");
-
-export async function findFund(code: string): Promise<FundInfo | null> {
-  const key = norm(code);
-  return (await fundList()).find(f => norm(f.code) === key) ?? null;
-}
-
-async function finnomenaSearch(q: string, limit = 8): Promise<FundInfo[]> {
-  const key = norm(q);
-  if (!key) return [];
-  const list = await fundList();
-  const starts = list.filter(f => norm(f.code).startsWith(key));
-  const contains = list.filter(f => !norm(f.code).startsWith(key) && (norm(f.code).includes(key) || f.name.includes(q.trim())));
-  return [...starts.sort((a, b) => a.code.length - b.code.length), ...contains].slice(0, limit);
-}
-
 
 /* ── ก.ล.ต. Open API v2 (ทางการ) — ใช้เมื่อตั้งค่า SEC_API_KEY ใน Vercel ── */
 const SEC = "https://api.sec.or.th";
@@ -160,8 +124,8 @@ async function secSearch(q: string, limit: number): Promise<FundInfo[]> {
   return out.sort((a, b) => Number(norm(b.code).startsWith(key)) - Number(norm(a.code).startsWith(key)) || a.code.length - b.code.length).slice(0, limit);
 }
 
-/** แหล่งข้อมูล: ก.ล.ต. ถ้ามีคีย์ · ไม่งั้น Finnomena */
-export function fundSource() { return secKey() ? "sec" : "finnomena"; }
+/** แหล่งข้อมูลหลัก */
+export function fundSource() { return secKey() ? "sec" : "none"; }
 
 /** NAV ห่างจากวันนี้ (เวลาไทย) กี่วัน */
 export function navAgeDays(date: string, now = Date.now()): number {
@@ -169,32 +133,21 @@ export function navAgeDays(date: string, now = Date.now()): number {
   return Math.round((Date.parse(today) - Date.parse(date)) / 86400_000);
 }
 
-/** NAV ล่าสุด: ก.ล.ต. ก่อน · ถ้าข้อมูล ก.ล.ต. เก่ากว่า 1 วัน (ประกาศช้า/ระบบค้าง) ดู Finnomena ด้วยแล้วเลือกวันที่ใหม่กว่า
- *  (เคยเจอ ก.ล.ต. หยุดอัปเดตทั้งสัปดาห์ → NAV ค้าง ไม่ตรงแอปธนาคาร) */
-export async function fundNav(code: string, only?: "sec" | "finnomena"): Promise<FundNav | null> {
+/** NAV ล่าสุด: ก.ล.ต. ก่อน · ข้อมูล ก.ล.ต. เก่ากว่า 1 วัน (ประกาศช้า/ระบบค้าง) → ดูเว็บ บลจ. ด้วย แล้วเลือกวันที่ใหม่กว่า
+ *  (ธ.ค. 2569 ก.ล.ต. หยุดอัปเดตเป็นสัปดาห์ ขณะที่เว็บ บลจ./Settrade อัปเดตปกติ)
+ *  กันอ่านผิด: ค่าจากเว็บ บลจ. ต่างจากค่า ก.ล.ต. ล่าสุดเกิน 15% = ไม่ใช้ */
+export async function fundNav(code: string, only?: "sec" | "amc"): Promise<FundNav | null> {
   if (only === "sec") return secKey() ? secNav(code) : null;
-  if (only === "finnomena" || !secKey()) return finnomenaNav(code);
-  const sec = await secNav(code).catch(() => null);
+  if (only === "amc") return amcNav(code);
+  const sec = secKey() ? await secNav(code).catch(() => null) : null;
   if (sec && navAgeDays(sec.date) <= 1) return sec;
-  const fin = await finnomenaNav(code).catch(() => null);
-  if (!sec || !sec.date) return fin;
-  if (!fin || !fin.date || fin.date <= sec.date) return sec;
-  return { ...fin, code: sec.code, name: sec.name || fin.name };
+  const amc = await amcNav(code).catch(() => null);
+  if (!amc) return sec;
+  if (!sec) return amc;
+  if (amc.date <= sec.date || Math.abs(amc.nav / sec.nav - 1) > 0.15) return sec;
+  return { ...amc, code: sec.code, name: sec.name || amc.name };
 }
 
 export async function searchFunds(q: string, limit = 8): Promise<FundInfo[]> {
-  if (secKey()) return secSearch(q, limit);
-  return finnomenaSearch(q, limit);
-}
-
-async function finnomenaNav(code: string): Promise<FundNav | null> {
-  const f = await findFund(code);
-  if (!f) return null;
-  const res = await fetch(`${BASE}/v2/public/funds/${encodeURIComponent(f.id)}/latest`, { headers: HEADERS, next: { revalidate: 1800 }, signal: AbortSignal.timeout(8000) });
-  if (!res.ok) return null;
-  const d = (await res.json())?.data;
-  const nav = Number(d?.value);
-  if (!Number.isFinite(nav) || nav <= 0) return null;
-  const ch = Number(d?.d_change);
-  return { code: f.code, name: f.name, nav, date: String(d?.date ?? "").slice(0, 10), changePercent: Number.isFinite(ch) ? ch : null, source: "finnomena" };
+  return secKey() ? secSearch(q, limit) : [];
 }

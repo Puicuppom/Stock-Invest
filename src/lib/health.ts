@@ -5,6 +5,7 @@
 import { fetchLiveQuotes } from "./yahoo-quote";
 import { fetchFx } from "./valuation-currency";
 import { fundNav, navAgeDays } from "./fund";
+import { isCash, loadPortfolios } from "./portfolio-summary";
 import { getStockData } from "./stock-service";
 import { cloudConfig, readRow, writeRow, rowKey } from "./cloud-store";
 
@@ -37,7 +38,10 @@ export async function runChecks(): Promise<CheckResult[]> {
     timed("analysis", async () => { const d = await getStockData("MSFT", "US", { screening: true }); return (!!d && d.lastClose > 0) || "ไม่ได้ข้อมูล"; }),
     timed("fx", async () => { const f = await fetchFx("USD", "THB"); return (!!f && f.rate > 20 && f.rate < 60) || "ไม่ได้เรต"; }),
     timed("fund", async () => {
-      const n = await fundNav("K-USA-A(A)");
+      // เช็คกองที่ถืออยู่จริง (พอร์ตบาท) ก่อน · ไม่มีค่อยใช้ K-USA-A(A)
+      const held = await loadPortfolios().then(r => r.pfs.filter(p => p.cur === "THB").flatMap(p => p.assets)
+        .map(a => String(a.name ?? "").trim()).find(n => n && !isCash({ name: n }) && !/\.BK$/i.test(n))).catch(() => undefined);
+      const n = await fundNav(held || "K-USA-A(A)");
       if (!n || !(n.nav > 0)) return "ไม่ได้ NAV";
       // NAV เก่าเกิน 5 วัน (เผื่อเสาร์-อาทิตย์ + วันหยุด) = แหล่งข้อมูลค้าง
       return navAgeDays(n.date) <= 5 || `NAV ค้างตั้งแต่ ${n.date}`;
