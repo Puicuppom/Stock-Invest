@@ -101,6 +101,10 @@ interface V7ExtRow {
   /** รอบกลางคืน: ชื่อฟิลด์ตามแบบ pre/post ของ Yahoo (ยังไม่ส่งมา ณ 7 ธ.ค. 2569) */
   overnightMarketPrice?: number;
   overnightMarketTime?: number;
+  regularMarketPreviousClose?: number;
+  /** เปลี่ยนแปลงรวมทุกรอบจากราคาปิดวันก่อน — ช่วงรอบกลางคืน (สถานะ PREPRE) = ราคากลางคืนล่าสุด − ราคาปิดวันก่อน
+   *  (7 ธ.ค. 2569: NVDA 150.57 − 13.67 = 136.90 ตรงกับ "Overnight 136.92" บนเว็บ Yahoo) */
+  fulldayChange?: number;
 }
 
 export async function fetchExtendedQuote(resolvedSymbol: string): Promise<ExtendedQuote | null> {
@@ -133,7 +137,15 @@ export function pickExtended(row: V7ExtRow, nowSec = Date.now() / 1000): Extende
       : null;
   // ไม่ผูกกับชื่อสถานะ/เวลาตายตัว: เลือกราคานอกเวลาที่ "ใหม่กว่าราคาปิด" และล่าสุดที่สุด
   // → ตลาดเปลี่ยนเวลาเปิดปิด เวลาฤดูร้อน หรือเพิ่มรอบใหม่ ก็ยังแสดงถูก
-  const all = [make("pre", row.preMarketPrice, row.preMarketTime), make("post", row.postMarketPrice, row.postMarketTime), make("night", row.overnightMarketPrice, row.overnightMarketTime)]
+  // รอบกลางคืน: Yahoo ยังไม่มีช่องราคาโดยตรง → คิดจาก fulldayChange ตอนสถานะ PREPRE (ไม่มีเวลาซื้อขาย → ถือว่าล่าสุด)
+  let nightPrice = row.overnightMarketPrice, nightTime = row.overnightMarketTime;
+  const prev = row.regularMarketPreviousClose;
+  if (nightPrice == null && state === "PREPRE" && prev && prev > 0 && Number.isFinite(row.fulldayChange)) {
+    const p = Math.round((prev + row.fulldayChange!) * 10000) / 10000;
+    // เท่าราคาหลังปิดพอดี = ยังไม่มีซื้อขายกลางคืน (ตัวเลขคือราคาหลังปิดเดิม)
+    if (!(row.postMarketPrice && Math.abs(p - row.postMarketPrice) < 1e-6) && Math.abs(p - base) > 1e-6) { nightPrice = p; nightTime = nowSec; }
+  }
+  const all = [make("pre", row.preMarketPrice, row.preMarketTime), make("post", row.postMarketPrice, row.postMarketTime), make("night", nightPrice, nightTime)]
     .filter((x): x is ExtendedQuote => x != null);
   return all.sort((a, b) => b.time - a.time)[0] ?? null;
 }
