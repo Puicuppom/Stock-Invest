@@ -14,6 +14,8 @@ import EtfCard from "./EtfCard";
 import SignalSummary from "@/components/SignalSummary";
 import ScoreCard from "@/components/ScoreCard";
 import StageCard from "@/components/StageCard";
+import CandlePatternCard from "@/components/CandlePatternCard";
+import { findCandlePatterns } from "@/lib/candle-patterns";
 import { stageNow } from "@/lib/stage";
 import BacktestCard from "@/components/BacktestCard";
 import BuyPlanCard from "@/components/BuyPlanCard";
@@ -226,6 +228,7 @@ export default function StockApp() {
   const backtest = btState && rawData && btState.sym === rawData.resolvedSymbol ? btState.r : null;
   const doneCandles = useMemo(() => (rawData ? completedCandles(rawData) : []), [rawData]);
   const stage = useMemo(() => (doneCandles.length ? stageNow(doneCandles) : null), [doneCandles]);
+  const candlePats = useMemo(() => (selectedData ? findCandlePatterns(selectedData) : []), [selectedData]);
   const dca = useMemo(() => (doneCandles.length ? dcaTiming(doneCandles) : null), [doneCandles]);
   const curSign = selectedData?.market === "TH" ? "฿" : "$";
   const fmtMoney = useCallback((n: number) => `${curSign}${n.toFixed(2)}`, [curSign]);
@@ -476,6 +479,7 @@ export default function StockApp() {
 
       {tab === "overview" && score && <ScoreCard s={score} />}
       {tab === "overview" && stage && <StageCard stage={stage.stage} bars={stage.bars} />}
+      {tab === "overview" && selectedData && doneCandles.length >= 40 && <CandlePatternCard data={selectedData} patterns={candlePats} />}
       {tab === "overview" && selectedData && tradePlan && (
         <SignalSummary
           data={selectedData}

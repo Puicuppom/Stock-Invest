@@ -2465,3 +2465,30 @@ a.tg-tile, button.tg-tile { cursor: pointer; }
 .health-banner { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #3b2410; color: #fcd34d; font-size: .8rem; line-height: 1.4; border-bottom: 1px solid #f59e0b55; }
 .health-banner span { flex: 1; }
 .health-banner button { min-width: 32px; min-height: 32px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 1rem; cursor: pointer; }
+
+/* ---------- แท่งเทียน (รูปแบบ 5 วันล่าสุด) ---------- */
+.cp-card { --cp: var(--muted); margin: 12px 0; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--cp) 35%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--cp) 9%, transparent), var(--surface) 65%); overflow: hidden; }
+.cp-card.side-bull { --cp: var(--success); }
+.cp-card.side-bear { --cp: var(--danger); }
+.cp-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px 6px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cp-card.is-none .cp-head { padding-bottom: 12px; cursor: default; justify-content: space-between; }
+.cp-title { font-weight: 800; font-size: 14px; }
+.cp-none { color: var(--muted); font-size: 12.5px; }
+.cp-mini { flex: none; }
+.cp-mini line { stroke-width: 1.2; }
+.cp-mini .up line { stroke: var(--success); } .cp-mini .up rect { fill: var(--success); }
+.cp-mini .down line { stroke: var(--danger); } .cp-mini .down rect { fill: var(--danger); }
+.cp-mini .ctx { opacity: .3; }
+.cp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cp-main b { font-size: 14px; line-height: 1.35; }
+.cp-main small { color: var(--muted); font-size: 12px; }
+.cp-main small i { font-style: normal; opacity: .8; }
+.cp-stars { flex: none; color: #fbbf24; font-size: 15px; letter-spacing: 1px; }
+.cp-checks { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 2px 16px 12px; }
+.cp-checks li { font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--muted); }
+.cp-checks li.st-yes { color: var(--cp); background: color-mix(in srgb, var(--cp) 14%, transparent); }
+.cp-checks li.st-wait { color: #fbbf24; }
+.cp-more { padding: 0 16px 12px; font-size: 13px; }
+.cp-more p { margin: 0 0 8px; line-height: 1.45; }
+.cp-dim { color: var(--muted); font-size: 11.5px; }
+.cp-note { color: var(--muted); font-size: 11.5px; }
