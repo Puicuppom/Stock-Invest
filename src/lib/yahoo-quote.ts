@@ -134,6 +134,19 @@ export function pickExtended(row: V7ExtRow, nowSec = Date.now() / 1000): Extende
   return pre ?? post;
 }
 
+/** ข้อมูลดิบจาก Yahoo (ไว้ตรวจฟิลด์ใหม่ เช่น รอบซื้อขายกลางคืน) */
+export async function yahooRaw(symbol: string): Promise<{ quote: unknown; chart: unknown }> {
+  const { cookie, crumb } = await getYahooAuth();
+  const q = new URL("https://query1.finance.yahoo.com/v7/finance/quote");
+  q.searchParams.set("symbols", symbol); q.searchParams.set("crumb", crumb);
+  const quote = await fetch(q.toString(), { headers: { "User-Agent": USER_AGENT, Cookie: cookie }, cache: "no-store", signal: AbortSignal.timeout(6000) }).then(r => r.json()).catch(e => String(e));
+  const c = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=5m&range=2d&includePrePost=true`;
+  const chartJ = await fetch(c, { headers: { "User-Agent": USER_AGENT }, cache: "no-store", signal: AbortSignal.timeout(6000) }).then(r => r.json()).catch(e => String(e)) as { chart?: { result?: { meta?: unknown; timestamp?: number[]; indicators?: { quote?: { close?: (number | null)[] }[] } }[] } };
+  const r0 = typeof chartJ === "object" ? chartJ.chart?.result?.[0] : undefined;
+  const ts = r0?.timestamp ?? [], cl = r0?.indicators?.quote?.[0]?.close ?? [];
+  return { quote: (quote as { quoteResponse?: { result?: unknown[] } })?.quoteResponse?.result?.[0] ?? quote, chart: { meta: r0?.meta, last: ts.slice(-8).map((t, i) => [new Date(t * 1000).toISOString(), cl[cl.length - 8 + i]]) } };
+}
+
 /** ราคาแบบเร็วสำหรับ Watchlist — ดึงหลายตัวในคำขอเดียว */
 export interface LiveQuote {
   symbol: string;

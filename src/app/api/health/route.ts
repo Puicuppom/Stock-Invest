@@ -1,6 +1,7 @@
 import { guard } from "@/lib/api-auth";
 import { CHECK_NAME, healthTick, loadHealth } from "@/lib/health";
 import { readRow } from "@/lib/cloud-store";
+import { yahooRaw } from "@/lib/yahoo-quote";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -16,6 +17,8 @@ export async function GET(request: Request) {
     for (let i = 0; i < 3; i++) { const t = Date.now(); await readRow("__diag__").catch(() => null); ms.push(Date.now() - t); }
     return Response.json({ region: process.env.VERCEL_REGION ?? null, ms }, { headers: { "Cache-Control": "no-store" } });
   }
+  // ?diag=yahoo&s=NVDA → ข้อมูลดิบจาก Yahoo (ตรวจรอบซื้อขายใหม่/ฟิลด์ใหม่)
+  if (sp.get("diag") === "yahoo") return Response.json(await yahooRaw((sp.get("s") ?? "NVDA").slice(0, 15)), { headers: { "Cache-Control": "no-store" } });
   const run = sp.get("run") === "1";
   const state = run ? (await healthTick(Date.now(), true))?.state ?? null : await loadHealth();
   const down = (state?.down ?? []).map(id => ({ id, name: CHECK_NAME[id], detail: state?.results.find(r => r.id === id)?.detail ?? null }));
