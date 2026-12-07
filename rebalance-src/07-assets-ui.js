@@ -337,7 +337,7 @@ function extLineHtml(asset) {
     // มูลค่าที่เปลี่ยนจากราคาปิดปกติ ตามจำนวนหุ้นที่ถือ
     const extValue = (asset.shares || 0) * e.price * aFx(asset);
     const amt = extValue > 0 ? extValue - extValue / (1 + e.changePercent / 100) : 0;
-    return `<small class="cr-ext ${up ? 'gain' : 'loss'}" title="${e.session === 'pre' ? 'ราคาก่อนตลาดเปิด' : 'ราคาหลังตลาดปิด'}">${extIco(e.session)} ${fmtPx(e.price, asset)} <i class="cr-chg">${up ? '+' : ''}${fmt(e.changePercent, 2)}%</i>${amt ? `<em class="cr-amt"> (${up ? '+' : '−'}${fmtUsd(Math.abs(amt))})</em>` : ''}</small>`;
+    return `<small class="cr-ext ${up ? 'gain' : 'loss'}" title="ราคา${(EXT_LABEL[e.session] || EXT_LABEL.post)[1]}">${extIco(e.session)} ${fmtPx(e.price, asset)} <i class="cr-chg">${up ? '+' : ''}${fmt(e.changePercent, 2)}%</i>${amt ? `<em class="cr-amt"> (${up ? '+' : '−'}${fmtUsd(Math.abs(amt))})</em>` : ''}</small>`;
 }
 
 /** @param {Asset} asset */
@@ -371,7 +371,7 @@ function crPriceHtml(asset) {
     const e = pc.ext && pc.ext.price > 0 && Number.isFinite(pc.ext.changePercent) ? pc.ext : null;
     const price = e ? e.price : getPrice(asset.name);
     const pct = e ? e.changePercent : pc.changePercent;
-    const label = e ? (e.session === 'pre' ? 'ก่อนเปิด' : 'หลังปิด') : isFundAsset(asset) ? 'NAV' : pc.marketState === 'REGULAR' ? 'วันนี้' : 'ปิดล่าสุด';
+    const label = e ? (EXT_LABEL[e.session] || EXT_LABEL.post)[0] : isFundAsset(asset) ? 'NAV' : pc.marketState === 'REGULAR' ? 'วันนี้' : 'ปิดล่าสุด';
     const pxText = price > 0 ? fmtPx(price, asset) : (pc.error ? 'ไม่พบ' : '…');
     const chg = Number.isFinite(pct) ? `<small class="cr-pchg ${pct >= 0 ? 'gain' : 'loss'}"><span>${label}</span>${pct >= 0 ? '+' : ''}${fmt(pct, 2)}%</small>` : '';
     return `<b>${pxText}</b>${chg}`;
@@ -497,10 +497,13 @@ function appendAssetCard(list, payload) {
 
 /* โลโก้หุ้นจาก Financial Modeling Prep — โหลดไม่ได้ก็ลบรูปทิ้ง เหลือกล่องชื่อย่อเดิม */
 /* ไอคอนราคานอกเวลา (ไม่มีสี) · แบบเดียวกับหน้า Watchlist */
+const EXT_LABEL = { pre: ['ก่อนเปิด', 'ก่อนตลาดเปิด'], post: ['หลังปิด', 'หลังตลาดปิด'], night: ['กลางคืน', 'รอบซื้อขายกลางคืน'] };
 function extIco(session) {
-    const pre = session === 'pre';
-    const d = pre ? '<path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 2v5M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M8 6l4-4 4 4"/>' : '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>';
-    return `<svg class="ext-ico" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${pre ? 'ก่อนเปิด' : 'หลังปิด'}"><title>${pre ? 'ก่อนตลาดเปิด' : 'หลังตลาดปิด'}</title>${d}</svg>`;
+    const [short, long] = EXT_LABEL[session] || EXT_LABEL.post;
+    const d = session === 'pre' ? '<path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 2v5M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M8 6l4-4 4 4"/>'
+        : session === 'night' ? '<path d="M10 4a7 7 0 0 0 10 10 8 8 0 1 1-10-10z"/><path d="M18 2v4M16 4h4"/>'
+        : '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>';
+    return `<svg class="ext-ico" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${short}"><title>${long}</title>${d}</svg>`;
 }
 
 

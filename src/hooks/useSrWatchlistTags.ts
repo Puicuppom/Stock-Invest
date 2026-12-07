@@ -44,7 +44,7 @@ export interface ChipSignal {
   /** ราคาปิด ~1 เดือนล่าสุด สำหรับกราฟเส้นจิ๋ว */
   spark?: number[];
   /** % นี้มาจากราคาก่อนเปิด/หลังปิด */
-  extSession: "pre" | "post" | null;
+  extSession: "pre" | "post" | "night" | null;
   /** คะแนนหุ้น 1–10 (null = ข้อมูลน้อยเกินไป) */
   score?: number | null;
   scoreTone?: StockScore["tone"] | null;

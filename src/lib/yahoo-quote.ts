@@ -82,7 +82,8 @@ function normalizeV7Dividends(row: V7QuoteRow): YahooDividendFields | null {
 
 /** ราคานอกเวลาทำการ (หุ้นสหรัฐ) — เทียบกับราคาปิดของช่วงปกติล่าสุด */
 export interface ExtendedQuote {
-  session: "pre" | "post";
+  /** night = รอบกลางคืน (เริ่ม 6 ธ.ค. 2569: อา.–พฤ. 21:00–03:55 ET) */
+  session: "pre" | "post" | "night";
   price: number;
   changePercent: number;
   /** unix วินาที */
@@ -97,6 +98,9 @@ interface V7ExtRow {
   preMarketTime?: number;
   postMarketPrice?: number;
   postMarketTime?: number;
+  /** รอบกลางคืน: ชื่อฟิลด์ตามแบบ pre/post ของ Yahoo (ยังไม่ส่งมา ณ 7 ธ.ค. 2569) */
+  overnightMarketPrice?: number;
+  overnightMarketTime?: number;
 }
 
 export async function fetchExtendedQuote(resolvedSymbol: string): Promise<ExtendedQuote | null> {
@@ -123,15 +127,15 @@ export function pickExtended(row: V7ExtRow, nowSec = Date.now() / 1000): Extende
   if (!base || base <= 0) return null;
   const state = row.marketState ?? "";
   if (state === "REGULAR") return null;
-  const make = (session: "pre" | "post", price?: number, time?: number): ExtendedQuote | null =>
+  const make = (session: ExtendedQuote["session"], price?: number, time?: number): ExtendedQuote | null =>
     price != null && price > 0 && time != null && time > baseTime && nowSec - time < 16 * 3600
       ? { session, price, changePercent: (price / base - 1) * 100, time }
       : null;
   // ไม่ผูกกับชื่อสถานะ/เวลาตายตัว: เลือกราคานอกเวลาที่ "ใหม่กว่าราคาปิด" และล่าสุดที่สุด
   // → ตลาดเปลี่ยนเวลาเปิดปิด เวลาฤดูร้อน หรือเพิ่มรอบใหม่ ก็ยังแสดงถูก
-  const pre = make("pre", row.preMarketPrice, row.preMarketTime), post = make("post", row.postMarketPrice, row.postMarketTime);
-  if (pre && post) return pre.time >= post.time ? pre : post;
-  return pre ?? post;
+  const all = [make("pre", row.preMarketPrice, row.preMarketTime), make("post", row.postMarketPrice, row.postMarketTime), make("night", row.overnightMarketPrice, row.overnightMarketTime)]
+    .filter((x): x is ExtendedQuote => x != null);
+  return all.sort((a, b) => b.time - a.time)[0] ?? null;
 }
 
 /** ข้อมูลดิบจาก Yahoo (ไว้ตรวจฟิลด์ใหม่ เช่น รอบซื้อขายกลางคืน) */

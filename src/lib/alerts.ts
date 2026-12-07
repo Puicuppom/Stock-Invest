@@ -68,7 +68,7 @@ export async function runAlerts(opts: { dryRun?: boolean } = {}) {
   // ราคาสด + ราคาก่อนเปิด/หลังปิด ทีเดียวทั้งรายการ
   const live = new Map<string, LiveQuote>();
   try { for (const q of await fetchLiveQuotes(list.map(it => it.market === "TH" ? `${it.symbol}.BK` : it.symbol))) live.set(q.symbol.replace(/\.BK$/, ""), q); } catch { /* ใช้ราคาจากข้อมูลรายวันแทน */ }
-  type Snap = { sym: string; held: boolean; pct: number | null; ext: { pct: number; session: "pre" | "post" } | null; sup: number | null; res: number | null; market: "US" | "TH" };
+  type Snap = { sym: string; held: boolean; pct: number | null; ext: { pct: number; session: "pre" | "post" | "night" } | null; sup: number | null; res: number | null; market: "US" | "TH" };
   const snaps: Snap[] = [];
   await pool(list, 6, async it => {
     const id = `${it.symbol}:${it.market}`;
@@ -95,8 +95,8 @@ export async function runAlerts(opts: { dryRun?: boolean } = {}) {
     const ext = lq?.ext ? { pct: lq.ext.changePercent, session: lq.ext.session } : null;
     // ราคาก่อนเปิด/หลังปิดขยับแรง ≥5% → เตือนทันที
     if (ext && Math.abs(ext.pct) >= MOVE_PCT) alerts.push({ kind: "move", held: isHeld, key: `me:${id}:${day}:${ext.session}:${ext.pct > 0 ? "u" : "d"}`, url, g: ext.pct > 0 ? "up" : "down", order: -Math.abs(ext.pct),
-      chip: `${it.symbol} ${ext.pct > 0 ? "+" : "−"}${Math.abs(ext.pct).toFixed(1)}% (${ext.session === "pre" ? "ก่อนเปิด" : "หลังปิด"})`,
-      title: `${ext.pct > 0 ? "🚀" : "🔻"} ${it.symbol} ${ext.pct > 0 ? "+" : ""}${ext.pct.toFixed(2)}% ${ext.session === "pre" ? "ก่อนตลาดเปิด" : "หลังตลาดปิด"}`, body: `ราคา ${money(lq!.ext!.price, it.market)}${isHeld ? " · หุ้นในพอร์ต" : ""}` });
+      chip: `${it.symbol} ${ext.pct > 0 ? "+" : "−"}${Math.abs(ext.pct).toFixed(1)}% (${ext.session === "pre" ? "ก่อนเปิด" : ext.session === "night" ? "รอบกลางคืน" : "หลังปิด"})`,
+      title: `${ext.pct > 0 ? "🚀" : "🔻"} ${it.symbol} ${ext.pct > 0 ? "+" : ""}${ext.pct.toFixed(2)}% ${ext.session === "pre" ? "ก่อนตลาดเปิด" : ext.session === "night" ? "รอบกลางคืน" : "หลังตลาดปิด"}`, body: `ราคา ${money(lq!.ext!.price, it.market)}${isHeld ? " · หุ้นในพอร์ต" : ""}` });
     const sNear = findSrHits(data.pivot, data.zones, data.lastClose, "swing", SR_TOL);
     const supHit = sNear.find(h => h.kind === "support"), resHit = sNear.find(h => h.kind === "resistance");
     snaps.push({ sym: it.symbol, held: isHeld, pct: Number.isFinite(pct) ? pct : null, ext, sup: supHit?.level.price ?? null, res: resHit?.level.price ?? null, market: it.market });
@@ -213,7 +213,7 @@ export function dueSummary(now: number, sent: Record<string, number>): Slot | nu
   return null;
 }
 
-export function summaryOf(slot: Slot, snaps: { sym: string; held: boolean; pct: number | null; ext: { pct: number; session: "pre" | "post" } | null; sup: number | null; res: number | null; market: "US" | "TH" }[], cal: Alert[]): Note {
+export function summaryOf(slot: Slot, snaps: { sym: string; held: boolean; pct: number | null; ext: { pct: number; session: "pre" | "post" | "night" } | null; sup: number | null; res: number | null; market: "US" | "TH" }[], cal: Alert[]): Note {
   const fmt = (p: number) => `${p > 0 ? "+" : "−"}${Math.abs(p).toFixed(1)}%`;
   const lines: string[] = [];
   const top = <T,>(xs: T[], n: number) => xs.slice(0, n);
