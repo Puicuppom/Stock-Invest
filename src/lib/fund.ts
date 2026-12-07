@@ -127,11 +127,16 @@ async function secNav(code: string): Promise<FundNav | null> {
   const range = (from: number, to: number) => secGetAll<SecNav>(`/v2/fund/daily-info/nav?proj_id=${encodeURIComponent(f.projId)}&start_nav_date=${day(from)}&end_nav_date=${day(to)}&page_size=100`, 3600)
     .then(rows => rows.filter(r => Number(r.last_val) > 0 && r.nav_date));
   // ปกติ 12 วันล่าสุดพอ · แหล่งข้อมูลค้างนานกว่านั้น → ย้อนถึง 60 วัน (ยังมี NAV ล่าสุดที่รู้ ดีกว่าราคาหายทั้งกอง)
+  const pick = (rows: SecNav[]) => {
+    const classes = [...new Set(rows.map(r => norm(r.fund_class_name ?? "")))];
+    // คลาสที่ตรงรหัส > คลาส main > มีคลาสเดียว
+    return classes.includes(key) ? key : classes.includes("MAIN") ? "MAIN" : classes.length === 1 ? classes[0] : null;
+  };
   let all = await range(12, 0);
-  if (!all.length) all = await range(60, 13);
-  const classes = [...new Set(all.map(r => norm(r.fund_class_name ?? "")))];
-  // คลาสที่ตรงรหัส > คลาส main > มีคลาสเดียว
-  const want = classes.includes(key) ? key : classes.includes("MAIN") ? "MAIN" : classes.length === 1 ? classes[0] : null;
+  // ช่วงล่าสุดไม่มีคลาสนี้ หรือมีวันเดียว (คิด % เปลี่ยนไม่ได้) → ย้อนต่ออีก (ก.ล.ต. บางวันขาดบางคลาส)
+  const want0 = pick(all);
+  if (!want0 || all.filter(r => norm(r.fund_class_name ?? "") === want0).length < 2) all = all.concat(await range(60, 13));
+  const want = pick(all);
   if (want == null) return null;
   const rows = all.filter(r => norm(r.fund_class_name ?? "") === want).sort((a, b) => String(b.nav_date).localeCompare(String(a.nav_date)));
   const [last, prev] = rows;

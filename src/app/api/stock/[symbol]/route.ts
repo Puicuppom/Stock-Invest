@@ -26,7 +26,9 @@ export async function GET(
     const cacheControl = mode ? "public, s-maxage=120, stale-while-revalidate=600" : "public, s-maxage=60, stale-while-revalidate=300";
     // ปัดทศนิยมราคา (Yahoo ส่งมา 15 หลัก) → ข้อมูลเล็กลงเกือบครึ่ง โหลดเร็วขึ้น ค่าไม่เปลี่ยน
     const r = (v: number) => (Number.isFinite(v) ? (Math.abs(v) >= 1 ? Math.round(v * 1e4) / 1e4 : Math.round(v * 1e6) / 1e6) : v);
-    const candles = (keep && data.assetKind === "stock" ? data.candles.slice(-keep) : data.candles)
+    // ทองคำ (spot) ไม่ใช้ประวัติยาวในโหมด lite/screen (สัญญาณใช้ ≤ 1 ปี) · เดิมส่ง 10 ปี ~230 KB ทุกรอบ Watchlist
+    const trim = data.assetKind === "stock" || (mode != null && data.assetKind === "gold-spot");
+    const candles = (keep && trim ? data.candles.slice(-keep) : data.candles)
       .map(c => ({ ...c, open: r(c.open), high: r(c.high), low: r(c.low), close: r(c.close), volume: Math.round(c.volume) }));
     return NextResponse.json({ ...data, candles }, { headers: { "Cache-Control": cacheControl } });
   } catch (error) {

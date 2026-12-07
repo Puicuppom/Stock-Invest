@@ -47,6 +47,13 @@ function chan() {
 }
 export function publishPrices(q: Record<string, Partial<LivePrice>> | null | undefined) { chan(); apply(q, true); }
 export function getPrices(): Map_ { chan(); return load(); }
+/** ตลาดของทุกตัวปิดหมด (ไม่มีช่วงก่อน/หลังเปิด) → ราคาไม่ขยับ ดึงห่างลงเป็นนาทีละครั้ง (เดิมทุก 5 วิ ทั้งคืนและเสาร์-อาทิตย์)
+ *  คืนเวลาที่ควรพักก่อนดึงรอบถัดไป (ms) */
+export function closedPauseMs(quotes: Record<string, { marketState?: string | null }> | null | undefined): number {
+  const list = quotes ? Object.values(quotes) : [];
+  return list.length && list.every(q => q.marketState === "CLOSED") ? 60_000 : 0;
+}
+
 /** ราคาที่ดึงมาไม่เกิน maxAgeMs · ฝั่งเซิร์ฟเวอร์ได้ {} */
 export function freshPrices(maxAgeMs: number): Map_ {
   if (typeof window === "undefined") return {};

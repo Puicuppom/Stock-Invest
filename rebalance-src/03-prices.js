@@ -198,6 +198,9 @@ async function fetchLiveQuotes(render = true) {
             n++;
         }
         if (n) { lastLiveAt = Date.now(); savePriceCache(); }
+        // ตลาดของทุกตัวปิดหมด (กลางคืน/เสาร์-อาทิตย์) → ราคาไม่ขยับ ดึงนาทีละครั้งพอ (เดิมทุก 5 วิ)
+        const qs = quotes ? Object.values(quotes) : [];
+        if (qs.length && qs.every(q => q && q.marketState === 'CLOSED')) livePauseUntil = Date.now() + 60000;
     } catch {
         /* ใช้ราคาเดิม */
         livePauseUntil = Date.now() + 30000;

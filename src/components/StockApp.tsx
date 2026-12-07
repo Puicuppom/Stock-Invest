@@ -30,7 +30,7 @@ import { reversalTag } from "@/lib/reversal";
 import { chipSignalOf, getCachedStock, putCachedStock, useSrWatchlistTags, type WatchlistSrTags } from "@/hooks/useSrWatchlistTags";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { useSrMode } from "@/hooks/useSrMode";
-import { getPrices, priceKey, publishPrices, subscribePrices } from "@/lib/live-prices";
+import { closedPauseMs, getPrices, priceKey, publishPrices, subscribePrices } from "@/lib/live-prices";
 import { findSrHits } from "@/lib/sr-levels";
 import { computeTradePlan } from "@/lib/trade-plan";
 
@@ -165,7 +165,7 @@ export default function StockApp() {
         const j = r.ok ? await r.json() : null;
         const q = j?.quotes?.[id] ?? j?.quotes?.[id.toUpperCase()];
         if (!alive) return;
-        if (q && q.price > 0) { publishPrices({ [id]: q }); setLiveQ({ id, price: q.price, changePercent: q.changePercent ?? 0, ext: q.ext ?? null }); pauseUntil = 0; }
+        if (q && q.price > 0) { publishPrices({ [id]: q }); setLiveQ({ id, price: q.price, changePercent: q.changePercent ?? 0, ext: q.ext ?? null }); pauseUntil = Date.now() + closedPauseMs({ q }); }
         else if (!r.ok) pauseUntil = Date.now() + 30000;
       } catch { pauseUntil = Date.now() + 30000; }
       finally { inflight = false; }

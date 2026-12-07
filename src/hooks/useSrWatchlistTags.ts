@@ -13,7 +13,7 @@ import { appToast, nowHHMM } from "@/lib/app-toast";
 import { stockScore, type StockScore } from "@/lib/stock-score";
 import { stageNow, type Stage } from "@/lib/stage";
 import { completedCandles } from "@/lib/screener";
-import { getPrices, publishPrices, subscribePrices } from "@/lib/live-prices";
+import { closedPauseMs, getPrices, publishPrices, subscribePrices } from "@/lib/live-prices";
 
 /** แจ้งครั้งเดียวต่อการเปิดเว็บ เมื่อราคาสดชุดแรกมาถึง */
 let announcedOpen = false;
@@ -188,7 +188,7 @@ export function useSrWatchlistTags({
       inflight = false;
       if (!alive) return;
       if (!silent) setRefreshing(false);
-      pauseUntil = q ? 0 : Date.now() + QUOTE_BACKOFF_MS;
+      pauseUntil = q ? (closedPauseMs(q) ? Date.now() + closedPauseMs(q) : 0) : Date.now() + QUOTE_BACKOFF_MS;
       if (q) {
         publishPrices(q);
         setQuotes(prev => ({ ...prev, ...q })); setUpdatedAt(Date.now());

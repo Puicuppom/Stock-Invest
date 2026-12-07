@@ -39,3 +39,24 @@ describe("fundNav", () => {
     expect((await fundNav("K-USA-A(A)"))?.source).toBe("sec");
   });
 });
+
+describe("fundNav: ก.ล.ต. ขาดบางคลาสในช่วงล่าสุด", () => {
+  it("ช่วง 12 วันล่าสุดมีแต่คลาสอื่น → ย้อนหาคลาสที่ต้องการจากช่วงก่อนหน้า", async () => {
+    vi.stubEnv("SEC_API_KEY", "k");
+    vi.stubGlobal("fetch", async (url: string) => {
+      const u = String(url);
+      const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200 });
+      if (u.includes("general-info/profiles")) return json({ items: [{ proj_id: "P1", proj_abbr_name: "K-USA", fund_class_name: "K-USA-A(A)", proj_name_th: "x", fund_status: "Registered" }, { proj_id: "P1", proj_abbr_name: "K-USA", fund_class_name: "K-USA-SSF", proj_name_th: "x", fund_status: "Registered" }] });
+      if (u.includes("daily-info/nav")) {
+        const recent = new URL(u).searchParams.get("end_nav_date") === daysAgo(0);
+        return json({ items: recent
+          ? [{ fund_class_name: "K-USA-SSF", nav_date: daysAgo(10), last_val: 13.3 }, { fund_class_name: "K-USA-A(D)", nav_date: daysAgo(10), last_val: 9.9 }]
+          : [{ fund_class_name: "K-USA-A(A)", nav_date: daysAgo(14), last_val: 14.0 }, { fund_class_name: "K-USA-A(A)", nav_date: daysAgo(13), last_val: 14.7 }] });
+      }
+      return json({});
+    });
+    const n = await fundNav("K-USA-A(A)", "sec");
+    expect(n).toMatchObject({ nav: 14.7, date: daysAgo(13) });
+    expect(n?.changePercent).toBeCloseTo(5, 0);
+  });
+});

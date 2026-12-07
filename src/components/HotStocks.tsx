@@ -9,7 +9,7 @@ import type { WatchlistSignals } from "@/hooks/useSrWatchlistTags";
 import StockLogo from "./StockLogo";
 import { StarIcon } from "./Icons";
 import { appToast, nowHHMM } from "@/lib/app-toast";
-import { freshPrices, publishPrices, subscribePrices } from "@/lib/live-prices";
+import { closedPauseMs, freshPrices, publishPrices, subscribePrices } from "@/lib/live-prices";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { fetchHot, hotKey, parseHot, readHot, HOT_FRESH_MS, type HotMarket } from "@/lib/hot-cache";
 
@@ -74,7 +74,7 @@ export default function HotStocks() {
         const r = await fetch(`/api/quotes?items=${encodeURIComponent(liveKey)}`, { cache: "no-store" });
         const j = r.ok ? await r.json() : null;
         if (!alive) return;
-        if (j?.quotes) { publishPrices(j.quotes); setLive(prev => ({ ...prev, ...j.quotes })); }
+        if (j?.quotes) { publishPrices(j.quotes); setLive(prev => ({ ...prev, ...j.quotes })); pauseUntil = Date.now() + closedPauseMs(j.quotes); }
         else pauseUntil = Date.now() + 30000;
       } catch { pauseUntil = Date.now() + 30000; }
       finally { inflight = false; }

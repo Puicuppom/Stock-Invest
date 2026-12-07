@@ -27,11 +27,13 @@ export function attachTokenToApi(getToken: () => Promise<string | null>) {
       const url = new URL(u, location.href);
       if (url.origin === location.origin && PRIVATE_API.test(url.pathname)) {
         const token = await getToken();
+        const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
         if (token) {
-          const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
           if (!headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
           return orig(input, { ...init, headers });
         }
+        // ยังไม่ล็อกอิน: เซิร์ฟเวอร์ตอบ 401 แน่นอน → ตอบเองเลย ไม่ยิงซ้ำทุก 30 วิ/1 นาทีให้เปลืองเน็ต
+        if (!headers.has("Authorization")) return new Response(JSON.stringify({ error: "ต้องเข้าสู่ระบบก่อน" }), { status: 401, headers: { "Content-Type": "application/json" } });
       }
     } catch { /* ไม่แนบ */ }
     return orig(input, init);
