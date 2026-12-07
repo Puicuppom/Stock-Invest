@@ -91,7 +91,7 @@ function useAutoScroll(ref: React.RefObject<HTMLDivElement | null>, count: numbe
       el.removeEventListener("pointerdown", onDown); window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp);
       el.removeEventListener("click", onClick, true); el.removeEventListener("mouseenter", onEnter); el.removeEventListener("mousemove", onEnter);
     };
-  }, [ref, enabled]);
+  }, [ref, count]);
 }
 
 export default function MarketStrip() {
