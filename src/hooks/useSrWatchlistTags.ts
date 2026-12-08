@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useHydrated } from "@/hooks/useClientStore";
 import type { LiveQuote } from "@/lib/yahoo-quote";
 import { findSrHits, type SrHit } from "@/lib/sr-levels";
+import { unpackStock } from "@/lib/candle-pack";
 import type { SrMode, StockData, WatchlistItem } from "@/lib/types";
 import { watchlistId } from "@/lib/watchlist-id";
 import { analyzeTrend, type TrendKind } from "@/lib/trend";
@@ -84,11 +85,11 @@ export const putCachedStock = (id: string, data: StockData) => { stockCache.set(
 
 async function fetchStock(item: WatchlistItem): Promise<StockData | null> {
   // lite = ราคาย้อนหลัง ~1.5 ปี (พอสำหรับสัญญาณ) โหลดเร็วกว่าชุดเต็ม 10 ปี
-  const params = new URLSearchParams({ market: item.market, mode: "lite" });
+  const params = new URLSearchParams({ market: item.market, mode: "lite", pack: "1" });
   // ตัดที่ 25 วิ: เน็ตค้าง/เซิร์ฟเวอร์ช้า ไม่ให้คิวสัญญาณติดทั้งรายการ
   const res = await fetch(`/api/stock/${encodeURIComponent(item.symbol)}?${params}`, { signal: AbortSignal.timeout(25_000) });
   if (!res.ok) return null;
-  const data = (await res.json()) as StockData;
+  const data = unpackStock((await res.json()) as StockData);
   stockCache.set(watchlistId(item), data);
   return data;
 }

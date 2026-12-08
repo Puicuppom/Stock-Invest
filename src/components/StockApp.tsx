@@ -16,6 +16,7 @@ import ScoreCard from "@/components/ScoreCard";
 import StageCard from "@/components/StageCard";
 import CandlePatternCard from "@/components/CandlePatternCard";
 import { findCandlePatterns } from "@/lib/candle-patterns";
+import { unpackStock } from "@/lib/candle-pack";
 import { stageNow } from "@/lib/stage";
 import BacktestCard from "@/components/BacktestCard";
 import BuyPlanCard from "@/components/BuyPlanCard";
@@ -324,9 +325,9 @@ export default function StockApp() {
       // คำขอเดียวกันที่กำลังโหลดอยู่ (เช่น สลับแท็บกลับมาเร็ว ๆ) → รอผลเดียวกัน ไม่ยิงซ้ำ
       let p = manual ? undefined : fullInflight.get(reqId);
       if (!p) {
-        const params = new URLSearchParams({ market: item.market });
+        const params = new URLSearchParams({ market: item.market, pack: "1" });
         p = fetch(`/api/stock/${encodeURIComponent(item.symbol)}?${params}`)
-          .then(async r => ({ ok: r.ok, json: await r.json() }));
+          .then(async r => ({ ok: r.ok, json: unpackStock(await r.json()) }));
         fullInflight.set(reqId, p);
         const mine = p;
         void mine.finally(() => { if (fullInflight.get(reqId) === mine) fullInflight.delete(reqId); }).catch(() => {});

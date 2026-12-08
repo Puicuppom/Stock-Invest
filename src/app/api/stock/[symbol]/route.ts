@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStockData } from "@/lib/stock-service";
+import { packCandles } from "@/lib/candle-pack";
 
 /** จำนวนแท่งรายวันที่หน้าวิเคราะห์ต้องใช้ (ทดสอบใน tests/history-trim.test.ts ว่าผลการ์ดไม่เปลี่ยน) */
 const FULL_BARS = 756;
@@ -30,6 +31,9 @@ export async function GET(
     const trim = data.assetKind === "stock" || (mode != null && data.assetKind === "gold-spot");
     const candles = (keep && trim ? data.candles.slice(-keep) : data.candles)
       .map(c => ({ ...c, open: r(c.open), high: r(c.high), low: r(c.low), close: r(c.close), volume: Math.round(c.volume) }));
+    // ?pack=1 → แท่งราคาแบบคอลัมน์ (เล็กลง ~45%) · ไม่ส่ง pack = แบบเดิม (ไคลเอนต์เก่า/แอปอื่นยังใช้ได้)
+    const cp = request.nextUrl.searchParams.get("pack") === "1" ? packCandles(candles) : null;
+    if (cp) { const { candles: _drop, ...rest } = { ...data, candles }; void _drop; return NextResponse.json({ ...rest, cp }, { headers: { "Cache-Control": cacheControl } }); }
     return NextResponse.json({ ...data, candles }, { headers: { "Cache-Control": cacheControl } });
   } catch (error) {
     const message =
