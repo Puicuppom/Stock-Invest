@@ -119,8 +119,20 @@ const analyzedAt: Record<string, number> = (() => {
 })();
 const inflightFull = new Set<string>();
 
-async function fetchQuotes(items: WatchlistItem[]): Promise<WatchlistQuotes | null> {
+/** ใช้ hook นี้ 2 ที่ (หน้า Watchlist + การ์ดวันนี้) → คำขอรายการเดียวกันภายใน 4 วิ ใช้ผลร่วมกัน ไม่ยิงซ้ำ */
+const QUOTE_SHARE_MS = 4_000;
+let lastQuotes: { key: string; at: number; p: Promise<WatchlistQuotes | null> } | null = null;
+
+function fetchQuotes(items: WatchlistItem[]): Promise<WatchlistQuotes | null> {
   const q = items.map(it => `${encodeURIComponent(it.symbol)}:${it.market}`).join(",");
+  const now = Date.now();
+  if (lastQuotes && lastQuotes.key === q && now - lastQuotes.at < QUOTE_SHARE_MS) return lastQuotes.p;
+  const p = fetchQuotesNow(q);
+  lastQuotes = { key: q, at: now, p };
+  return p;
+}
+
+async function fetchQuotesNow(q: string): Promise<WatchlistQuotes | null> {
   try {
     // ตัดที่ 12 วิ: ถ้าค้าง ราคาจะไม่หยุดอัปเดตถาวร (เดิม inflight ค้าง = ราคาค้างทั้งหน้า)
     const res = await fetch(`/api/quotes?items=${q}`, { cache: "no-store", signal: AbortSignal.timeout(12_000) });
