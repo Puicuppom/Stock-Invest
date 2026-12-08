@@ -2510,5 +2510,6 @@ a.tg-tile, button.tg-tile { cursor: pointer; }
 .mk-spark .fill { opacity: .16; } .mk-spark.up .fill { fill: var(--success); } .mk-spark.down .fill { fill: var(--danger); }
 
 /* แถบวิ่ง: ไม่ snap (ไม่งั้นกระตุก) · ลากด้วยเมาส์ได้ */
-.mk-strip.is-ticker { scroll-snap-type: none; cursor: grab; user-select: none; -webkit-user-select: none; }
-.mk-strip.is-ticker.is-drag { cursor: grabbing; }
+.is-ticker { scroll-snap-type: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.is-ticker.is-drag { cursor: grabbing; }
+.is-ticker.is-drag * { pointer-events: none; }

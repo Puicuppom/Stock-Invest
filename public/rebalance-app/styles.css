@@ -2349,3 +2349,8 @@ html body #today-card.td-card { margin-top: 8px !important; }
 @media (pointer: coarse) {
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea { font-size: max(16px, 1em) !important; }
 }
+
+/* แถบวิ่ง (การ์ดวันนี้ทำอะไรดี) · ลากด้วยเมาส์ได้ */
+.td-glance.is-ticker { scroll-snap-type: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.td-glance.is-ticker.is-drag { cursor: grabbing; }
+.td-glance.is-ticker.is-drag * { pointer-events: none; }

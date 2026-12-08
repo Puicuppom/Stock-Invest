@@ -75,19 +75,62 @@ function tdRelDay(iso, now) {
     if (d === 1) return 'พรุ่งนี้';
     return ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'][new Date(iso + 'T00:00:00Z').getUTCDay()];
 }
+/* แถบภาพรวมแบบวิ่งเอง (เหมือนหน้าข่าวเด่น): ตลาด US · ประกาศถัดไป · หุ้นขยับแรงสูงสุด 3 ตัว
+ * ซ้ำ 4 ชุดให้วนต่อเนื่อง · ปัด/ลาก/หมุนล้อเลื่อนเองได้ · ชี้เมาส์ค้าง = หยุด (ตรรกะเดียวกับ src/hooks/useAutoScroll.ts) */
+const TD_REPS = 4;
+let tdTickCount = 0;
 function tdGlanceHtml(v) {
     const now = Date.now(), mk = tdMarketClock(now);
     const nx = v.glance?.next && v.glance.next.at > now - 3600000 ? v.glance.next : null;
-    const mv = v.glance?.movers?.[0] || null;
+    const movers = (v.glance?.movers || []).slice(0, 3);
     const go = url => `try{(window.top||window).location.href='${url}'}catch(e){location.href='${url}'}`;
-    return `<div class="td-glance">
-        <div class="tg-tile${mk.open ? ' on' : ''}"><small><i class="tg-dot"></i>${mk.label}</small><b>${mk.text}</b></div>
-        ${nx ? `<button type="button" class="tg-tile" onclick="${go('/screener')}"><small>📅 ${tdRelDay(nx.day, now)}${nx.time ? ' ' + nx.time : ''}</small><b>${tdEsc(nx.title)}</b></button>`
-             : ''}
-        ${mv ? `<button type="button" class="tg-tile" onclick="todayTap('${tdEsc(mv.id)}','watch')"><small>🔥</small><b>${tdEsc(mv.symbol)} <span class="${mv.pct >= 0 ? 'up' : 'down'}">${mv.pct >= 0 ? '+' : ''}${mv.pct.toFixed(1)}%</span></b></button>`
-             : ''}
-    </div>`;
+    const set = rep => {
+        const hide = rep ? ' aria-hidden="true" tabindex="-1"' : '';
+        return `<div class="tg-tile${mk.open ? ' on' : ''}"${rep ? ' aria-hidden="true"' : ''}><small><i class="tg-dot"></i>${mk.label}</small><b>${mk.text}</b></div>`
+            + (nx ? `<button type="button" class="tg-tile"${hide} onclick="${go('/screener')}"><small>📅 ${tdRelDay(nx.day, now)}${nx.time ? ' ' + nx.time : ''}</small><b>${tdEsc(nx.title)}</b></button>` : '')
+            + movers.map(mv => `<button type="button" class="tg-tile"${hide} onclick="todayTap('${tdEsc(mv.id)}','watch')"><small>🔥</small><b>${tdEsc(mv.symbol)} <span class="${mv.pct >= 0 ? 'up' : 'down'}">${mv.pct >= 0 ? '+' : ''}${mv.pct.toFixed(1)}%</span></b></button>`).join('');
+    };
+    tdTickCount = 1 + (nx ? 1 : 0) + movers.length;
+    const loop = tdTickCount >= 2;
+    return `<div class="td-glance${loop ? ' is-ticker' : ''}" id="td-glance">${loop ? Array.from({ length: TD_REPS }, (_, r) => set(r)).join('') : set(0)}</div>`;
 }
+/* ตัววิ่ง: ตัวเดียวทั้งหน้า · การ์ดวาดใหม่ทุกนาที → จำตำแหน่งแล้วเกาะแถบใหม่ต่อ */
+const tdTick = { el: null, pos: 0, hold: 0, down: false, dragX: 0, dragStart: 0, moved: false, last: 0, raf: 0 };
+function tdTickPeriod(el) { const a = el.children[0], b = el.children[tdTickCount]; return a && b ? b.offsetLeft - a.offsetLeft : 0; }
+function tdTickWrap() {
+    const el = tdTick.el, p = el ? tdTickPeriod(el) : 0;
+    if (!p) return;
+    if (el.scrollLeft >= p) el.scrollLeft -= p; else if (el.scrollLeft <= 0) el.scrollLeft += p;
+    tdTick.pos = el.scrollLeft;
+}
+function tdTickHold() { tdTick.hold = performance.now() + 2500; }
+function tdTickAttach() {
+    const el = document.getElementById('td-glance');
+    if (!el || !el.classList.contains('is-ticker')) { tdTick.el = null; return; }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    el.scrollLeft = tdTick.pos; tdTick.pos = el.scrollLeft; tdTick.el = el;
+    el.addEventListener('touchstart', tdTickHold, { passive: true });
+    el.addEventListener('touchmove', tdTickHold, { passive: true });
+    el.addEventListener('mouseenter', tdTickHold); el.addEventListener('mousemove', tdTickHold);
+    el.addEventListener('scroll', () => { if (Math.abs(el.scrollLeft - tdTick.pos) > 2) { tdTickHold(); tdTickWrap(); } }, { passive: true });
+    el.addEventListener('wheel', e => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (!d) return; e.preventDefault(); el.scrollLeft += d; tdTickWrap(); tdTickHold(); }, { passive: false });
+    el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) { tdTickHold(); return; } tdTick.down = true; tdTick.moved = false; tdTick.dragX = e.clientX; tdTick.dragStart = el.scrollLeft; el.classList.add('is-drag'); });
+    el.addEventListener('click', e => { if (tdTick.moved) { e.preventDefault(); e.stopPropagation(); tdTick.moved = false; } }, true);
+    if (!tdTick.raf) tdTick.raf = requestAnimationFrame(tdTickStep);
+}
+function tdTickStep(t) {
+    const dt = tdTick.last ? Math.min(100, t - tdTick.last) : 0;
+    tdTick.last = t;
+    const el = tdTick.el;
+    if (el && el.isConnected && !tdTick.down && t > tdTick.hold && !document.hidden) {
+        tdTick.pos += 28 * dt / 1000;
+        el.scrollLeft = tdTick.pos;
+        if (el.scrollLeft >= tdTickPeriod(el)) tdTickWrap();
+    }
+    tdTick.raf = requestAnimationFrame(tdTickStep);
+}
+window.addEventListener('pointermove', e => { const el = tdTick.el; if (!tdTick.down || !el) return; const dx = e.clientX - tdTick.dragX; if (Math.abs(dx) > 3) tdTick.moved = true; el.scrollLeft = tdTick.dragStart - dx; tdTickWrap(); tdTick.dragStart = el.scrollLeft + dx; });
+window.addEventListener('pointerup', () => { if (!tdTick.down) return; tdTick.down = false; tdTick.el?.classList.remove('is-drag'); tdTickHold(); });
 setInterval(() => { if (todayView && !document.hidden) renderTodayCard(); }, 60000);
 
 let todaySel = null;
@@ -131,6 +174,7 @@ function renderTodayCard() {
         ${tdGlanceHtml(v)}`;
     el.classList.toggle('has-acts', !!acts);
     el.hidden = false;
+    tdTickAttach();
 }
 function setTodayView(v) { todayView = tdNorm(v); renderTodayCard(); }
 try { new BroadcastChannel('investpui-today').onmessage = e => setTodayView(e.data); } catch { /* ignore */ }

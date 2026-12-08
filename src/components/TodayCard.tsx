@@ -1,6 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNow } from "@/hooks/useClientStore";
+import { useAutoScroll } from "@/hooks/useAutoScroll";
 import type { WatchlistSignals, WatchlistSrTags, WatchlistQuotes } from "@/hooks/useSrWatchlistTags";
 import { useTodayView } from "@/hooks/useTodayView";
 import type { TodayViewItem, TodayView } from "@/lib/today-view";
@@ -71,22 +72,31 @@ export function relDay(iso: string, now = Date.now()): string {
   return WD[new Date(`${iso}T00:00:00Z`).getUTCDay()];
 }
 
-/** แถบภาพรวม 3 ช่อง: ตลาด US · ประกาศถัดไป · หุ้นในพอร์ตที่ขยับแรงสุด */
+/** แถบภาพรวมแบบวิ่งเอง (เหมือนหน้าข่าวเด่น): ตลาด US · ประกาศถัดไป · หุ้นในพอร์ตที่ขยับแรง (สูงสุด 3 ตัว)
+ *  ปัด/ลาก/หมุนล้อเลื่อนเองได้ · ชี้เมาส์ค้าง = หยุด */
+const GLANCE_REPS = 4;   // ชิ้นน้อย → ซ้ำหลายชุดให้ยาวพอวนต่อเนื่องแม้จอกว้าง
 function Glance({ v, onOpen }: { v: TodayView; onOpen: (id: string) => void }) {
   const now = useNow(60_000);
-  if (now == null) return null;
-  const mk = usMarketClock(now);
-  const nx = v.glance?.next && v.glance.next.at > now - 3600_000 ? v.glance.next : null;
-  const mv = v.glance?.movers?.[0] ?? null;
+  const ref = useRef<HTMLDivElement>(null);
+  const mk = now == null ? null : usMarketClock(now);
+  const nx = now != null && v.glance?.next && v.glance.next.at > now - 3600_000 ? v.glance.next : null;
+  const movers = (v.glance?.movers ?? []).slice(0, 3);
+  const count = (mk ? 1 : 0) + (nx ? 1 : 0) + movers.length;
+  useAutoScroll(ref, count >= 2 ? count : 0);
+  if (!mk || now == null) return null;
+  const set = (rep: number) => {
+    const hide = rep > 0 || undefined;
+    return [
+      <div key={`mk${rep}`} aria-hidden={hide} className={`tg-tile${mk.open ? " on" : ""}`}><small><i className="tg-dot" />{mk.label}</small><b>{mk.text}</b></div>,
+      nx ? <a key={`nx${rep}`} aria-hidden={hide} tabIndex={hide ? -1 : undefined} className="tg-tile" href="/screener"><small>📅 {relDay(nx.day, now)}{nx.time ? ` ${nx.time}` : ""}</small><b>{nx.title}</b></a> : null,
+      ...movers.map(mv => (
+        <button key={`mv${mv.id}${rep}`} aria-hidden={hide} tabIndex={hide ? -1 : undefined} type="button" className="tg-tile" onClick={() => onOpen(mv.id)}><small>🔥</small><b>{mv.symbol} <span className={mv.pct >= 0 ? "up" : "down"}>{mv.pct >= 0 ? "+" : ""}{mv.pct.toFixed(1)}%</span></b></button>
+      )),
+    ].filter(Boolean);
+  };
   return (
-    <div className="td-glance">
-      <div className={`tg-tile${mk.open ? " on" : ""}`}><small><i className="tg-dot" />{mk.label}</small><b>{mk.text}</b></div>
-      {nx ? (
-        <a className="tg-tile" href="/screener"><small>📅 {relDay(nx.day, now)}{nx.time ? ` ${nx.time}` : ""}</small><b>{nx.title}</b></a>
-      ) : null}
-      {mv ? (
-        <button type="button" className="tg-tile" onClick={() => onOpen(mv.id)}><small>🔥</small><b>{mv.symbol} <span className={mv.pct >= 0 ? "up" : "down"}>{mv.pct >= 0 ? "+" : ""}{mv.pct.toFixed(1)}%</span></b></button>
-      ) : null}
+    <div className={`td-glance${count >= 2 ? " is-ticker" : ""}`} ref={ref}>
+      {count >= 2 ? Array.from({ length: GLANCE_REPS }, (_, r) => set(r)) : set(0)}
     </div>
   );
 }
