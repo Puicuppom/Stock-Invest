@@ -29,6 +29,9 @@ export default function RebalanceHost() {
 
   useEffect(() => {
     if (kept) return;
+    // โหมดประหยัดเน็ต (Data Saver) หรือเน็ตช้า → ไม่โหลดล่วงหน้า (โหลดตอนกดเข้าหน้าปรับพอร์ตแทน)
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? "")) return;
     // โหลดล่วงหน้าเมื่อเครื่องว่าง (ไม่แย่งหน้าแรก)
     const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
     const t = window.setTimeout(() => { if (ric) ric(() => setKept(true), { timeout: 4000 }); else setKept(true); }, 3500);

@@ -24,7 +24,9 @@ import DcaTimingCard from "@/components/DcaTimingCard";
 import { dcaTiming } from "@/lib/dca-timing";
 import { backtestSignals } from "@/lib/backtest";
 import { stockScore } from "@/lib/stock-score";
-import StockChart from "@/components/StockChart";
+import dynamic from "next/dynamic";
+// กราฟ (lightweight-charts ~150 KB) โหลดเฉพาะตอนเปิดแท็บกราฟ · หน้า Watchlist/ภาพรวมไม่ต้องโหลด
+const StockChart = dynamic(() => import("@/components/StockChart"), { ssr: false, loading: () => <div className="chart-loading-ph" style={{ height: 360 }} /> });
 import WatchlistList from "@/components/WatchlistList";
 import { useSrTagSettings } from "@/hooks/useSrTagSettings";
 import { reversalTag } from "@/lib/reversal";
@@ -367,6 +369,12 @@ export default function StockApp() {
   };
 
 
+  // เปิดหน้าวิเคราะห์แล้ว → โหลดโค้ดกราฟล่วงหน้าตอนเครื่องว่าง (กดแท็บกราฟแล้วขึ้นทันที)
+  useEffect(() => {
+    if (view !== "detail") return;
+    const t = window.setTimeout(() => { void import("@/components/StockChart"); }, 1500);
+    return () => window.clearTimeout(t);
+  }, [view]);
   // แสดงข้อมูลที่ Watchlist โหลดไว้ทันที (ปรับระหว่างเรนเดอร์ตอนเปลี่ยนหุ้น) แล้วโหลดชุดเต็มตามมาใน effect
   const activeId = activeItem ? watchlistId(activeItem) : null;
   const [seededFor, setSeededFor] = useState<string | null>(null);

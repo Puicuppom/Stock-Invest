@@ -288,7 +288,8 @@ setInterval(() => {
     if (rbLive()) fetchPrices(false, true);
 }, 600000);
 document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && Date.now() - lastLiveAt > 15000) fetchLiveQuotes();
+    // หน้าปรับพอร์ตซ่อนอยู่ (โหลดไว้ล่วงหน้า) → ไม่ดึง · กลับมาเปิดแท็บค่อยดึงตอนแสดง (ข้อความ rbActive)
+    if (rbLive() && Date.now() - lastLiveAt > 15000) fetchLiveQuotes();
 });
 
 let toastTimer = null;

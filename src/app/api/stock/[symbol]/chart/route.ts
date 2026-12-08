@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { packCandles } from "@/lib/candle-pack";
 import {
+  chartFetchConfig,
   CHART_TIME_RANGES,
   DEFAULT_CHART_RANGE,
   type ChartTimeRange,
@@ -36,7 +38,13 @@ export async function GET(
       return NextResponse.json({ error: "No chart data" }, { status: 404 });
     }
 
-    return NextResponse.json({ candles, timeRange });
+    // ปัดทศนิยม (Yahoo ส่ง 15 หลัก) · ?pack=1 + แท่งรายวัน/สัปดาห์ → แบบคอลัมน์ · CDN จำ: รายวัน 10 นาที / ระหว่างวัน 1 นาที
+    const r = (v: number) => (Number.isFinite(v) ? (Math.abs(v) >= 1 ? Math.round(v * 1e4) / 1e4 : Math.round(v * 1e6) / 1e6) : v);
+    const rounded = candles.map(c => ({ ...c, open: r(c.open), high: r(c.high), low: r(c.low), close: r(c.close), volume: Math.round(c.volume) }));
+    const intraday = chartFetchConfig(timeRange).intraday;
+    const headers = { "Cache-Control": intraday ? "public, s-maxage=60, stale-while-revalidate=300" : "public, s-maxage=600, stale-while-revalidate=3600" };
+    const cp = request.nextUrl.searchParams.get("pack") === "1" ? packCandles(rounded) : null;
+    return NextResponse.json(cp ? { cp, timeRange } : { candles: rounded, timeRange }, { headers });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to fetch chart data";

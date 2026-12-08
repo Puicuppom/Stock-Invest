@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStoredValue, writeStored } from "@/hooks/useClientStore";
+import { unpackStock } from "@/lib/candle-pack";
 import {
   AreaSeries,
   CandlestickSeries,
@@ -151,6 +152,7 @@ export default function StockChart({
         const params = new URLSearchParams({
           market,
           timeRange,
+          pack: "1",
         });
         const res = await fetch(
           `/api/stock/${encodeURIComponent(symbol)}/chart?${params}`
@@ -162,7 +164,7 @@ export default function StockChart({
         }
 
         if (!cancelled) {
-          setCandles(json.candles as Candle[]);
+          setCandles(unpackStock(json as { candles?: Candle[] }).candles ?? []);
         }
       } catch (err) {
         if (!cancelled) {

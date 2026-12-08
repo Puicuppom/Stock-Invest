@@ -19,7 +19,8 @@ export interface ChartFetchConfig {
   label: string;
 }
 
-/** Yahoo interval + range per timeline button */
+/** Yahoo interval + range per timeline button
+ *  6M/1Y ดึงย้อน 3 ปี (ไม่ใช่ 5): ส่วนเกินใช้อุ่นเส้น 150 วันของ Stage ก่อนช่วงที่แสดง · 3 ปีพอ และเล็กลง ~40% */
 export function chartFetchConfig(timeRange: ChartTimeRange): ChartFetchConfig {
   switch (timeRange) {
     case "1D":
@@ -46,14 +47,14 @@ export function chartFetchConfig(timeRange: ChartTimeRange): ChartFetchConfig {
     case "6M":
       return {
         interval: "1d",
-        range: "5y",
+        range: "3y",
         intraday: false,
         label: "รายวัน",
       };
     case "1Y":
       return {
         interval: "1d",
-        range: "5y",
+        range: "3y",
         intraday: false,
         label: "รายวัน",
       };

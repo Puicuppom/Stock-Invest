@@ -7,7 +7,6 @@ import Script from "next/script";
 import SwipeNav from "@/components/SwipeNav";
 import RebalanceHost from "@/components/RebalanceHost";
 import MoodFx from "@/components/MoodFx";
-import CronPing from "@/components/CronPing";
 import HotPrefetch from "@/components/HotPrefetch";
 import AuthGate from "@/components/AuthGate";
 import HealthBanner from "@/components/HealthBanner";
@@ -55,7 +54,7 @@ export default function RootLayout({
         {children}
         <RebalanceHost />
         <MoodFx />
-        <CronPing />
+        {/* เดิมมี CronPing (แอปช่วยเรียกตรวจแจ้งเตือนทุก 15 นาที) · ตอนนี้ cron-job.org เรียกทุก 15 นาทีได้แน่นอนแล้ว จึงเอาออก ประหยัดเน็ตมือถือ */}
         <HotPrefetch />
         <RegisterSW />
         <SwipeNav />
