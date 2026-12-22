@@ -1437,6 +1437,10 @@ button.dash-jump:active { transform: scale(0.95); }
 .wl-grip:hover { opacity: .9; }
 .wl-list .wl-row.dragging .wl-grip { opacity: 1; color: var(--accent); cursor: grabbing; }
 body.ui2 .wl-list .wl-swipe.has-grip .wl-main { padding-left: 6px; }
+/* หัวกลุ่มในรายการ: ในพอร์ต / ติดตาม (ลากสลับได้เฉพาะในกลุ่มเดียวกัน) */
+.wl-list .wl-group { list-style: none; display: flex; align-items: center; gap: 6px; padding: 10px 14px 6px; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--ui-muted, var(--muted)); background: color-mix(in srgb, var(--ui-surface, var(--surface)) 60%, var(--bg)); border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.wl-list .wl-group small { font-size: 11px; font-weight: 600; padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, var(--ui-muted, var(--muted)) 18%, transparent); }
+.wl-list .wl-group:not(:first-child) { border-top: 6px solid var(--bg); }
 .wl-hint { margin: 0; font-size: var(--t-label); color: var(--muted); opacity: .8; }
 .wl-del { top: 8px; bottom: 8px; right: 4px; width: 74px; border-radius: 14px; box-shadow: 0 4px 12px color-mix(in srgb, var(--danger) 35%, transparent); }
 /* สลับแท่งเทียน / กราฟเส้น */

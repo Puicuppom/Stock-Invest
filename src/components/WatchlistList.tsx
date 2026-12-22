@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useStoredValue, writeStored } from "@/hooks/useClientStore";
 import { attachRowGestures } from "@/lib/row-gestures";
 import StockLogo from "./StockLogo";
@@ -99,6 +99,8 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
   // โหมด "จัดเอง": มีด้ามจับ ⋮⋮ ให้รู้ว่าลากสลับลำดับได้ (ค้นหาอยู่ = ซ่อน)
   const grip = sort === "manual" && items.length > 1 && !q;
   const shown = q ? sorted.filter(it => it.symbol.toUpperCase().includes(q) || (signals[watchlistId(it)]?.name ?? "").toUpperCase().includes(q)) : sorted;
+  const heldCount = shown.filter(it => heldSet.has(watchlistId(it))).length;
+  const groupsOn = heldCount > 0 && heldCount < shown.length;
   return (
     <section className="wl">
       <div className="wl-head">
@@ -129,8 +131,13 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
         </div>
       )}
       <ul className="wl-list" ref={listRef}>
-        {shown.map(item => {
+        {shown.map((item, i) => {
           const id = watchlistId(item);
+          // หัวกลุ่ม "ในพอร์ต" / "ติดตาม" (มีทั้งสองกลุ่มเท่านั้น) · หัวกลุ่มไม่ใช่แถว → ลากข้ามกลุ่มไม่ได้
+          const isHeld = heldSet.has(id);
+          const groupHead = groupsOn && (i === 0 || heldSet.has(watchlistId(shown[i - 1])) !== isHeld)
+            ? <li key={isHeld ? "g-held" : "g-watch"} className="wl-group" aria-hidden="true">{isHeld ? "ในพอร์ต" : "ติดตาม"}<small>{isHeld ? heldCount : shown.length - heldCount}</small></li>
+            : null;
           const sym = displaySymbol(normalizeInput(item.symbol));
           const sig = signals[id];
           const q = quotes[id];
@@ -144,7 +151,9 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
           const up = (change ?? 0) >= 0;
           const currency = item.market === "TH" ? "฿" : "$";
           return (
-            <li key={id} data-id={id} className="wl-row">
+            <Fragment key={id}>
+            {groupHead}
+            <li data-id={id} className="wl-row">
               <span className="row-actions"><button type="button" className="wl-del" onClick={() => onRemove(id)}>ลบ</button></span>
               <div className={`wl-swipe${grip ? " has-grip" : ""}`}>
               {grip && <span className="wl-grip" aria-hidden="true" title="ลากเพื่อสลับลำดับ"><svg viewBox="0 0 10 16" width="10" height="16"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.4" /><circle cx="7.5" cy="3" r="1.4" /><circle cx="2.5" cy="8" r="1.4" /><circle cx="7.5" cy="8" r="1.4" /><circle cx="2.5" cy="13" r="1.4" /><circle cx="7.5" cy="13" r="1.4" /></g></svg></span>}
@@ -187,6 +196,7 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
               </button>
               </div>
             </li>
+            </Fragment>
           );
         })}
       </ul>
