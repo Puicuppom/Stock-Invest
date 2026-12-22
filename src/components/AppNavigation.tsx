@@ -14,17 +14,14 @@ const TABS = [
   { key: "screener", href: "/screener", label: "ข่าวเด่น" },
 ] as const;
 
-/** มือถือ: แถบล่างลอย มีวงกลมนูนเลื่อนตามแท็บที่เลือก · คอม: แถบบน */
+/** มือถือ: แถบล่างกระจกลอย แท็บที่เลือกขยายเป็นแคปซูล (ไอคอน+ชื่อ) เลื่อนตาม · คอม: แถบบน */
 export default function AppNavigation({ active }: { active: "stocks" | "rebalance" | "screener" }) {
   const idx = TABS.findIndex(t => t.key === active);
   // จำแท็บเดิมไว้ที่ <html> (อยู่ข้ามหน้า) → แถบของหน้าใหม่เล่นแอนิเมชันเลื่อนจากตำแหน่งเดิม
   const remember = () => { document.documentElement.dataset.navFrom = String(idx); };
   return (
     <nav className="app-navigation" aria-label="เมนูหลัก" data-active={active} style={{ "--i": idx } as CSSProperties}>
-      <span className="nav-ind" aria-hidden="true">
-        <svg className="nav-bump" viewBox="0 0 96 28"><path d="M0 26H11.23A10 10 0 0 0 20.66 19.33A29 29 0 0 1 75.34 19.33A10 10 0 0 0 84.77 26H96V28H0z" /><path className="nav-bump-edge" d="M0 26.5H11.23A10 10 0 0 0 20.66 19.33A29 29 0 0 1 75.34 19.33A10 10 0 0 0 84.77 26.5H96" /></svg>
-        <span className="nav-orb" />
-      </span>
+      <span className="nav-ind" aria-hidden="true" />
       {TABS.map(t => (
         <Link key={t.key} href={t.href} onClick={remember} aria-current={active === t.key ? "page" : undefined}>
           <svg className="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[t.key]}</svg>
