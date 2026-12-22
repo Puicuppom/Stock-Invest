@@ -1,7 +1,7 @@
 /**
  * ท่าทางบนรายการแบบแอปมือถือ (ใช้ทั้ง Watchlist และหน้าปรับพอร์ต)
  * - ปัดซ้าย = เผยปุ่มด้านหลัง (เช่น ตั้งค่า / ลบ)
- * - กดค้าง ~0.4 วิ แล้วลาก = จัดเรียง
+ * - กดค้าง ~0.4 วิ แล้วลาก = จัดเรียง · จับที่ด้ามจับ (handle) = ลากได้ทันที
  * ใช้ touch event โดยตรง (ลงทะเบียน non-passive ตั้งแต่แรก) เพื่อให้กันการเลื่อนหน้าได้จริงบน iOS/Android
  */
 export interface RowGestureOptions {
@@ -12,6 +12,8 @@ export interface RowGestureOptions {
   /** ความกว้างปุ่มด้านหลัง (px) */
   actionsWidth: (row: HTMLElement) => number;
   canDrag: () => boolean;
+  /** selector ด้ามจับ ⋮⋮ — แตะแล้วลากได้ทันที ไม่ต้องกดค้าง */
+  handle?: string;
   /** ลากข้ามแถวข้างเคียง — ให้ผู้เรียกสลับตำแหน่ง (จะทำทันทีหรือรอ re-render ก็ได้) */
   onCross: (row: HTMLElement, neighbor: HTMLElement, dir: "up" | "down") => void;
   onDrop?: (row: HTMLElement) => void;
@@ -54,14 +56,16 @@ export function attachRowGestures(list: HTMLElement, o: RowGestureOptions): () =
     const s = { row, x, y, mode: "idle" as Mode, dx: 0, base: openRow === row ? -o.actionsWidth(row) : 0, timer: null as number | null, pending: null };
     st = s;
     if (o.canDrag()) {
-      s.timer = window.setTimeout(() => {
+      const begin = () => {
         if (st !== s || s.mode !== "idle") return;
         s.mode = "drag";
         suppress = true;
         if (openRow) { setX(openRow, 0, true); openRow.classList.remove("swiped"); openRow = null; }
         row.classList.add("dragging");
         navigator.vibrate?.(12);
-      }, PRESS_MS);
+      };
+      if (o.handle && (target as Element).closest?.(o.handle)) begin();
+      else s.timer = window.setTimeout(begin, PRESS_MS);
     }
   };
 
