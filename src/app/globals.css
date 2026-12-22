@@ -2084,10 +2084,10 @@ body.chart-full-open .fab, body.chart-full-open .add-fab { display: none !import
     display: block; position: absolute; left: 0; top: 0; width: calc(100% / 3); height: 100%; pointer-events: none;
     transform: translateX(calc(var(--i, 0) * 100%));
   }
-  .app-navigation .nav-bump { position: absolute; left: 50%; top: -22px; width: 104px; height: 22px; margin-left: -52px; fill: var(--nav-bg); overflow: visible; }
+  .app-navigation .nav-bump { position: absolute; left: 0; right: 0; top: -27px; width: 96px; max-width: none; height: 28px; margin: 0 auto; fill: var(--nav-bg); overflow: visible; }
   .app-navigation .nav-bump .nav-bump-edge { fill: none; stroke: color-mix(in srgb, var(--ui-border, var(--border)) 80%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .app-navigation .nav-orb {
-    position: absolute; left: 50%; top: -17px; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%;
+    position: absolute; left: 0; right: 0; top: -20px; width: 44px; height: 44px; margin: 0 auto; border-radius: 50%;
     background: var(--lucky-grad, #f0954a); box-shadow: 0 8px 18px -6px rgba(240, 149, 74, .75);
   }
   html body .app-navigation a {
@@ -2099,7 +2099,7 @@ body.chart-full-open .fab, body.chart-full-open .add-fab { display: none !import
   .app-navigation .nav-ico { display: block; width: 24px; height: 24px; padding: 0; transition: transform .45s cubic-bezier(.22, 1.3, .36, 1), color .25s; }
   .app-navigation .nav-lbl { position: absolute; bottom: 7px; left: 2px; right: 2px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .35s var(--ease-out, ease); }
   html body .app-navigation a[aria-current="page"] { color: #ffd9b8; }
-  html body .app-navigation a[aria-current="page"] .nav-ico { color: #2a0f05; transform: translateY(-21px); }
+  html body .app-navigation a[aria-current="page"] .nav-ico { color: #2a0f05; transform: translateY(-27px); }
   html body .app-navigation a[aria-current="page"] .nav-lbl { opacity: 1; transform: none; }
   html body .app-navigation a:not([aria-current="page"]):active .nav-ico { transform: scale(.88); }
 

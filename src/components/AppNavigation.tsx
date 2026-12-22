@@ -22,7 +22,7 @@ export default function AppNavigation({ active }: { active: "stocks" | "rebalanc
   return (
     <nav className="app-navigation" aria-label="เมนูหลัก" data-active={active} style={{ "--i": idx } as CSSProperties}>
       <span className="nav-ind" aria-hidden="true">
-        <svg className="nav-bump" viewBox="0 0 120 30" preserveAspectRatio="none"><path d="M0 30C22 30 28 1 60 1s38 29 60 29z" /><path className="nav-bump-edge" d="M0 30C22 30 28 1 60 1s38 29 60 29" /></svg>
+        <svg className="nav-bump" viewBox="0 0 96 28"><path d="M0 26H11.23A10 10 0 0 0 20.66 19.33A29 29 0 0 1 75.34 19.33A10 10 0 0 0 84.77 26H96V28H0z" /><path className="nav-bump-edge" d="M0 26.5H11.23A10 10 0 0 0 20.66 19.33A29 29 0 0 1 75.34 19.33A10 10 0 0 0 84.77 26.5H96" /></svg>
         <span className="nav-orb" />
       </span>
       {TABS.map(t => (
