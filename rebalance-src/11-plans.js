@@ -103,7 +103,7 @@ function renderPlanCard() {
     const el = document.getElementById('plan-card');
     if (!el) return;
     if (IS_FUND_PF) { el.hidden = true; return; }
-    const { items, byValue, total, cur, names, unknown, ranked } = planStats();
+    const { items, byValue, total, cur, ranked } = planStats();
     if (!items.length || total <= 0) { el.hidden = true; return; }
     const best = [...ranked].sort((x, y) => y.match - x.match)[0];
     const mine = ranked.find(r => r.id === myPlan) || null;
@@ -116,48 +116,8 @@ function renderPlanCard() {
             updatedAt: Date.now(),
         }));
     } catch { /* ignore */ }
-    const view = ranked.find(r => r.id === planView) || head;
-    const keys = Object.keys(PLAN_BUCKETS).filter(k => (cur[k] || 0) > 0.05 || (view.p.mix[k] || 0) > 0)
-        .sort((x, y) => (cur[y] || 0) - (cur[x] || 0) || (view.p.mix[y] || 0) - (view.p.mix[x] || 0));
-    const wasOpen = el.open;
-    el.hidden = false;
-    el.innerHTML = `
-        <summary>
-            <div class="pc-top">
-                <span class="pc-title">สัดส่วนสินทรัพย์</span>
-                <span class="pc-match">${mine ? 'แผน' : 'ใกล้เคียง'} <b>${head.p.name}</b> <span class="pc-score" title="${mine ? 'ตรงตามแผน' : 'ความใกล้เคียง'}">${head.match.toFixed(0)}%</span></span>
-                <span class="pc-chev" aria-hidden="true"></span>
-            </div>
-            <div class="pc-bar">${keys.filter(k => cur[k] > 0).map(k => `<i style="flex:${cur[k]};background:${PLAN_BUCKETS[k].color}" title="${PLAN_BUCKETS[k].name} ${fmt(cur[k], 1)}%"></i>`).join('')}</div>
-            <div class="pc-legend">${keys.filter(k => cur[k] > 0).map(k => `<span><i style="background:${PLAN_BUCKETS[k].color}"></i>${PLAN_BUCKETS[k].name} <b>${fmt(cur[k], 0)}%</b></span>`).join('')}</div>
-        </summary>
-        <div class="pc-body">
-            <div class="pc-profiles" role="tablist" aria-label="ดูแผน">
-                ${ranked.map(r => `<button type="button" role="tab" aria-selected="${r === view}" class="${r === view ? 'on' : ''}" onclick="viewPlan('${r.id}')">
-                    ${r.p.name}${r.id === myPlan ? ' <i class="pc-mine" title="แผนของคุณ"></i>' : ''}<b>${r.match.toFixed(0)}%</b></button>`).join('')}
-            </div>
-            <div class="pc-head"><span>กลุ่ม</span><span>${byValue ? 'ตอนนี้' : 'เป้า'}</span><span>${view.p.name}</span><span>ส่วนต่าง</span></div>
-            ${keys.map(k => {
-                const c = cur[k] || 0, t = view.p.mix[k] || 0, gap = c - t;
-                const tone = Math.abs(gap) < 5 ? 'ok' : gap > 0 ? 'over' : 'under';
-                return `<div class="pc-row">
-                    <div class="pc-name"><i style="background:${PLAN_BUCKETS[k].color}"></i><span>${PLAN_BUCKETS[k].name}<small>${(names[k] || []).join(', ') || 'ยังไม่มีหุ้นในกลุ่มนี้'}</small></span></div>
-                    <span class="pc-num">${fmt(c, 1)}%</span>
-                    <span class="pc-num muted">${t}%</span>
-                    <span class="pc-gap ${tone}">${tone === 'ok' ? '—' : `${gap > 0 ? '+' : '−'}${fmt(Math.abs(gap), 1)}`}</span>
-                    <div class="pc-track"><i style="width:${Math.min(100, c)}%;background:${PLAN_BUCKETS[k].color}"></i><b style="left:${t}%" title="${view.p.name} ${t}%"></b></div>
-                </div>`;
-            }).join('')}
-            <div class="pc-actions">
-                ${view.id === myPlan
-                    ? `<span class="pc-current">แผนของพอร์ตนี้</span>`
-                    : `<button type="button" class="pc-btn primary" onclick="setMyPlan('${view.id}')">ใช้แผน${view.p.name}</button>`}
-                <button type="button" class="pc-btn" onclick="applyPlanTargets('${view.id}')">ปรับเป้าหุ้นตามแผนนี้</button>
-            </div>
-            <button type="button" class="pc-edit" onclick="openProfileSheet('${view.id}')">แก้สัดส่วนของแต่ละแผน</button>
-            <p class="pc-note">${unknown ? `กำลังจัดกลุ่มอีก ${unknown} รายการ · ` : ''}คิดจาก${byValue ? 'มูลค่าปัจจุบัน' : 'สัดส่วนเป้าหมาย'} · ขีดตั้ง = สัดส่วนของแผน${view.p.name} · สัดส่วนแผนเป็นตัวอย่างทั่วไป ไม่ใช่คำแนะนำการลงทุน</p>
-        </div>`;
-    el.open = wasOpen;
+    // การ์ดสัดส่วนสินทรัพย์ถูกเอาออกจากหน้าแล้ว (ผู้ใช้ไม่ใช้) · เหลือแค่ส่งสรุปพอร์ตให้หน้า Watchlist
+    el.hidden = true;
 }
 
 /* ── แผ่นแก้สัดส่วนสไตล์ ── */
