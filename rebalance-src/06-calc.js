@@ -125,12 +125,7 @@ function rowActsHtml(asset, action, sig) {
     const list = ws ? signalListJs(ws, getPrice(asset.name)).slice(0, 3) : [];
     for (const rs of list) html += ico(rs.icon, rs.tone, rs.title || rs.text);
     if (!list.length && !cash && sig && sig.cls !== 'hold') html += ico(sig.cls === 'buy' ? '🛡️' : '🧱', sig.cls === 'buy' ? 'good' : 'bad', `${sig.cls === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'} · ${sig.sub || ''}`);
-    // คำแนะนำปรับสัดส่วน (เฉพาะหน้าพอร์ต): + ซื้อ/เติม · − ขาย/ลด
-    const rb = action && action.cls !== 'hold' ? action.cls : null;
-    if (rb) {
-        const word = rb === 'buy' ? (cash ? 'เติม' : 'ซื้อ') : (cash ? 'ลด' : 'ขาย');
-        html += ico(rb === 'buy' ? '+' : '−', rb === 'buy' ? 'good' : 'bad', `${word} · ปรับสัดส่วน: ${action.text}`);
-    }
+    // คำแนะนำปรับสัดส่วน (ซื้อ/ขายเท่าไร) อยู่ในแถวที่กางออก · แถวโชว์แค่ Stage + ไอคอน 3 อัน เหมือนหน้า Watchlist
     return html;
 }
 
