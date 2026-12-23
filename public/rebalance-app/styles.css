@@ -2561,3 +2561,6 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .logo-arc .arc-tick.is-long { font-size: 6.8px; letter-spacing: 0; }
 .logo-arc .arc-pctw { font-size: 7.6px; font-weight: 700; letter-spacing: .2px; dominant-baseline: hanging; }
 .rb2 .cr-row .asset-badge .cr-score { top: 50% !important; bottom: auto !important; right: -15px !important; transform: translateY(-50%); z-index: 2; }
+/* เว้นระยะคอลัมน์โลโก้ (รวมป้ายคะแนน) กับราคา/ไอคอนให้ห่างขึ้น */
+.rb2 .cr-row { grid-template-columns: 68px minmax(0, 1fr) auto auto !important; }
+.rb2 .cr-row .asset-badge { justify-self: center; margin-right: 8px !important; }
