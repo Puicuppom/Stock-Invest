@@ -2194,7 +2194,18 @@ html[data-swipe="right"] :is(.app-shell > :not(.app-navigation), .rebalance-fram
 .sc-text b { font-size: 19px; color: var(--sc-col); }
 .sc-text em { font-style: normal; font-size: 12px; color: var(--muted); }
 .sc-parts { list-style: none; margin: 0; padding: 4px 16px 14px; display: grid; gap: 10px; }
-.sc-parts li { display: grid; grid-template-columns: minmax(0, 1fr) 70px 30px; align-items: center; gap: 10px; }
+.sc-parts li { display: block; }
+.sc-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 70px 30px auto; align-items: center; gap: 10px; padding: 6px 8px; margin: 0 -8px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sc-row:disabled { cursor: default; }
+.sc-row:not(:disabled):active { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.sc-go { font-size: 18px; line-height: 1; color: var(--muted); }
+/* หัวข้อย่อยในหน้าภาพรวม + เป้าหมายเวลาแตะจากคะแนน */
+.sec-head { margin: 10px 2px -2px; font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--muted); }
+.sec-anchor { scroll-margin-top: 72px; border-radius: 18px; }
+.sec-group { display: flex; flex-direction: column; gap: 12px; }
+.sec-anchor > * { margin-block: 0 !important; }
+.sec-anchor.sec-flash { animation: sec-flash 1.4s ease-out; }
+@keyframes sec-flash { 0%, 30% { box-shadow: 0 0 0 2px var(--accent); } 100% { box-shadow: 0 0 0 2px transparent; } }
 .sc-pl { display: grid; min-width: 0; }
 .sc-pl b { font-size: 13px; }
 .sc-pl small { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

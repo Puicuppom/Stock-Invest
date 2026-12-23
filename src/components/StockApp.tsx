@@ -86,8 +86,17 @@ export default function StockApp() {
   const [toastError, setToastError] = useState(false);
   // แท็บหน้าวิเคราะห์: ภาพรวม (ควรทำอะไร) · กราฟ (เทคนิค) · พื้นฐาน (บริษัท)
   const savedTab = useStoredValue("detailTab");
-  const tab: "overview" | "chart" | "fund" = savedTab === "chart" || savedTab === "fund" ? savedTab : "overview";
-  const pickTab = useCallback((t: "overview" | "chart" | "fund") => writeStored("detailTab", t), []);
+  // 2 แท็บ: ภาพรวม (ควรทำอะไร + พื้นฐาน) · กราฟ (เทคนิค) — ค่าเก่า "fund" → ภาพรวม
+  const tab: "overview" | "chart" = savedTab === "chart" ? "chart" : "overview";
+  const pickTab = useCallback((t: "overview" | "chart" | "fund") => writeStored("detailTab", t === "chart" ? "chart" : "overview"), []);
+  /** แตะหัวข้อคะแนน → เลื่อนไปส่วนที่อธิบาย + กระพริบขอบ */
+  const jumpTo = useCallback((part: string) => {
+    const target = ({ tech: "sec-signal", trend: "sec-signal", holder: "sec-signal", value: "sec-value", analyst: "sec-value", biz: "sec-results" } as Record<string, string>)[part];
+    const el = target ? document.getElementById(target) : null;
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.classList.remove("sec-flash"); void el.offsetWidth; el.classList.add("sec-flash");
+  }, []);
   useEffect(() => {
     const onTab = (e: Event) => pickTab((e as CustomEvent).detail);
     window.addEventListener("investpui:tab", onTab);
@@ -480,14 +489,16 @@ export default function StockApp() {
 
       {selectedData && (
         <div className="detail-tabs" role="tablist" aria-label="หัวข้อ">
-          {([["overview", "ภาพรวม"], ["chart", "กราฟ"], ["fund", "พื้นฐาน"]] as const).map(([k, label]) => (
+          {([["overview", "ภาพรวม"], ["chart", "กราฟ"]] as const).map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "active" : ""} onClick={() => pickTab(k)}>{label}</button>
           ))}
         </div>
       )}
 
-      {/* ภาพรวม = ตอนนี้ควรทำอะไร: คำตัดสิน+จุดซื้อขาย → คะแนน → แผนซื้อ → จังหวะ DCA → ย้อนหลัง */}
-      {tab === "overview" && selectedData && tradePlan && (
+      {/* ภาพรวม: คะแนน (เมนูไปแต่ละหัวข้อ) → ควรทำอะไร → แผนซื้อ → พื้นฐานบริษัท → จังหวะเวลา */}
+      {tab === "overview" && score && <ScoreCard s={score} onJump={jumpTo} />}
+      {tab === "overview" && <div id="sec-signal" className="sec-anchor">
+      {selectedData && tradePlan && (
         <SignalSummary part="summary"
           data={selectedData}
           trend={trend}
@@ -500,11 +511,27 @@ export default function StockApp() {
           onToleranceChange={setTagTolerance}
         />
       )}
-      {tab === "overview" && score && <ScoreCard s={score} />}
+      </div>}
       {/* หุ้นที่ถืออยู่ → แผนซื้ออยู่ในหน้าปรับพอร์ต (หน้าต่างซื้อ/ขาย) · ที่นี่แสดงเฉพาะหุ้นที่ยังไม่ได้ถือ */}
       {tab === "overview" && selectedData && activeItem && selectedData.assetKind !== "gold-spot" && (
         <BuyPlanCard id={watchlistId(activeItem)} price={selectedData.lastClose} candles={doneCandles} stop={tradePlan?.stopLoss ?? null} fmt={fmtMoney} cur={curSign} stage={stage?.stage ?? null} />
       )}
+
+      {tab === "overview" && selectedData && selectedData.assetKind !== "gold-spot" && <h3 className="sec-head">พื้นฐานบริษัท</h3>}
+      {tab === "overview" && selectedData && <>
+        {selectedData.assetKind === "stock" && <FundSummary data={selectedData} />}
+        <div id="sec-value" className="sec-anchor sec-group">
+          {selectedData.assetKind === "stock" && <FundamentalMetrics value={selectedData.fairValue} market={selectedData.market} price={selectedData.lastClose} />}
+          {selectedData.assetKind === "stock" && (selectedData.deep === undefined
+            ? <i className="sk" style={{ display: "block", height: 160, borderRadius: 14 }} aria-label="กำลังโหลดข้อมูลเชิงลึก" />
+            : <DeepCards deep={selectedData.deep} trailingEps={selectedData.fairValue.trailingEps ?? null} part="value" />)}
+        </div>
+        {(selectedData.assetKind === "etf" || selectedData.assetKind === "gold-etf") && <EtfCard data={selectedData} />}
+        {selectedData.assetKind === "stock" && selectedData.deep && <div id="sec-results" className="sec-anchor sec-group"><DeepCards deep={selectedData.deep} trailingEps={selectedData.fairValue.trailingEps ?? null} part="results" /></div>}
+        {selectedData.company && <CompanyCard company={selectedData.company} />}
+      </>}
+
+      {tab === "overview" && (dca || backtest) && <h3 className="sec-head">จังหวะเวลา</h3>}
       {tab === "overview" && dca && selectedData && <DcaTimingCard t={dca} market={selectedData.market} />}
       {tab === "overview" && backtest && <BacktestCard r={backtest} fmt={fmtMoney} />}
 
@@ -536,17 +563,6 @@ export default function StockApp() {
         />
       )}
 
-      {tab === "fund" && selectedData && <>
-        {selectedData.assetKind === "stock" && <FundSummary data={selectedData} />}
-        {selectedData.assetKind === "stock" && <FundamentalMetrics value={selectedData.fairValue} market={selectedData.market} price={selectedData.lastClose} />}
-        {selectedData.assetKind === "stock" && (selectedData.deep === undefined
-          ? <i className="sk" style={{ display: "block", height: 160, borderRadius: 14 }} aria-label="กำลังโหลดข้อมูลเชิงลึก" />
-          : <DeepCards deep={selectedData.deep} trailingEps={selectedData.fairValue.trailingEps ?? null} part="value" />)}
-        {(selectedData.assetKind === "etf" || selectedData.assetKind === "gold-etf") && <EtfCard data={selectedData} />}
-        {selectedData.assetKind === "stock" && selectedData.deep && <DeepCards deep={selectedData.deep} trailingEps={selectedData.fairValue.trailingEps ?? null} part="results" />}
-        {selectedData.company && <CompanyCard company={selectedData.company} />}
-        {selectedData.assetKind === "gold-spot" && <p className="state-banner">ทองคำไม่มีข้อมูลพื้นฐานแบบบริษัท</p>}
-      </>}
 
       {toast && (
         <div className={`toast-banner${toastError ? " error" : ""}`} role="status">
