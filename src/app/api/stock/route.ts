@@ -47,6 +47,11 @@ export async function GET(request: NextRequest) {
       price: data.lastClose,
       fairValue: data.fairValue,
       srLevels: nearestLevels(data.pivot, data.zones, data.lastClose),
+      // แนวรับ/ต้านทุกระดับ → หน้าปรับพอร์ตเลือกเทียบราคาสดเอง (กติกาเดียวกับหน้าวิเคราะห์ · ไม่ค้างตามราคาเก่า)
+      srAll: {
+        swing: buildSrLevels(data.pivot, data.zones, "swing").filter(l => l.kind !== "pivot").map(l => ({ p: Math.round(l.price * 10000) / 10000, k: l.kind === "support" ? "s" : "r", l: l.label })),
+        pivot: buildSrLevels(data.pivot, data.zones, "pivot").filter(l => l.kind !== "pivot").map(l => ({ p: Math.round(l.price * 10000) / 10000, k: l.kind === "support" ? "s" : "r", l: l.label })),
+      },
       // จัดกลุ่มอัตโนมัติ (หน้าปรับพอร์ต)
       plan: classifyAsset(data),
       // แผนซื้อ 3 ไม้ในหน้าปรับพอร์ต: แนวรับทุกระดับ + ความผันผวนรายวัน

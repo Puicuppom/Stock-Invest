@@ -58,6 +58,7 @@ async function fetchPrices(fullRender = false, force = false) {
                     analysisAt: Date.now(),
                     fairValue: data.fairValue || null,
                     srLevels: data.srLevels || null,
+                    srAll: data.srAll || null,
                     plan: data.plan || null,
                     // แผนซื้อ 3 ไม้: แนวรับทุกระดับ + ความผันผวนรายวัน
                     supports: Array.isArray(data.supports) ? data.supports : [],
@@ -71,6 +72,7 @@ async function fetchPrices(fullRender = false, force = false) {
                     price: priceCache[symbol]?.price || 0,
                     fairValue: priceCache[symbol]?.fairValue || null,
                     srLevels: priceCache[symbol]?.srLevels || null,
+                    srAll: priceCache[symbol]?.srAll || null,
                     plan: priceCache[symbol]?.plan || null,
                     error: true,
                 };
@@ -80,6 +82,7 @@ async function fetchPrices(fullRender = false, force = false) {
                 price: priceCache[symbol]?.price || 0,
                 fairValue: priceCache[symbol]?.fairValue || null,
                 srLevels: priceCache[symbol]?.srLevels || null,
+                srAll: priceCache[symbol]?.srAll || null,
                 plan: priceCache[symbol]?.plan || null,
                 error: true,
             };

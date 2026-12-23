@@ -2105,9 +2105,11 @@ html:root { font-size: 16px; }
 .rb2 .dt-cell:nth-child(n+2) { border-left: 1px solid var(--rb-line) !important; }
 .rb2 .dt-cell .dt-sub { font-size: 11.5px; font-weight: 600; }
 .rb2 .dt-sub.gain { color: var(--rb-gain); } .rb2 .dt-sub.loss { color: var(--rb-loss); }
-.rb2 .asset-levels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.rb2 .asset-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
 .rb2 .lv-tile { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 6px; border-radius: 12px; border: 1px solid var(--rb-line); }
 .rb2 .lv-tile.lv-buy { background: color-mix(in srgb, var(--rb-gain) 8%, transparent); border-color: color-mix(in srgb, var(--rb-gain) 30%, transparent); }
+.rb2 .lv-tile.lv-stop { background: color-mix(in srgb, #a78bfa 8%, transparent); border-color: color-mix(in srgb, #a78bfa 30%, transparent); }
+.rb2 .lv-tile.lv-stop .lv-price { color: #c4b5fd; }
 .rb2 .lv-tile.lv-sell { background: color-mix(in srgb, var(--rb-loss) 8%, transparent); border-color: color-mix(in srgb, var(--rb-loss) 30%, transparent); }
 .rb2 .lv-tile.near { box-shadow: 0 0 0 1.5px var(--rb-gain) inset; }
 .rb2 .lv-tile.lv-sell.near { box-shadow: 0 0 0 1.5px var(--rb-loss) inset; }
@@ -2361,3 +2363,6 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .sig-chip.tone-bad { color: #f87171; background: rgba(248, 113, 113, .13); border: 1px solid rgba(248, 113, 113, .4); }
 .sig-chip.tone-mid { color: #fbbf24; background: rgba(251, 191, 36, .12); border: 1px solid rgba(251, 191, 36, .38); }
 .sig-chip.tone-ev { color: #c4b5fd; background: rgba(167, 139, 250, .13); border: 1px solid rgba(167, 139, 250, .4); }
+/* ราคานอกเวลา (ก่อนเปิด/หลังปิด/กลางคืน): ตัวเล็ก สีจาง ใต้ราคาปิด · ไม่สำคัญเท่าราคาปกติ */
+.rb2 .cr-name .cr-time .cr-ext:not(.cr-day) { font-size: 10.5px !important; opacity: .7; margin-top: 1px; }
+.rb2 .cr-name .cr-time .cr-ext:not(.cr-day) .cr-amt { display: none; }

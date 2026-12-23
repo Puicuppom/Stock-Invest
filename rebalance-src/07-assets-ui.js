@@ -232,14 +232,27 @@ function getSrMode() {
 /** @param {Asset} asset */
 function computePriceLevels(asset) {
     if (isCashAsset(asset)) return null;
-    const sr = priceCache[asset.name]?.srLevels?.[getSrMode()];
-    if (!sr) return { loading: !priceCache[asset.name], buy: null, sell: null };
+    const pc = priceCache[asset.name];
+    const all = pc?.srAll?.[getSrMode()];
+    const sr = pc?.srLevels?.[getSrMode()];
+    if (!all && !sr) return { loading: !pc, buy: null, sell: null, stop: null };
     const fv = getStockData(asset.name).fairValue?.analystTarget || null;
     const price = getPrice(asset.name);
     const near = lv => lv && price > 0 && Math.abs(price - lv.price) / lv.price <= 0.01;
+    // กติกาเดียวกับหน้าวิเคราะห์: แนวรับใต้ราคาสดที่ใกล้สุด = ซื้อ · แนวต้านเหนือราคาที่ใกล้สุด = ขาย · ตัดขาดทุน = ใต้แนวรับ 1 ATR
+    let support = null, resistance = null;
+    if (all && price > 0) {
+        const s = all.filter(l => l.k === 's' && l.p < price).sort((a, b) => b.p - a.p)[0];
+        const r = all.filter(l => l.k === 'r' && l.p > price).sort((a, b) => a.p - b.p)[0];
+        support = s ? { price: s.p, label: s.l } : null;
+        resistance = r ? { price: r.p, label: r.l } : null;
+    } else if (sr) { support = sr.support; resistance = sr.resistance; }
+    const atr = pc?.atr;
+    const stop = support ? { price: atr > 0 ? Math.max(support.price - atr, support.price * 0.5) : support.price * 0.985 } : null;
     return {
-        buy: sr.support ? { ...sr.support, aboveFv: fv > 0 && sr.support.price > fv, near: near(sr.support) } : null,
-        sell: sr.resistance ? { ...sr.resistance, near: near(sr.resistance) } : null
+        buy: support ? { ...support, aboveFv: fv > 0 && support.price > fv, near: near(support) } : null,
+        sell: resistance ? { ...resistance, near: near(resistance) } : null,
+        stop
     };
 }
 
@@ -256,7 +269,7 @@ function renderPriceLevelsInner(asset) {
             : d != null ? `<small>${d > 0 ? '+' : '−'}${fmt(Math.abs(d), 1)}%</small>` : '';
         return `<div class="lv-tile ${cls}${level.near ? ' near' : ''}"><span class="lv-label">${label}</span><b class="lv-price">${fmtPx(level.price, asset)}</b>${sub}</div>`;
     };
-    return tile('lv-buy', 'ซื้อ', lv.buy, 'ใกล้แล้ว') + tile('lv-sell', 'ขาย', lv.sell, 'ใกล้แล้ว');
+    return tile('lv-buy', 'ซื้อ', lv.buy, 'ใกล้แล้ว') + tile('lv-sell', 'ขาย', lv.sell, 'ใกล้แล้ว') + tile('lv-stop', 'ตัดขาดทุน', lv.stop, '');
 }
 
 /* รายละเอียดเมื่อกางแถว: เฉพาะข้อมูลที่แถวยังไม่มี (มูลค่า/กำไร/สัดส่วน อยู่บนแถวแล้ว) */
@@ -378,7 +391,9 @@ function crPriceHtml(asset) {
 }
 /** @param {Asset} asset */
 function timeLineHtml(asset) {
-    return extLineHtml(asset) || dayLineHtml(asset);
+    // ก่อนเปิด/หลังปิด: โชว์ราคาปิดของวันก่อน แล้วตามด้วยราคานอกเวลา (เหมือนหน้าวิเคราะห์)
+    const ext = extLineHtml(asset);
+    return ext ? dayLineHtml(asset) + ext : dayLineHtml(asset);
 }
 
 /* เปลี่ยนแปลงของวัน (ราคาปกติ): ตลาดเปิดอยู่ = วันนี้ · ปิดแล้ว = วันทำการล่าสุด

@@ -2655,3 +2655,7 @@ a.tg-tile, button.tg-tile { cursor: pointer; }
 .dash-sig .sig-chip.is-lead.tone-bad { color: #450a0a; background: #f87171; border-color: #f87171; }
 .dash-sig .sig-chip.is-lead.tone-mid { color: #422006; background: #fbbf24; border-color: #fbbf24; }
 .dash-sig .sig-chip.is-lead.tone-ev { color: #1e1b4b; background: #c4b5fd; border-color: #c4b5fd; }
+
+/* ราคานอกเวลาใต้ราคาหลัก: ตัวเล็กสีจาง (หน้ารายละเอียด + Watchlist) */
+.wl-price small.wl-ext { opacity: .75; }
+.dash-ext { font-size: 13px !important; opacity: .75; }

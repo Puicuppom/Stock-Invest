@@ -33,4 +33,6 @@
  * @property {number} [changePercent]
  * @property {{ price: number, changePercent?: number, session?: string } | null} [ext]  ราคาก่อนเปิด/หลังปิด
  * @property {{ analystTarget?: number } & Record<string, any>} [fairValue]  เป้านักวิเคราะห์ ฯลฯ
+ * @property {Record<string, { p: number, k: string, l: string }[]> | null} [srAll]  แนวรับ/ต้านทุกระดับต่อโหมด
+ * @property {number | null} [atr]
  */
