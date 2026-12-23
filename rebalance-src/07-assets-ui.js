@@ -839,9 +839,9 @@ document.getElementById('fund-suggest')?.addEventListener('click', e => {
 /* ชื่อย่อโค้งด้านบนโลโก้ · สัดส่วนโค้งด้านล่าง (ประหยัดความสูงแถว) */
 /** @param {Asset} asset @param {number} curPct */
 function crPctArc(asset, curPct) {
-    const p1 = n => (n || 0) >= 99.95 ? Math.round(n) + '%' : (n || 0).toFixed(1) + '%';
+    const p1 = n => (n || 0) >= 99.95 ? String(Math.round(n)) : (n || 0).toFixed(1);
     const tgt = isCashAsset(asset) && myPortfolio.filter(isCashAsset).length > 1 ? cashTargetTotal() : (asset.target || 0);
-    return `${p1(curPct)}<tspan class="arc-tgt"> / ${p1(tgt)}</tspan>`;
+    return `${p1(curPct)}<tspan class="arc-tgt">/${p1(tgt)}%</tspan>`;
 }
 /** @param {Asset} asset @param {number} curPct @param {number} index */
 function logoArcSvg(asset, curPct, index) {
@@ -849,8 +849,8 @@ function logoArcSvg(asset, curPct, index) {
     const name = escapePfHtml(String(asset.name));
     const long = asset.name.length > 6 ? ' is-long' : asset.name.length > 4 ? ' is-mid' : '';
     return `<svg class="logo-arc" viewBox="0 0 80 80" aria-hidden="true">`
-        + `<path id="${id}t" d="M8 42 A32 25 0 0 1 72 42" fill="none"/>`
-        + `<path id="${id}b" d="M8 40 A32 23 0 0 0 72 40" fill="none"/>`
+        + `<path id="${id}t" d="M19.3 32.5 A22 22 0 0 1 60.7 32.5" fill="none"/>`
+        + `<path id="${id}b" d="M18.3 47.9 A23 23 0 0 0 61.7 47.9" fill="none"/>`
         + `<text class="arc-tick${long}"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${name}</textPath></text>`
         + `<text class="arc-pctw"><textPath class="arc-pct" href="#${id}b" startOffset="50%" text-anchor="middle">${crPctArc(asset, curPct)}</textPath></text>`
         + `</svg><span class="sr-only">${name} ${fmtPct(curPct)}</span>`;
