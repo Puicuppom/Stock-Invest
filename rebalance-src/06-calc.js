@@ -119,7 +119,7 @@ function rowActsHtml(asset, action, sig) {
     const st = !cash && priceCache[asset.name]?.stage;
     if (st && st.stage) html += `<span class="cr-stage st-${st.stage}" title="Stage ${st.stage} · ${STAGE_NAMES[st.stage]} (${st.bars} วัน)">S${st.stage}</span>`;
     // ไอคอนสัญญาณ 1 อัน · กติกาเดียวกับหน้า Watchlist/หน้าหุ้น (src/lib/row-signal.ts): งบ/ปันผล → แนวรับ/ต้าน (ราคาสด) → ลดราคา → กลับตัว
-    const ico = (icon, tone, title) => `<span class="sig-ico tone-${tone}" title="${title}" aria-label="${title}">${icon}</span>`;
+    const ico = (icon, tone, title) => `<span class="sig-ico tone-${tone}" title="${title}" aria-label="${title}">${sigIconHtml(icon)}</span>`;
     const name = String(asset.name || '').toUpperCase();
     const ws = cash ? null : (wlSignals()[name.endsWith('.BK') ? `${name.slice(0, -3)}::TH` : `${name}::US`] || null);
     const list = ws ? signalListJs(ws, getPrice(asset.name)).slice(0, 3) : [];
@@ -487,7 +487,16 @@ function signalListJs(ws, price) {
     if (near === 'resistance') out.push({ icon: '🧱', tone: 'bad', text: 'ใกล้แนวต้าน', title: 'ราคาใกล้แนวต้าน' });
     if (ws.dipKind && ROW_DIP[ws.dipKind]) out.push({ icon: ROW_DIP[ws.dipKind][0], tone: ROW_DIP[ws.dipKind][1], text: ws.dipShort || ROW_DIP[ws.dipKind][2], title: ws.dipLabel || '' });
     if (ws.rev) { const up = ws.rev.dir === 'up', ok = ws.rev.kind === 'confirmed'; out.push({ icon: up ? '↗' : '↘', tone: ok ? (up ? 'good' : 'bad') : 'mid', text: `${ok ? '' : 'เริ่ม'}กลับตัว${up ? 'ขึ้น' : 'ลง'}`, title: ws.rev.verdict || '' }); }
-    if (ws.trend) { const k = ws.trend; out.push({ icon: k === 'up' ? '▲' : k === 'down' ? '▼' : '↔', tone: k === 'up' ? 'good' : k === 'down' ? 'bad' : 'mid', text: ws.trendLabel || '', title: `แนวโน้ม ${ws.trendLabel || ''}` }); }
+    if (ws.trend && !ws.rev) { const k = ws.trend; out.push({ icon: k === 'up' ? '▲' : k === 'down' ? '▼' : '↔', tone: k === 'up' ? 'good' : k === 'down' ? 'bad' : 'mid', text: ws.trendLabel || '', title: `แนวโน้ม ${ws.trendLabel || ''}` }); }
     if (ev && ev.tone === 'dim') out.push(evItem());
     return out;
+}
+
+/* ลูกศรเป็น SVG (สำเนา SIG_SVG ใน src/lib/row-signal.ts) ให้อยู่กลางวงทุกเครื่อง */
+const SIG_SVG = { '↗': ['M7 17 17 7M9 7h8v8'], '↘': ['M7 7l10 10M17 9v8H9'], '↔': ['M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4'], '▲': ['M12 6.5 18.5 17h-13z', 1], '▼': ['M12 17.5 5.5 7h13z', 1] };
+/** @param {string} icon */
+function sigIconHtml(icon) {
+    const s = SIG_SVG[icon];
+    if (!s) return icon;
+    return `<svg class="sig-svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" fill="${s[1] ? 'currentColor' : 'none'}" stroke="${s[1] ? 'none' : 'currentColor'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${s[0]}"/></svg>`;
 }

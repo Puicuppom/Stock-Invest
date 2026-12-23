@@ -4,6 +4,7 @@ import { useStoredValue, writeStored } from "@/hooks/useClientStore";
 import { attachRowGestures } from "@/lib/row-gestures";
 import TickFlash from "@/components/TickFlash";
 import { signalList } from "@/lib/row-signal";
+import SigIcon from "@/components/SigIcon";
 import StockLogo from "./StockLogo";
 import { StockFoundCard, useStockLookupAll } from "./StockLookup";
 import TodayCard from "./TodayCard";
@@ -173,7 +174,7 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
                       : null}
                       {/* ไอคอนสัญญาณ 3 อัน = ชุดเดียวกับใต้ราคาในหน้าหุ้น (lib/row-signal) · คำเต็มอยู่ใน title */}
                       {signalList(sig, nearSup ? "support" : nearRes ? "resistance" : null).slice(0, 3).map(rs => (
-                        <em key={rs.key} className={`sig-ico tone-${rs.tone}`} title={rs.title || rs.text} aria-label={rs.text}>{rs.icon}</em>
+                        <em key={rs.key} className={`sig-ico tone-${rs.tone}`} title={rs.title || rs.text} aria-label={rs.text}><SigIcon icon={rs.icon} /></em>
                       ))}
                     </span>
                   )}

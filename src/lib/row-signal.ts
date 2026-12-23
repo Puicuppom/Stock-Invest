@@ -54,7 +54,8 @@ export function signalList(sig: SigLike | null | undefined, near: "support" | "r
     const up = sig.rev.dir === "up", ok = sig.rev.kind === "confirmed";
     out.push({ key: "rev", icon: up ? "↗" : "↘", tone: ok ? (up ? "good" : "bad") : "mid", text: `${ok ? "" : "เริ่ม"}กลับตัว${up ? "ขึ้น" : "ลง"}${ok ? " ✓" : ""}`, title: sig.rev.verdict });
   }
-  if (sig.trend) {
+  // แนวโน้มไม่โชว์ซ้ำเมื่อมีสัญญาณกลับตัวแล้ว (กลับตัวขึ้นมักเกิดตอนไซด์เวย์/ทำฐาน → สองอันดูขัดกัน)
+  if (sig.trend && !sig.rev) {
     const k = sig.trend;
     out.push({ key: "trend", icon: k === "up" ? "▲" : k === "down" ? "▼" : "↔", tone: k === "up" ? "good" : k === "down" ? "bad" : "mid", text: sig.trendLabel ?? "", title: `แนวโน้ม ${sig.trendLabel ?? ""}` });
   }
@@ -66,3 +67,12 @@ export function signalList(sig: SigLike | null | undefined, near: "support" | "r
 export function rowSignal(sig: SigLike | null | undefined, near: "support" | "resistance" | null): RowSignal | null {
   return signalList(sig, near)[0] ?? null;
 }
+
+/** ลูกศร/สามเหลี่ยมวาดเป็น SVG (ตัวอักษรลูกศรแต่ละฟอนต์ขนาด/ตำแหน่งไม่เท่ากัน → ไม่อยู่กลางวง) */
+export const SIG_SVG: Record<string, { d: string; fill?: boolean }> = {
+  "↗": { d: "M7 17 17 7M9 7h8v8" },
+  "↘": { d: "M7 7l10 10M17 9v8H9" },
+  "↔": { d: "M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4" },
+  "▲": { d: "M12 6.5 18.5 17h-13z", fill: true },
+  "▼": { d: "M12 17.5 5.5 7h13z", fill: true },
+};

@@ -3,10 +3,10 @@ import TickFlash from "@/components/TickFlash";
 import StockLogo from "./StockLogo";
 import type { ReversalTag } from "@/lib/reversal";
 import type { TradePlan } from "@/lib/trade-plan";
-import { assetKindLabel } from "@/lib/instrument";
 import type { AssetKind, FairValueResult } from "@/lib/types";
 import type { TrendResult } from "@/lib/trend";
 import { signalList } from "@/lib/row-signal";
+import SigIcon from "@/components/SigIcon";
 import type { ChipSignal } from "@/hooks/useSrWatchlistTags";
 import type { StockEvents } from "@/lib/events";
 import type { ExtendedQuote } from "@/lib/yahoo-quote";
@@ -122,7 +122,6 @@ export default function StockDashboard({
   const isGoldEtf = assetKind === "gold-etf";
   const isGold = isGoldSpot || isGoldEtf;
   const isEtf = assetKind === "etf" || isGoldEtf;
-  const kindLabel = assetKindLabel(assetKind);
 
   const weekPos =
     range52w && rangeMarker(currentPrice, range52w.low, range52w.high);
@@ -160,13 +159,12 @@ export default function StockDashboard({
           {/* สัญญาณเด่นใต้ราคา: ลำดับเดียวกับไอคอนในรายการ (lib/row-signal) → อันแรก = ไอคอนที่เห็นในรายการ · โชว์ 3 อัน */}
           {(() => {
             const shown = signalList(sig, nearSupport ? "support" : nearResistance ? "resistance" : null).slice(0, 3);
-            if (!shown.length && !kindLabel) return null;
+            if (!shown.length) return null;
             return (
               <div className="dash-sig">
-                {kindLabel && <span className="sig-chip tone-ev">{kindLabel}</span>}
-                {shown.map((c, i) => (
-                  <button key={c.key} type="button" className={`sig-chip tone-${c.tone}${i === 0 ? " is-lead" : ""}`}
-                    onClick={c.key === "sup" || c.key === "res" ? jumpChart : () => jumpTo("sec-signal")} title={c.title || c.text}>{c.icon} {c.text}</button>
+                {shown.map(c => (
+                  <button key={c.key} type="button" className={`sig-ico tone-${c.tone}`} aria-label={c.text} title={c.title || c.text}
+                    onClick={c.key === "sup" || c.key === "res" ? jumpChart : () => jumpTo("sec-signal")}><SigIcon icon={c.icon} /></button>
                 ))}
               </div>
             );

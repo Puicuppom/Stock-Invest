@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nearLevel, rowSignal } from "@/lib/row-signal";
+import { nearLevel, rowSignal, signalList } from "@/lib/row-signal";
 
 describe("row signal", () => {
   const lv = [{ p: 110, k: "r" as const }, { p: 100, k: "s" as const }, { p: 90, k: "s" as const }];
@@ -14,5 +14,6 @@ describe("row signal", () => {
     expect(rowSignal({ ...sig, event: null }, "resistance")?.icon).toBe("🧱");
     expect(rowSignal({ ...sig, event: null }, null)?.icon).toBe("🩹");
     expect(rowSignal({ rev: sig.rev }, null)?.icon).toBe("↗");
+    expect(signalList({ rev: sig.rev, trend: "sideway" }, null).map(x => x.key)).toEqual(["rev"]);
   });
 });

@@ -2670,3 +2670,13 @@ a.tg-tile, button.tg-tile { cursor: pointer; }
 .wl-main.has-spark .wl-line2 { -webkit-mask-image: none; mask-image: none; gap: 3px; }
 .wl-line2 .sig-ico { width: 21px !important; height: 21px !important; min-width: 21px !important; font-size: 11px; }
 .wl-line2 .wl-stage { width: 21px !important; height: 21px !important; min-width: 21px !important; font-size: 9.5px !important; }
+
+/* ไอคอนในวงให้อยู่กึ่งกลางพอดี (อีโมจิ/SVG) */
+.sig-ico { padding: 0 !important; text-align: center; overflow: hidden; }
+.sig-ico .sig-svg { display: block; width: 13px; height: 13px; }
+.sig-chip .sig-svg { display: inline-block; width: 1em; height: 1em; vertical-align: -0.12em; }
+
+/* ใต้ราคาหน้าหุ้น: ไอคอนอย่างเดียว ชุดเดียวกับแถวในรายการ (ใหญ่ขึ้นนิด) */
+.dash-sig { -webkit-mask-image: none; mask-image: none; gap: 6px; }
+.dash-sig .sig-ico { width: 30px; height: 30px; min-width: 30px; font-size: 15px; cursor: pointer; font-family: inherit; }
+.dash-sig .sig-ico .sig-svg { width: 16px; height: 16px; }
