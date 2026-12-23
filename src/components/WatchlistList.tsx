@@ -1,8 +1,9 @@
 "use client";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useStoredValue, writeStored } from "@/hooks/useClientStore";
 import { attachRowGestures } from "@/lib/row-gestures";
 import TickFlash from "@/components/TickFlash";
+import { rowSignal } from "@/lib/row-signal";
 import StockLogo from "./StockLogo";
 import { StockFoundCard, useStockLookupAll } from "./StockLookup";
 import TodayCard from "./TodayCard";
@@ -27,7 +28,6 @@ function Spark({ values }: { values?: number[] }) {
     </svg>
   );
 }
-const DIP_ICON: Record<string, string> = { good: "🏷️", trap: "⚠️", watch: "👀" };
 
 /** รายการหุ้นแบบ Dime: โลโก้ · ชื่อ · ราคา · % — แตะเพื่อเปิดหน้าวิเคราะห์ */
 export default function WatchlistList({ items, signals, quotes, onRefresh, refreshing, srTags, onOpen, onSearch, onRemove, onReorder, onToggleStock, syncStatus, held = [] }: {
@@ -172,16 +172,10 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
                       {/* ไอคอนอย่างเดียว · ความหมายเต็มอยู่ใน title / หน้าวิเคราะห์ */}
                       {sig?.stage ? <em className={`wl-stage st-${sig.stage}`} title={`Stage ${sig.stage} · ${STAGE_INFO[sig.stage].name} (${sig.stageBars ?? 0} วัน)`} aria-label={`Stage ${sig.stage} ${STAGE_INFO[sig.stage].name}`}>S{sig.stage}</em>
                       : sig?.trend && (() => { const lean = trendLean(sig.trend, sig.trendLabel); return <em className={`wl-ico lean lean-${lean}`} title={sig.trendLabel ?? LEAN_SHORT[lean]} aria-label={LEAN_SHORT[lean]}>{LEAN_GLYPH[lean]}</em>; })()}
-                      {/* ไอคอนสัญญาณ 1 อัน (สำคัญสุดก่อน) · ชุดไอคอนเดียวกับหน้าปรับพอร์ต · ความหมายเต็มอยู่ใน title / หน้าวิเคราะห์ */}
+                      {/* ไอคอนสัญญาณ 1 อัน · กติกาเดียวกันทุกหน้า (lib/row-signal) · ความหมายเต็มอยู่ใน title / หน้าวิเคราะห์ */}
                       {(() => {
-                        if (!sig) return null;
-                        const ico = (icon: ReactNode, tone: string, title: string) => <em className={`sig-ico tone-${tone}`} title={title} aria-label={title}>{icon}</em>;
-                        if (sig.event && sig.event.tone !== "dim") return ico(sig.event.kind === "earnings" ? "📅" : "💰", "ev", `${sig.event.text} · ${sig.event.title}`);
-                        if (nearSup) return ico("🛡️", "good", "ใกล้แนวรับ");
-                        if (nearRes) return ico("🧱", "bad", "ใกล้แนวต้าน");
-                        if (sig.dipKind && DIP_ICON[sig.dipKind]) return ico(DIP_ICON[sig.dipKind], sig.dipKind === "good" ? "good" : sig.dipKind === "trap" ? "bad" : "mid", sig.dipLabel ?? sig.dipShort ?? "");
-                        if (sig.rev?.kind === "confirmed") return ico(sig.rev.dir === "up" ? "↗" : "↘", sig.rev.dir === "up" ? "good" : "bad", sig.rev.verdict);
-                        return null;
+                        const rs = rowSignal(sig, nearSup ? "support" : nearRes ? "resistance" : null);
+                        return rs ? <em className={`sig-ico tone-${rs.tone}`} title={rs.title} aria-label={rs.title}>{rs.icon}</em> : null;
                       })()}
                     </span>
                   )}

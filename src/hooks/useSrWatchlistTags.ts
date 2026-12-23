@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useHydrated } from "@/hooks/useClientStore";
 import type { LiveQuote } from "@/lib/yahoo-quote";
 import { findSrHits, type SrHit } from "@/lib/sr-levels";
+import { compactLevels, nearLevel, type CompactLevel } from "@/lib/row-signal";
 import { unpackStock } from "@/lib/candle-pack";
 import type { SrMode, StockData, WatchlistItem } from "@/lib/types";
 import { watchlistId } from "@/lib/watchlist-id";
@@ -49,6 +50,8 @@ export interface ChipSignal {
   /** คะแนนหุ้น 1–10 (null = ข้อมูลน้อยเกินไป) */
   score?: number | null;
   scoreTone?: StockScore["tone"] | null;
+  /** แนวรับ/ต้านแบบย่อทั้ง 2 โหมด → คิด "ใกล้แนว" จากราคาสดได้ทุกหน้า */
+  lv?: Record<SrMode, CompactLevel[]>;
   /** Stage 1–4 (เส้นเฉลี่ย 150 วัน) · stageBars = อยู่มากี่วัน */
   stage?: Stage | null;
   stageBars?: number;
@@ -68,7 +71,7 @@ export function chipSignalOf(data: StockData): ChipSignal {
   const dipLabel = dip && dip.drawdownPercent != null && dip.kind !== "na" && dip.kind !== "notdeep" ? `${dip.verdict} (${dip.drawdownPercent.toFixed(0)}% จากจุดสูงสุด)` : null;
   const sc = stockScore(data);
   const st = stageNow(completedCandles(data));
-  return { stage: st?.stage ?? null, stageBars: st?.bars ?? 0, score: sc?.score ?? null, scoreTone: sc?.tone ?? null, trend: trend?.kind ?? null, trendLabel: trend?.label ?? null, changePercent: data.extended?.changePercent ?? data.changePercent, extSession: data.extended?.session ?? null, event, dipKind: dip?.kind ?? null, dipLabel, dipDrawdown: dip?.drawdownPercent ?? null, rev: reversalTag(data), dipShort: isEtf && dip ? (dip.kind === "good" ? "ETF ลดราคา" : "ETF ย่อตัว") : null, price: data.extended?.price ?? data.lastClose, name: data.longName, dates: data.events ? { earnings: data.events.earningsDate, earnEst: data.events.earningsEstimate, xd: data.events.exDividendDate, market: data.market } : null, spark: data.candles.slice(-22).map(c => c.close) };
+  return { stage: st?.stage ?? null, stageBars: st?.bars ?? 0, score: sc?.score ?? null, scoreTone: sc?.tone ?? null, trend: trend?.kind ?? null, trendLabel: trend?.label ?? null, changePercent: data.extended?.changePercent ?? data.changePercent, extSession: data.extended?.session ?? null, event, dipKind: dip?.kind ?? null, dipLabel, dipDrawdown: dip?.drawdownPercent ?? null, rev: reversalTag(data), dipShort: isEtf && dip ? (dip.kind === "good" ? "ETF ลดราคา" : "ETF ย่อตัว") : null, price: data.extended?.price ?? data.lastClose, name: data.longName, dates: data.events ? { earnings: data.events.earningsDate, earnEst: data.events.earningsEstimate, xd: data.events.exDividendDate, market: data.market } : null, spark: data.candles.slice(-22).map(c => c.close), lv: compactLevels(data.pivot, data.zones) };
 }
 
 interface UseSrWatchlistTagsOptions {
@@ -100,7 +103,7 @@ const QUOTE_POLL_MS = 5 * 1000;
 /** ดึงไม่สำเร็จ (เช่น Yahoo จำกัดการดึง) → พัก 30 วิ แล้วค่อยกลับมาถี่ตามเดิม */
 const QUOTE_BACKOFF_MS = 30 * 1000;
 
-const CACHE_KEYS = { quotes: "wlQuotes:v1", signals: "wlSignals:v1", tags: "wlTags:v1" } as const;
+const CACHE_KEYS = { quotes: "wlQuotes:v1", signals: "wlSignals:v2", tags: "wlTags:v1" } as const;
 const saveTimers: Record<string, number> = {};
 function saveLater(key: string, value: object) {
   if (!Object.keys(value).length) return;
@@ -112,7 +115,7 @@ const CONCURRENCY = 6;
 /** วิเคราะห์เต็ม (แนวรับ/Stage/คะแนน) เปลี่ยนช้า → ตัวที่เพิ่งวิเคราะห์ภายใน 10 นาทีไม่ต้องดึงใหม่
  * (เปลี่ยนแท็บไปมา/สลับแอป ไม่ยิง /api/stock ซ้ำทั้งรายการ) · กดรีเฟรชเอง = ดึงใหม่ทั้งหมด */
 const FULL_TTL_MS = 10 * 60 * 1000;
-const AT_KEY = "wlSignalsAt:v1";
+const AT_KEY = "wlSignalsAt:v2";
 const analyzedAt: Record<string, number> = (() => {
   if (typeof window === "undefined") return {};
   try { return JSON.parse(localStorage.getItem(AT_KEY) || "{}") as Record<string, number>; } catch { return {}; }
@@ -267,5 +270,18 @@ export function useSrWatchlistTags({
 
   const refresh = useCallback(() => setTick(t => t + 1), []);
 
-  return { tags, signals, quotes, refresh, refreshing, updatedAt };
+  // "ใกล้แนวรับ/ต้าน" คิดจากราคาสดทุกครั้ง (เดิมใช้ราคาตอนวิเคราะห์ → ค้างไม่ตรงหน้าหุ้น)
+  const liveTags = useMemo(() => {
+    const out: WatchlistSrTags = {};
+    for (const item of items) {
+      const id = watchlistId(item), sig = signals[id];
+      if (!sig?.lv) { if (tags[id]) out[id] = tags[id]; continue; }
+      const price = quotes[id]?.price ?? sig.price;
+      const hit = nearLevel(sig.lv[srMode], price, tolerancePercent);
+      if (hit) out[id] = [{ kind: hit.kind, price, distancePercent: (Math.abs(price - hit.price) / hit.price) * 100,
+        level: { price: hit.price, label: hit.kind === "support" ? "แนวรับ" : "แนวต้าน", kind: hit.kind, source: srMode === "pivot" ? "pivot" : "swing" } }];
+    }
+    return out;
+  }, [items, signals, quotes, tags, srMode, tolerancePercent]);
+  return { tags: liveTags, signals, quotes, refresh, refreshing, updatedAt };
 }

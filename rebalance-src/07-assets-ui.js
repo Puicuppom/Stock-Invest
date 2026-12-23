@@ -445,7 +445,7 @@ function crProfitMain(asset, cost, profit, profitPct) {
 let _wlSigCache = { at: 0, map: {} };
 function wlSignals() {
     if (Date.now() - _wlSigCache.at > 30000) {
-        try { _wlSigCache = { at: Date.now(), map: JSON.parse(localStorage.getItem('wlSignals:v1') || '{}') || {} }; }
+        try { _wlSigCache = { at: Date.now(), map: JSON.parse(localStorage.getItem('wlSignals:v2') || '{}') || {} }; }
         catch { _wlSigCache = { at: Date.now(), map: {} }; }
     }
     return _wlSigCache.map;

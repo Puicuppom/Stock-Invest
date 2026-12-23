@@ -38,7 +38,7 @@ interface StockDashboardProps {
   dip?: { kind: string; label: string | null; short: string | null; drawdown: number | null } | null;
 }
 
-const DIP_TAG: Record<string, { icon: string; text: string }> = { good: { icon: "🏷️", text: "ลดราคา" }, trap: { icon: "⚠️", text: "ระวังกับดัก" }, watch: { icon: "👀", text: "น่าจับตา" } };
+const DIP_TAG: Record<string, { icon: string; text: string }> = { good: { icon: "🏷️", text: "ลดราคา" }, trap: { icon: "⚠️", text: "ระวังกับดัก" }, watch: { icon: "👀", text: "น่าจับตา" }, weak: { icon: "🩹", text: "ลงลึก พื้นฐานอ่อน" } };
 
 /** เลื่อนไปยังส่วนที่เกี่ยวข้องในการ์ดสรุปสัญญาณ แล้วกะพริบไฮไลต์ */
 function jumpTo(id: string) {
@@ -159,7 +159,7 @@ export default function StockDashboard({
               <em className={extended.changePercent >= 0 ? "change-up" : "change-down"}>{extended.changePercent >= 0 ? "+" : ""}{extended.changePercent.toFixed(2)}%</em>
             </p>
           )}
-          {/* สัญญาณเด่นใต้ราคา: เรียงตามความสำคัญ โชว์ 3 อัน · ตัวแรกเน้นสี · แตะเพื่อไปดูรายละเอียด */}
+          {/* สัญญาณเด่นใต้ราคา: ลำดับเดียวกับไอคอนในรายการ (lib/row-signal) → อันแรก = ไอคอนที่เห็นในรายการ · โชว์ 3 อัน */}
           {(() => {
             type Chip = { key: string; text: string; tone: "good" | "bad" | "mid" | "ev"; title: string; go: () => void };
             const toOverview = () => jumpTo("sec-signal"), toChart = () => jumpChart();
@@ -167,8 +167,8 @@ export default function StockDashboard({
             for (const b of evBadges) if (b.tone !== "dim") list.push({ key: b.kind, text: `${b.kind === "earnings" ? "📅" : "💰"} ${b.text}`, tone: "ev", title: b.title, go: () => jumpTo("sec-signal") });
             if (nearSupport) list.push({ key: "sup", text: "🛡️ ใกล้แนวรับ", tone: "good", title: "ราคาใกล้แนวรับ", go: toChart });
             if (nearResistance) list.push({ key: "res", text: "🧱 ใกล้แนวต้าน", tone: "bad", title: "ราคาใกล้แนวต้าน", go: toChart });
-            if (rev?.kind === "confirmed") list.push({ key: "rev", text: rev.dir === "up" ? "↗ กลับตัวขึ้น ✓" : "↘ กลับตัวลง ✓", tone: rev.dir === "up" ? "good" : "bad", title: rev.verdict, go: toOverview });
             if (dip && dipTag) list.push({ key: "dip", text: `${dipTag.icon} ${dip.short ?? dipTag.text}${dip.drawdown != null ? ` ${dip.drawdown.toFixed(0)}%` : ""}`, tone: dip.kind === "good" ? "good" : dip.kind === "trap" ? "bad" : "mid", title: dip.label ?? dipTag.text, go: toOverview });
+            if (rev?.kind === "confirmed") list.push({ key: "rev", text: rev.dir === "up" ? "↗ กลับตัวขึ้น ✓" : "↘ กลับตัวลง ✓", tone: rev.dir === "up" ? "good" : "bad", title: rev.verdict, go: toOverview });
             if (rev && rev.kind !== "confirmed") list.push({ key: "rev", text: rev.dir === "up" ? "↗ เริ่มกลับตัวขึ้น" : "↘ เริ่มกลับตัวลง", tone: "mid", title: rev.verdict, go: toOverview });
             if (trend) list.push({ key: "trend", text: `${trend.kind === "up" ? "↗" : trend.kind === "down" ? "↘" : "↔"} ${trend.label}`, tone: trend.kind === "up" ? "good" : trend.kind === "down" ? "bad" : "mid", title: "แนวโน้ม", go: toOverview });
             for (const b of evBadges) if (b.tone === "dim") list.push({ key: b.kind, text: `${b.kind === "earnings" ? "📅" : "💰"} ${b.text}`, tone: "ev", title: b.title, go: () => jumpTo("sec-signal") });

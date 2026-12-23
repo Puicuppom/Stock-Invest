@@ -118,16 +118,13 @@ function rowActsHtml(asset, action, sig) {
     let html = '';
     const st = !cash && priceCache[asset.name]?.stage;
     if (st && st.stage) html += `<span class="cr-stage st-${st.stage}" title="Stage ${st.stage} · ${STAGE_NAMES[st.stage]} (${st.bars} วัน)">S${st.stage}</span>`;
-    // ไอคอนสัญญาณ 1 อัน · ชุดไอคอนและลำดับเดียวกับหน้า Watchlist (งบ/ปันผล → แนวรับ/ต้าน → ลดราคา → กลับตัว)
+    // ไอคอนสัญญาณ 1 อัน · กติกาเดียวกับหน้า Watchlist/หน้าหุ้น (src/lib/row-signal.ts): งบ/ปันผล → แนวรับ/ต้าน (ราคาสด) → ลดราคา → กลับตัว
     const ico = (icon, tone, title) => `<span class="sig-ico tone-${tone}" title="${title}" aria-label="${title}">${icon}</span>`;
-    const sr = !cash && sig && sig.cls !== 'hold' ? sig.cls : null;
     const name = String(asset.name || '').toUpperCase();
     const ws = cash ? null : (wlSignals()[name.endsWith('.BK') ? `${name.slice(0, -3)}::TH` : `${name}::US`] || null);
-    const DIP = { good: ['🏷️', 'good'], trap: ['⚠️', 'bad'], watch: ['👀', 'mid'] };
-    if (ws?.event && ws.event.tone !== 'dim') html += ico(ws.event.kind === 'earnings' ? '📅' : '💰', 'ev', `${ws.event.text} · ${ws.event.title || ''}`);
-    else if (sr) html += ico(sr === 'buy' ? '🛡️' : '🧱', sr === 'buy' ? 'good' : 'bad', `${sr === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'} · ${sig.sub || ''}`);
-    else if (ws?.dipKind && DIP[ws.dipKind]) html += ico(DIP[ws.dipKind][0], DIP[ws.dipKind][1], ws.dipLabel || ws.dipShort || '');
-    else if (ws?.rev?.kind === 'confirmed') html += ico(ws.rev.dir === 'up' ? '↗' : '↘', ws.rev.dir === 'up' ? 'good' : 'bad', ws.rev.verdict || '');
+    const rs = ws ? rowSignalJs(ws, getPrice(asset.name)) : null;
+    if (rs) html += ico(rs.icon, rs.tone, rs.title);
+    else if (!cash && sig && sig.cls !== 'hold') html += ico(sig.cls === 'buy' ? '🛡️' : '🧱', sig.cls === 'buy' ? 'good' : 'bad', `${sig.cls === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'} · ${sig.sub || ''}`);
     // คำแนะนำปรับสัดส่วน (เฉพาะหน้าพอร์ต): + ซื้อ/เติม · − ขาย/ลด
     const rb = action && action.cls !== 'hold' ? action.cls : null;
     if (rb) {
@@ -470,4 +467,26 @@ function recalculate() {
     if (document.getElementById('settings-overlay')?.classList.contains('open')) {
         updateGroupTargetSum();
     }
+}
+
+/* สำเนาของ src/lib/row-signal.ts (หน้าปรับพอร์ตเป็น JS แยก) · แก้ที่หนึ่งต้องแก้อีกที่ */
+const ROW_DIP = { good: ['🏷️', 'good'], trap: ['⚠️', 'bad'], watch: ['👀', 'mid'], weak: ['🩹', 'mid'] };
+/** @param {any} ws @param {number} price */
+function rowSignalJs(ws, price) {
+    let tol = 1;
+    try { const t = JSON.parse(localStorage.getItem('stock-sr-tag-settings') || '{}').tolerancePercent; if (Number.isFinite(t) && t > 0) tol = t; } catch { /* ignore */ }
+    const lv = ws.lv?.[getSrMode()];
+    let near = null;
+    if (lv && price > 0) {
+        const close = p => p > 0 && Math.abs(price - p) / p * 100 <= tol;
+        const s = lv.filter(l => l.k === 's' && l.p < price).sort((a, b) => b.p - a.p)[0];
+        const r = lv.filter(l => l.k === 'r' && l.p > price).sort((a, b) => a.p - b.p)[0];
+        near = s && close(s.p) ? 'support' : r && close(r.p) ? 'resistance' : null;
+    }
+    if (ws.event && ws.event.tone !== 'dim') return { icon: ws.event.kind === 'earnings' ? '📅' : '💰', tone: 'ev', title: `${ws.event.text}${ws.event.title ? ' · ' + ws.event.title : ''}` };
+    if (near === 'support') return { icon: '🛡️', tone: 'good', title: 'ใกล้แนวรับ' };
+    if (near === 'resistance') return { icon: '🧱', tone: 'bad', title: 'ใกล้แนวต้าน' };
+    if (ws.dipKind && ROW_DIP[ws.dipKind]) return { icon: ROW_DIP[ws.dipKind][0], tone: ROW_DIP[ws.dipKind][1], title: ws.dipLabel || ws.dipShort || '' };
+    if (ws.rev?.kind === 'confirmed') return { icon: ws.rev.dir === 'up' ? '↗' : '↘', tone: ws.rev.dir === 'up' ? 'good' : 'bad', title: ws.rev.verdict || '' };
+    return null;
 }

@@ -87,7 +87,7 @@ export default function HotStocks() {
     return () => { alive = false; window.clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
   }, [liveKey]);
   // วัน XD/งบของหุ้นใน Watchlist (ใช้ข้อมูลที่หน้า Watchlist เก็บไว้ล่าสุด)
-  const rawSigs = useStoredValue("wlSignals:v1");
+  const rawSigs = useStoredValue("wlSignals:v2");
   const sigs = useMemo<WatchlistSignals>(() => { try { return JSON.parse(rawSigs || "{}") as WatchlistSignals; } catch { return {}; } }, [rawSigs]);
   const calStocks: MacroStock[] = items.map(it => { const id = `${it.symbol}::${it.market}`; return { id, symbol: displaySymbol(normalizeInput(it.symbol)), dates: sigs[id]?.dates ?? null }; });
   const inList = (sym: string) => items.some(i => i.symbol === sym && i.market === market);
