@@ -10,8 +10,9 @@ export default function RebalanceHost() {
   const router = useRouter();
   // หน้าปรับพอร์ต (iframe) กดโลโก้หุ้น → เปิดหน้าวิเคราะห์หุ้นตัวนั้น แบบไม่โหลดเว็บใหม่
   useEffect(() => {
-    const w = window as Window & { __investpuiOpen?: (id: string) => void };
-    w.__investpuiOpen = id => router.push(`/?open=${encodeURIComponent(id)}`);
+    const w = window as Window & { __investpuiOpen?: (id: string) => void; __investpuiPendingOpen?: string };
+    // ฝากรหัสหุ้นไว้ก่อน: ตอนเปลี่ยนหน้าแบบไม่โหลดใหม่ URL ยังไม่อัปเดตตอนหน้าแรกเรนเดอร์ → อ่าน ?open= ไม่เจอ
+    w.__investpuiOpen = id => { w.__investpuiPendingOpen = id; router.push(`/?open=${encodeURIComponent(id)}`); };
     return () => { delete w.__investpuiOpen; };
   }, [router]);
   const active = path === "/rebalance";

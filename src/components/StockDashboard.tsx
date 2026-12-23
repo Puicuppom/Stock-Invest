@@ -1,12 +1,11 @@
 import ExtIcon from "./ExtIcon";
 import TickFlash from "@/components/TickFlash";
 import StockLogo from "./StockLogo";
-import RevIcon from "./RevIcon";
 import type { ReversalTag } from "@/lib/reversal";
 import type { TradePlan } from "@/lib/trade-plan";
 import { assetKindLabel } from "@/lib/instrument";
 import type { AssetKind, FairValueResult } from "@/lib/types";
-import { trendIcon, type TrendResult } from "@/lib/trend";
+import type { TrendResult } from "@/lib/trend";
 import { eventBadges, type StockEvents } from "@/lib/events";
 import type { ExtendedQuote } from "@/lib/yahoo-quote";
 
@@ -46,6 +45,11 @@ function jumpTo(id: string) {
   // สลับไปแท็บภาพรวมก่อน (รายละเอียดสัญญาณอยู่ที่นั่น) แล้วค่อยเลื่อนไปหา
   window.dispatchEvent(new CustomEvent("investpui:tab", { detail: "overview" }));
   window.setTimeout(() => jumpNow(id), 60);
+}
+/** แนวรับ/ต้านอยู่ในแท็บกราฟ */
+function jumpChart() {
+  window.dispatchEvent(new CustomEvent("investpui:tab", { detail: "chart" }));
+  window.setTimeout(() => jumpNow("ss-sr"), 120);
 }
 function jumpNow(id: string) {
   const el = document.getElementById(id);
@@ -155,38 +159,30 @@ export default function StockDashboard({
               <em className={extended.changePercent >= 0 ? "change-up" : "change-down"}>{extended.changePercent >= 0 ? "+" : ""}{extended.changePercent.toFixed(2)}%</em>
             </p>
           )}
-          <div className="dash-badges">
-            {kindLabel && (
-              <span className="market-badge asset-badge">{kindLabel}</span>
-            )}
-            {trend && (
-              <button
-                type="button"
-                className={`trend-badge trend-${trend.kind}${trend.strong ? " trend-strong" : ""} dash-jump`}
-                onClick={() => jumpTo("ss-trend")}
-                title="ดูรายละเอียดแนวโน้ม"
-              >
-                {trendIcon(trend.kind, trend.label)} {trend.label}
-              </button>
-            )}
-            {rev && (
-              <button type="button" className={`header-rev-tag rev-${rev.dir} dash-jump`} onClick={() => jumpTo("ss-rev")} title={rev.verdict}><RevIcon dir={rev.dir} size={13} /> {rev.dir === "up" ? "กลับตัวขึ้น" : "กลับตัวลง"}{rev.kind === "confirmed" ? " ✓" : ""}</button>
-            )}
-            {nearSupport && (
-              <button type="button" className="header-sr-tag header-sr-tag-sup dash-jump" onClick={() => jumpTo("ss-sr")} title="ดูแนวรับ/แนวต้าน">รับ</button>
-            )}
-            {nearResistance && (
-              <button type="button" className="header-sr-tag header-sr-tag-res dash-jump" onClick={() => jumpTo("ss-sr")} title="ดูแนวรับ/แนวต้าน">ต้าน</button>
-            )}
-            {dip && dipTag && (
-              <button type="button" className={`header-dip-tag dip-${dip.kind} dash-jump`} onClick={() => jumpTo(assetKind === "stock" ? "ss-dip" : "ss-trend")} title={dip.label ?? dipTag.text}>{dipTag.icon} {dip.short ?? dipTag.text}{dip.drawdown != null ? ` ${dip.drawdown.toFixed(0)}%` : ""}</button>
-            )}
-            {evBadges.map((b) => (
-              <button key={b.kind} type="button" className={`ev-badge ev-${b.tone} dash-jump`} onClick={() => jumpTo("ss-plan")} title={b.title}>
-                {b.kind === "earnings" ? "📅" : "💰"} {b.text}
-              </button>
-            ))}
-          </div>
+          {/* สัญญาณเด่นใต้ราคา: เรียงตามความสำคัญ โชว์ 3 อัน · ตัวแรกเน้นสี · แตะเพื่อไปดูรายละเอียด */}
+          {(() => {
+            type Chip = { key: string; text: string; tone: "good" | "bad" | "mid" | "ev"; title: string; go: () => void };
+            const toOverview = () => jumpTo("sec-signal"), toChart = () => jumpChart();
+            const list: Chip[] = [];
+            for (const b of evBadges) if (b.tone !== "dim") list.push({ key: b.kind, text: `${b.kind === "earnings" ? "📅" : "💰"} ${b.text}`, tone: "ev", title: b.title, go: () => jumpTo("sec-signal") });
+            if (nearSupport) list.push({ key: "sup", text: "🛡️ ใกล้แนวรับ", tone: "good", title: "ราคาใกล้แนวรับ", go: toChart });
+            if (nearResistance) list.push({ key: "res", text: "🧱 ใกล้แนวต้าน", tone: "bad", title: "ราคาใกล้แนวต้าน", go: toChart });
+            if (rev?.kind === "confirmed") list.push({ key: "rev", text: rev.dir === "up" ? "↗ กลับตัวขึ้น ✓" : "↘ กลับตัวลง ✓", tone: rev.dir === "up" ? "good" : "bad", title: rev.verdict, go: toOverview });
+            if (dip && dipTag) list.push({ key: "dip", text: `${dipTag.icon} ${dip.short ?? dipTag.text}${dip.drawdown != null ? ` ${dip.drawdown.toFixed(0)}%` : ""}`, tone: dip.kind === "good" ? "good" : dip.kind === "trap" ? "bad" : "mid", title: dip.label ?? dipTag.text, go: toOverview });
+            if (rev && rev.kind !== "confirmed") list.push({ key: "rev", text: rev.dir === "up" ? "↗ เริ่มกลับตัวขึ้น" : "↘ เริ่มกลับตัวลง", tone: "mid", title: rev.verdict, go: toOverview });
+            if (trend) list.push({ key: "trend", text: `${trend.kind === "up" ? "↗" : trend.kind === "down" ? "↘" : "↔"} ${trend.label}`, tone: trend.kind === "up" ? "good" : trend.kind === "down" ? "bad" : "mid", title: "แนวโน้ม", go: toOverview });
+            for (const b of evBadges) if (b.tone === "dim") list.push({ key: b.kind, text: `${b.kind === "earnings" ? "📅" : "💰"} ${b.text}`, tone: "ev", title: b.title, go: () => jumpTo("sec-signal") });
+            const shown = list.slice(0, 3);
+            if (!shown.length && !kindLabel) return null;
+            return (
+              <div className="dash-sig">
+                {kindLabel && <span className="sig-chip tone-ev">{kindLabel}</span>}
+                {shown.map((c, i) => (
+                  <button key={c.key} type="button" className={`sig-chip tone-${c.tone}${i === 0 ? " is-lead" : ""}`} onClick={c.go} title={c.title}>{c.text}</button>
+                ))}
+              </div>
+            );
+          })()}
         </div>
 
         <button

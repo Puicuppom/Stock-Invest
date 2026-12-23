@@ -125,10 +125,10 @@ function rowActsHtml(asset, action, sig) {
     if (rb) {
         const word = rb === 'buy' ? (cash ? 'เติม' : 'ซื้อ') : (cash ? 'ลด' : 'ขาย');
         const plus = sr === rb ? (rb === 'buy' ? ' · ถึงแนวรับ' : ' · ถึงแนวต้าน') : '';
-        // ช่องเดียว + = ซื้อ/เติม · − = ขาย/ลด (คำเต็มอยู่ใน title และแถวที่กางออก)
-        html += `<span class="cr-act cr-dot ${rb}${plus ? ' sr-ok' : ''}" title="${word}${plus} · ปรับสัดส่วน: ${action.text}${plus && sig.sub ? ' · ' + sig.sub : ''}" aria-label="${word}${plus}">${rb === 'buy' ? '+' : '−'}</span>`;
+        // ชิปข้อความรูปแบบเดียวกับหน้า Watchlist
+        html += `<span class="sig-chip tone-${rb === 'buy' ? 'good' : 'bad'}${plus ? ' sr-ok' : ''}" title="${word}${plus} · ปรับสัดส่วน: ${action.text}${plus && sig.sub ? ' · ' + sig.sub : ''}">${word}${plus ? ' ✓' : ''}</span>`;
     } else if (sr) {
-        html += `<span class="cr-act cr-dot sr ${sr}" title="${sr === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'} · ${sig.sub}" aria-label="${sr === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'}">${sr === 'buy' ? '+' : '−'}</span>`;
+        html += `<span class="sig-chip tone-${sr === 'buy' ? 'good' : 'bad'}" title="${sr === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'} · ${sig.sub}">${sr === 'buy' ? 'แนวรับ' : 'แนวต้าน'}</span>`;
     }
     return html;
 }

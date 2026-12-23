@@ -8,7 +8,6 @@ import { StockFoundCard, useStockLookupAll } from "./StockLookup";
 import TodayCard from "./TodayCard";
 import ExtIcon from "./ExtIcon";
 import { STAGE_INFO } from "@/lib/stage";
-import RevIcon from "./RevIcon";
 import { displaySymbol, normalizeInput } from "@/lib/symbol";
 import { watchlistId } from "@/lib/watchlist-id";
 import { trendLean, LEAN_GLYPH, LEAN_SHORT } from "@/lib/trend";
@@ -28,7 +27,7 @@ function Spark({ values }: { values?: number[] }) {
     </svg>
   );
 }
-const DIP_ICON: Record<string, string> = { good: "🏷️", trap: "⚠️", watch: "👀" };
+const DIP_TEXT: Record<string, string> = { good: "ลดราคา", trap: "กับดัก", watch: "ย่อตัว" };
 
 /** รายการหุ้นแบบ Dime: โลโก้ · ชื่อ · ราคา · % — แตะเพื่อเปิดหน้าวิเคราะห์ */
 export default function WatchlistList({ items, signals, quotes, onRefresh, refreshing, srTags, onOpen, onSearch, onRemove, onReorder, onToggleStock, syncStatus, held = [] }: {
@@ -173,14 +172,15 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
                       {/* ไอคอนอย่างเดียว · ความหมายเต็มอยู่ใน title / หน้าวิเคราะห์ */}
                       {sig?.stage ? <em className={`wl-stage st-${sig.stage}`} title={`Stage ${sig.stage} · ${STAGE_INFO[sig.stage].name} (${sig.stageBars ?? 0} วัน)`} aria-label={`Stage ${sig.stage} ${STAGE_INFO[sig.stage].name}`}>S{sig.stage}</em>
                       : sig?.trend && (() => { const lean = trendLean(sig.trend, sig.trendLabel); return <em className={`wl-ico lean lean-${lean}`} title={sig.trendLabel ?? LEAN_SHORT[lean]} aria-label={LEAN_SHORT[lean]}>{LEAN_GLYPH[lean]}</em>; })()}
-                      {/* ไอคอนเตือนแค่ 1 อัน (สำคัญสุดก่อน) ให้แถวโล่ง · ที่เหลือดูในหน้าวิเคราะห์ */}
+                      {/* ชิปข้อความ 1 อัน (สำคัญสุดก่อน) · รูปแบบเดียวกับหน้าปรับพอร์ต · ที่เหลือดูในหน้าวิเคราะห์ */}
                       {(() => {
                         if (!sig) return null;
-                        if (sig.event && sig.event.tone !== "dim") return <em className="wl-ico ev" title={`${sig.event.text} · ${sig.event.title}`} aria-label={sig.event.title}>{sig.event.kind === "earnings" ? "📅" : "💰"}</em>;
-                        if (nearSup) return <em className="wl-ico sup" title="ใกล้แนวรับ" aria-label="ใกล้แนวรับ">🛡️</em>;
-                        if (nearRes) return <em className="wl-ico res" title="ใกล้แนวต้าน" aria-label="ใกล้แนวต้าน">🧱</em>;
-                        if (sig.dipKind && DIP_ICON[sig.dipKind]) return <em className={`wl-ico dip-${sig.dipKind}`} title={sig.dipLabel ?? sig.dipShort ?? ""} aria-label={sig.dipShort ?? sig.dipLabel ?? ""}>{DIP_ICON[sig.dipKind]}</em>;
-                        if (sig.rev?.kind === "confirmed") return <em className={`wl-ico rev-${sig.rev.dir} rev-confirmed`} title={sig.rev.verdict} aria-label={sig.rev.verdict}><RevIcon dir={sig.rev.dir} /></em>;
+                        const chip = (text: string, tone: string, title: string) => <em className={`sig-chip tone-${tone}`} title={title}>{text}</em>;
+                        if (sig.event && sig.event.tone !== "dim") return chip(sig.event.text, "ev", sig.event.title);
+                        if (nearSup) return chip("แนวรับ", "good", "ราคาใกล้แนวรับ");
+                        if (nearRes) return chip("แนวต้าน", "bad", "ราคาใกล้แนวต้าน");
+                        if (sig.dipKind && DIP_TEXT[sig.dipKind]) return chip(sig.dipShort ?? `${DIP_TEXT[sig.dipKind]}${sig.dipDrawdown != null ? ` ${sig.dipDrawdown.toFixed(0)}%` : ""}`, sig.dipKind === "good" ? "good" : sig.dipKind === "trap" ? "bad" : "mid", sig.dipLabel ?? "");
+                        if (sig.rev?.kind === "confirmed") return chip(sig.rev.dir === "up" ? "กลับตัวขึ้น" : "กลับตัวลง", sig.rev.dir === "up" ? "good" : "bad", sig.rev.verdict);
                         return null;
                       })()}
                     </span>

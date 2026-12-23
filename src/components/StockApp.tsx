@@ -138,13 +138,15 @@ export default function StockApp() {
     window.scrollTo(0, 0);
   };
   // เปิดจากหน้าหุ้นเด่น/ปรับพอร์ต: /?open=SYMBOL::US → เปิดทันทีตอนรายการพร้อม (ปรับระหว่างเรนเดอร์) แล้วค่อยล้าง URL
-  const urlOpen = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get("open"), () => null);
+  const urlOpen = useSyncExternalStore(noSubscribe, () => (window as Window & { __investpuiPendingOpen?: string }).__investpuiPendingOpen ?? new URLSearchParams(window.location.search).get("open"), () => null);
   const [linkOpened, setLinkOpened] = useState<"no" | "yes" | "none">("no");
   if (loaded && linkOpened === "no") {
     const [sym, mkt] = (urlOpen ?? "").split("::");
     setLinkOpened(sym && showSearched(sym, mkt === "TH" ? "TH" : "US") ? "yes" : "none");
   }
   useEffect(() => {
+    if (linkOpened === "no") return;
+    delete (window as Window & { __investpuiPendingOpen?: string }).__investpuiPendingOpen;
     if (linkOpened !== "yes") return;
     window.history.replaceState(null, "", window.location.pathname);
     window.history.pushState({ investpuiDetail: true }, "");
