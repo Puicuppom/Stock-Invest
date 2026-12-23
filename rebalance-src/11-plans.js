@@ -24,10 +24,9 @@ function bucketColor(asset) {
     const b = assetBucket(asset);
     return b ? PLAN_BUCKETS[b.bucket].color : '';
 }
-function paintBucket(card, asset) {
-    const c = bucketColor(asset);
-    if (c) card.style.setProperty('--bk', c); else card.style.removeProperty('--bk');
-}
+/** สีกลุ่มบนแถวเลิกใช้แล้ว (เก็บชื่อฟังก์ชันไว้ไม่ให้ที่เรียกพัง) */
+// eslint-disable-next-line no-unused-vars
+function paintBucket(card, asset) { card.style.removeProperty('--bk'); }
 
 /* แผนของพอร์ตนี้ (มั่นคง/สมดุล/เติบโต) — เลือกเอง · ยังไม่เลือก = ใช้แบบที่ใกล้เคียงที่สุด */
 function setMyPlan(id) {

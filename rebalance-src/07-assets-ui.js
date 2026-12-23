@@ -328,18 +328,16 @@ function crPctHtml(asset, curPct) {
         const c1 = n => (n || 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
         return `<span title="เงินสดรวม USD + THB">${c1(tv > 0 ? cv / tv * 100 : 0)} <span class="cr-target">/ ${c1(cashTargetTotal())} · รวม</span></span>`;
     }
-    const b = assetBucket(asset);
-    const ico = b ? `<i class="cr-bucket" style="background:${PLAN_BUCKETS[b.bucket].color}" title="${PLAN_BUCKETS[b.bucket].name}${b.reason ? ' · ' + b.reason : ''}"></i>` : '';
+    // สีกลุ่มสินทรัพย์ (จุด/ขีด/วงรอบโลโก้) เอาออกแล้ว พร้อมการ์ดสัดส่วนสินทรัพย์
     // แถวย่อ: ทศนิยม 1 ตำแหน่ง ให้มีที่วางคะแนนข้างชื่อ (ค่าละเอียดอยู่ในแถวที่กางออก)
     const p1 = n => (n || 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
-    return `${ico}<span title="${fmtPct(curPct)} / เป้า ${fmtPct(asset.target || 0)}">${p1(curPct)} <span class="cr-target">/ ${p1(asset.target || 0)}</span></span>`;
+    return `<span title="${fmtPct(curPct)} / เป้า ${fmtPct(asset.target || 0)}">${p1(curPct)} <span class="cr-target">/ ${p1(asset.target || 0)}</span></span>`;
 }
 
 /* คอลัมน์สัดส่วน (เห็นบนคอม): แถบตอนนี้ + ขีดเป้า */
 /** @param {Asset} asset */
 function crAllocHtml(asset, curPct) {
-    const b = assetBucket(asset);
-    const color = b ? PLAN_BUCKETS[b.bucket].color : 'var(--ui-accent)';
+    const color = 'var(--ui-accent)';
     const tgt = asset.target || 0;
     const scale = Math.max(curPct, tgt, 1) * 1.15;
     const gap = curPct - tgt;
