@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import type React from "react";
 import type { StockScore } from "@/lib/stock-score";
 
 /** คะแนนหุ้น 1–10 · แตะเพื่อดูว่าได้คะแนนจากมุมไหนบ้าง */
@@ -9,7 +10,7 @@ export default function ScoreCard({ s }: { s: StockScore }) {
   return (
     <section className={`sc-card sc-${s.tone}`}>
       <button type="button" className="sc-main" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-        <span className="sc-ring" style={{ background: `conic-gradient(var(--sc-col) ${deg}deg, color-mix(in srgb, var(--sc-col) 14%, transparent) 0)` }}>
+        <span className="sc-ring" style={{ "--deg": `${deg}deg` } as React.CSSProperties}>
           <span className="sc-num"><b>{s.score.toFixed(1)}</b><small>/10</small></span>
         </span>
         <span className="sc-text">

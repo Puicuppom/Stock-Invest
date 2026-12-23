@@ -2,6 +2,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useStoredValue, writeStored } from "@/hooks/useClientStore";
 import { attachRowGestures } from "@/lib/row-gestures";
+import TickFlash from "@/components/TickFlash";
 import StockLogo from "./StockLogo";
 import { StockFoundCard, useStockLookupAll } from "./StockLookup";
 import TodayCard from "./TodayCard";
@@ -187,7 +188,7 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
                 </span>
                 <Spark values={sig?.spark} />
                 <span className="wl-price">
-                  <b>{hasPrice ? `${currency}${fmtPrice(price)}` : <i className="sk sk-price" />}</b>
+                  <b>{hasPrice ? <TickFlash value={price}>{`${currency}${fmtPrice(price)}`}</TickFlash> : <i className="sk sk-price" />}</b>
                   {ext && <small className={`wl-ext ${ext.changePercent >= 0 ? "up" : "down"}`}><span><ExtIcon session={ext.session} size={11} /> {fmtPrice(ext.price)} {ext.changePercent >= 0 ? "+" : ""}{ext.changePercent.toFixed(2)}%</span></small>}
                 </span>
                 <span className={`wl-chg ${hasPrice ? (up ? "up" : "down") : ""}`}>

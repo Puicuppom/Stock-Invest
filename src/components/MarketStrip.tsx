@@ -17,7 +17,7 @@ function Spark({ pts, up }: { pts: number[]; up: boolean }) {
     <svg className={`mk-spark ${up ? "up" : "down"}`} width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
       <line x1={0} x2={W} y1={y(pts[0])} y2={y(pts[0])} className="base" />
       <path d={`${line} L${W} ${H} L0 ${H} Z`} className="fill" />
-      <path d={line} className="line" />
+      <path d={line} className="line" pathLength={1} />
     </svg>
   );
 }

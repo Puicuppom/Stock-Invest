@@ -1,4 +1,5 @@
 import ExtIcon from "./ExtIcon";
+import TickFlash from "@/components/TickFlash";
 import StockLogo from "./StockLogo";
 import RevIcon from "./RevIcon";
 import type { ReversalTag } from "@/lib/reversal";
@@ -142,7 +143,7 @@ export default function StockDashboard({
               : <span className="dr-badge muted" title="ไม่พบหุ้นแม่ฝั่ง US · ซ่อนตัวเลขพื้นฐานที่อาจผิดหน่วย">DR · ใช้ข้อมูลราคาอย่างเดียว</span>
           )}
           <div className="dash-price-row">
-            <span className="dash-price">{formatPrice(currentPrice)}</span>
+            <span className="dash-price"><TickFlash value={currentPrice}>{formatPrice(currentPrice)}</TickFlash></span>
             <span className={changePositive ? "change-up" : "change-down"}>
               {changePositive ? "+" : ""}
               {change.toFixed(2)} ({changePercent.toFixed(2)}%)
