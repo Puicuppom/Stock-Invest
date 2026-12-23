@@ -277,7 +277,8 @@ function renderPriceLevelsInner(asset) {
 
 /* รายละเอียดเมื่อกางแถว: เฉพาะข้อมูลที่แถวยังไม่มี (มูลค่า/กำไร/สัดส่วน อยู่บนแถวแล้ว) */
 /** @param {Asset} asset */
-function detailStatsHtml(asset) {
+/** @param {Asset} asset @param {'px'|'meta'} [part] px = ราคา+ป้าย% (บรรทัดแรก) · meta = นอกเวลา · ทุน · หุ้น (บรรทัดสุดท้าย) */
+function detailStatsHtml(asset, part = 'meta') {
     if (isCashAsset(asset)) return '';
     const price = getPrice(asset.name);
     const shares = asset.shares || 0;
@@ -301,7 +302,9 @@ function detailStatsHtml(asset) {
     const ext = pc?.ext;
     const extSub = !fundA && ext && ext.price > 0
         ? `<small class="dt-sub dt-ext ${ext.changePercent >= 0 ? 'gain' : 'loss'}" title="นอกเวลา ${ext.changePercent >= 0 ? '+' : ''}${fmt(ext.changePercent || 0, 2)}%">${extIco(ext.session)}${px(ext.price).replace(/^\$/, '')}</small>` : '';
-    return cell(fundA ? 'NAV' : 'ราคา', price > 0 ? px(price) + pill : (pc.error ? 'ไม่พบ' : '…'), navSub || extSub)
+    if (part === 'px') return `<b class="cr-px-v">${price > 0 ? px(price) : (pc.error ? 'ไม่พบ' : '…')}</b>${pill}`;
+    const extCell = (navSub || extSub) ? `<div class="dt-cell dt-extcell">${navSub || extSub}</div>` : '';
+    return extCell
         + cell('ทุน', asset.avgCost > 0 ? px(asset.avgCost) : '—')
         + cell(aUnit(asset), shares > 0 ? fmtShares(shares) : '—');
 }
@@ -487,17 +490,17 @@ function appendAssetCard(list, payload) {
         <div class="cr-row" onclick="toggleRow('${asset.name}', event)" role="button" tabindex="0" aria-expanded="${open}">
             ${(() => { const aid = analysisIdOf(asset); return aid
                 ? `<div class="asset-badge can-open" role="link" tabindex="0" title="ดูวิเคราะห์ ${asset.name}" aria-label="ดูวิเคราะห์ ${asset.name}" onclick="openStockAnalysis(event, '${aid}')" onkeydown="if(event.key==='Enter'){openStockAnalysis(event, '${aid}')}">`
-                : '<div class="asset-badge">'; })()}${asset.name.slice(0, 4)}${logoImg(asset)}${scoreChipHtml(asset)}</div>
+                : '<div class="asset-badge">'; })()}${asset.name.slice(0, 4)}${logoImg(asset)}${scoreChipHtml(asset)}<span class="cr-tick" title="${asset.name}">${asset.name}</span></div>
             <div class="cr-name">
-                <b>${asset.name}</b>
-                <small class="cr-pct">${crPctHtml(asset, curPct)}</small>
+                ${isCashAsset(asset) ? `<b>${asset.name}</b>` : `<span class="cr-px">${detailStatsHtml(asset, 'px')}</span>`}
+                ${isCashAsset(asset) ? `<small class="cr-pct">${crPctHtml(asset, curPct)}</small>` : ''}
                 ${act}
             </div>
             <div class="cr-alloc">${crAllocHtml(asset, curPct)}</div>
             <div class="cr-price">${crPriceHtml(asset)}</div>
             <div class="cr-value">${crValueHtml(asset)}</div>
             <div class="cr-profit">${profitHtml}</div>
-            ${isCashAsset(asset) ? '' : `<div class="dt-grid dt-strip">${detailStatsHtml(asset)}</div>`}
+            ${isCashAsset(asset) ? '' : `<div class="cr-meta"><div class="dt-grid dt-strip">${detailStatsHtml(asset)}</div><small class="cr-pct">${crPctHtml(asset, curPct)}</small></div>`}
         </div>
         </div>
         <div class="cr-detail">

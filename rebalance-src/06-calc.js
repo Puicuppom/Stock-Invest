@@ -441,6 +441,8 @@ function recalculate() {
         if (profitCell) profitCell.innerHTML = profitCellHtml(asset, cost, asset.value - cost, profitPct);
         const dtGrid = card.querySelector('.dt-grid');
         if (dtGrid) dtGrid.innerHTML = detailStatsHtml(asset);
+        const crPx = card.querySelector('.cr-px');
+        if (crPx) crPx.innerHTML = detailStatsHtml(asset, 'px');
         const priceCell = card.querySelector('.cell-price');
         if (priceCell) priceCell.innerHTML = priceCellHtml(asset);
 
