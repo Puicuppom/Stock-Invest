@@ -2182,7 +2182,7 @@ html[data-swipe="right"] :is(.app-shell > :not(.app-navigation), .rebalance-fram
 .sc-main { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
 @property --deg { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @property --fill { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-.sc-ring { flex: none; width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center;
+.sc-ring { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
   --fill: var(--deg, 0deg); background: conic-gradient(var(--sc-col) var(--fill), color-mix(in srgb, var(--sc-col) 14%, transparent) 0);
   animation: sc-fill 1.1s cubic-bezier(.22, 1, .36, 1) .15s both; }
 @keyframes sc-fill { from { --fill: 0deg; } }
@@ -2203,6 +2203,11 @@ html[data-swipe="right"] :is(.app-shell > :not(.app-navigation), .rebalance-fram
 .sec-head { margin: 10px 2px -2px; font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--muted); }
 .sec-anchor { scroll-margin-top: 72px; border-radius: 18px; }
 .sec-group { display: flex; flex-direction: column; gap: 12px; }
+/* ส่วนพับ (ตัวเลขพื้นฐาน): ปิดไว้ก่อน ประหยัดพื้นที่ · การ์ดข้างในไม่ต้องมีกรอบซ้อน */
+.sec-fold[open] > :not(summary) { margin: 0 !important; }
+.sec-fold .sec-body { display: flex; flex-direction: column; gap: 12px; padding: 0 12px 12px; }
+.sec-fold :is(.bp-card, .fx-value, .deep-card, .company-card, .etf-card) { border-color: transparent !important; box-shadow: none !important; background: var(--surface-2, rgba(255,255,255,.03)) !important; animation: none; }
+
 .sec-anchor > * { margin-block: 0 !important; }
 .sec-anchor.sec-flash { animation: sec-flash 1.4s ease-out; }
 @keyframes sec-flash { 0%, 30% { box-shadow: 0 0 0 2px var(--accent); } 100% { box-shadow: 0 0 0 2px transparent; } }

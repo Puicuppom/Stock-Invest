@@ -86,14 +86,15 @@ export default function StockApp() {
   const [toastError, setToastError] = useState(false);
   // แท็บหน้าวิเคราะห์: ภาพรวม (ควรทำอะไร) · กราฟ (เทคนิค) · พื้นฐาน (บริษัท)
   const savedTab = useStoredValue("detailTab");
-  // 2 แท็บ: ภาพรวม (ควรทำอะไร + พื้นฐาน) · กราฟ (เทคนิค) — ค่าเก่า "fund" → ภาพรวม
-  const tab: "overview" | "chart" = savedTab === "chart" ? "chart" : "overview";
-  const pickTab = useCallback((t: "overview" | "chart" | "fund") => writeStored("detailTab", t === "chart" ? "chart" : "overview"), []);
+  // 3 แท็บ: ภาพรวม (ควรทำอะไร + พื้นฐาน) · กราฟ (เทคนิค) · แผนซื้อ (ไม้/DCA/ย้อนหลัง) — ค่าเก่า "fund" → ภาพรวม
+  const tab: "overview" | "chart" | "plan" = savedTab === "chart" || savedTab === "plan" ? savedTab : "overview";
+  const pickTab = useCallback((t: string) => writeStored("detailTab", t === "chart" || t === "plan" ? t : "overview"), []);
   /** แตะหัวข้อคะแนน → เลื่อนไปส่วนที่อธิบาย + กระพริบขอบ */
   const jumpTo = useCallback((part: string) => {
-    const target = ({ tech: "sec-signal", trend: "sec-signal", holder: "sec-signal", value: "sec-value", analyst: "sec-value", biz: "sec-results" } as Record<string, string>)[part];
+    const target = ({ tech: "sec-signal", trend: "sec-signal", holder: "sec-signal", value: "sec-fund", analyst: "sec-fund", biz: "sec-fund" } as Record<string, string>)[part];
     const el = target ? document.getElementById(target) : null;
     if (!el) return;
+    if (el instanceof HTMLDetailsElement) el.open = true;
     el.scrollIntoView({ behavior: "smooth", block: "start" });
     el.classList.remove("sec-flash"); void el.offsetWidth; el.classList.add("sec-flash");
   }, []);
@@ -489,13 +490,13 @@ export default function StockApp() {
 
       {selectedData && (
         <div className="detail-tabs" role="tablist" aria-label="หัวข้อ">
-          {([["overview", "ภาพรวม"], ["chart", "กราฟ"]] as const).map(([k, label]) => (
+          {([["overview", "ภาพรวม"], ["chart", "กราฟ"], ["plan", "แผนซื้อ"]] as const).map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "active" : ""} onClick={() => pickTab(k)}>{label}</button>
           ))}
         </div>
       )}
 
-      {/* ภาพรวม: คะแนน (เมนูไปแต่ละหัวข้อ) → ควรทำอะไร → แผนซื้อ → พื้นฐานบริษัท → จังหวะเวลา */}
+      {/* ภาพรวม: คะแนน (เมนูไปแต่ละหัวข้อ) → ควรทำอะไร → พื้นฐานบริษัท (สรุป + ตัวเลขแบบพับ) */}
       {tab === "overview" && score && <ScoreCard s={score} onJump={jumpTo} />}
       {tab === "overview" && <div id="sec-signal" className="sec-anchor">
       {selectedData && tradePlan && (
@@ -513,27 +514,34 @@ export default function StockApp() {
       )}
       </div>}
       {/* หุ้นที่ถืออยู่ → แผนซื้ออยู่ในหน้าปรับพอร์ต (หน้าต่างซื้อ/ขาย) · ที่นี่แสดงเฉพาะหุ้นที่ยังไม่ได้ถือ */}
-      {tab === "overview" && selectedData && activeItem && selectedData.assetKind !== "gold-spot" && (
-        <BuyPlanCard id={watchlistId(activeItem)} price={selectedData.lastClose} candles={doneCandles} stop={tradePlan?.stopLoss ?? null} fmt={fmtMoney} cur={curSign} stage={stage?.stage ?? null} />
-      )}
 
-      {tab === "overview" && selectedData && selectedData.assetKind !== "gold-spot" && <h3 className="sec-head">พื้นฐานบริษัท</h3>}
       {tab === "overview" && selectedData && <>
         {selectedData.assetKind === "stock" && <FundSummary data={selectedData} />}
-        <div id="sec-value" className="sec-anchor sec-group">
-          {selectedData.assetKind === "stock" && <FundamentalMetrics value={selectedData.fairValue} market={selectedData.market} price={selectedData.lastClose} />}
-          {selectedData.assetKind === "stock" && (selectedData.deep === undefined
-            ? <i className="sk" style={{ display: "block", height: 160, borderRadius: 14 }} aria-label="กำลังโหลดข้อมูลเชิงลึก" />
-            : <DeepCards deep={selectedData.deep} trailingEps={selectedData.fairValue.trailingEps ?? null} part="value" />)}
-        </div>
-        {(selectedData.assetKind === "etf" || selectedData.assetKind === "gold-etf") && <EtfCard data={selectedData} />}
-        {selectedData.assetKind === "stock" && selectedData.deep && <div id="sec-results" className="sec-anchor sec-group"><DeepCards deep={selectedData.deep} trailingEps={selectedData.fairValue.trailingEps ?? null} part="results" /></div>}
-        {selectedData.company && <CompanyCard company={selectedData.company} />}
+        {selectedData.assetKind !== "gold-spot" && (
+          <details id="sec-fund" className="fold sec-fold sec-anchor">
+            <summary className="fold-head"><span className="fold-title">🏢 ตัวเลขพื้นฐาน</span><span className="fold-val">มูลค่า · งบ · ธุรกิจ</span><i className="fold-caret" aria-hidden="true" /></summary>
+            <div className="sec-body">
+          <div id="sec-value" className="sec-group">
+            {selectedData.assetKind === "stock" && <FundamentalMetrics value={selectedData.fairValue} market={selectedData.market} price={selectedData.lastClose} />}
+            {selectedData.assetKind === "stock" && (selectedData.deep === undefined
+              ? <i className="sk" style={{ display: "block", height: 160, borderRadius: 14 }} aria-label="กำลังโหลดข้อมูลเชิงลึก" />
+              : <DeepCards deep={selectedData.deep} trailingEps={selectedData.fairValue.trailingEps ?? null} part="value" />)}
+          </div>
+          {(selectedData.assetKind === "etf" || selectedData.assetKind === "gold-etf") && <EtfCard data={selectedData} />}
+          {selectedData.assetKind === "stock" && selectedData.deep && <div id="sec-results" className="sec-group"><DeepCards deep={selectedData.deep} trailingEps={selectedData.fairValue.trailingEps ?? null} part="results" /></div>}
+          {selectedData.company && <CompanyCard company={selectedData.company} />}
+            </div>
+          </details>
+        )}
       </>}
 
-      {tab === "overview" && (dca || backtest) && <h3 className="sec-head">จังหวะเวลา</h3>}
-      {tab === "overview" && dca && selectedData && <DcaTimingCard t={dca} market={selectedData.market} />}
-      {tab === "overview" && backtest && <BacktestCard r={backtest} fmt={fmtMoney} />}
+      {/* แผนซื้อ: ตั้งซื้อเป็นขั้น → วันไหนเหมาะ DCA → ผลย้อนหลัง */}
+      {/* หุ้นที่ถืออยู่ → แผนซื้ออยู่ในหน้าปรับพอร์ต (หน้าต่างซื้อ/ขาย) · ที่นี่แสดงเฉพาะหุ้นที่ยังไม่ได้ถือ */}
+      {tab === "plan" && selectedData && activeItem && selectedData.assetKind !== "gold-spot" && (
+        <BuyPlanCard id={watchlistId(activeItem)} price={selectedData.lastClose} candles={doneCandles} stop={tradePlan?.stopLoss ?? null} fmt={fmtMoney} cur={curSign} stage={stage?.stage ?? null} />
+      )}
+      {tab === "plan" && dca && selectedData && <DcaTimingCard t={dca} market={selectedData.market} />}
+      {tab === "plan" && backtest && <BacktestCard r={backtest} fmt={fmtMoney} />}
 
       {/* กราฟ = เทคนิค: กราฟ → ช่วงวัฏจักร (Stage) → แท่งเทียนล่าสุด → แนวรับ/ต้าน */}
       {tab === "chart" && selectedData && activeItem && (
