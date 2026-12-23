@@ -298,13 +298,13 @@ function detailStatsHtml(asset, part = 'meta') {
     // ราคาแบบหน้า Watchlist: ราคา + ป้าย % ของวันในบรรทัดเดียว · บรรทัดล่าง = ราคานอกเวลา (ตัวเล็ก)
     const dayPct = pc?.changePercent;
     const fundA = isFundAsset(asset);
-    const pill = !fundA && Number.isFinite(dayPct) ? ` <i class="dt-pill ${dayPct >= 0 ? 'gain' : 'loss'}">${dayPct >= 0 ? '+' : ''}${fmt(dayPct, 2)}%</i>` : '';
+    const pill = Number.isFinite(dayPct) ? ` <i class="dt-pill ${dayPct >= 0 ? 'gain' : 'loss'}">${dayPct >= 0 ? '+' : ''}${fmt(dayPct, 2)}%</i>` : '';
     const ext = pc?.ext;
     const extSub = !fundA && ext && ext.price > 0
         ? `<small class="dt-sub dt-ext ${ext.changePercent >= 0 ? 'gain' : 'loss'}" title="นอกเวลา ${ext.changePercent >= 0 ? '+' : ''}${fmt(ext.changePercent || 0, 2)}%">${extIco(ext.session)}${px(ext.price).replace(/^\$/, '')}</small>` : '';
     // บรรทัดแรก: ราคา + % วันนี้ + ราคานอกเวลา (ตัวเล็ก) อยู่ด้วยกัน
     if (part === 'px') return `<b class="cr-px-v">${price > 0 ? px(price) : (pc.error ? 'ไม่พบ' : '…')}</b>${pill}${extSub}`;
-    const extCell = navSub ? `<div class="dt-cell dt-extcell">${navSub}</div>` : '';
+    const extCell = '';
     return extCell
         + cell('ทุน', asset.avgCost > 0 ? px(asset.avgCost) : '—')
         + cell(aUnit(asset), shares > 0 ? fmtShares(shares) : '—');
@@ -333,7 +333,7 @@ function crPctHtml(asset, curPct) {
     }
     // สีกลุ่มสินทรัพย์ (จุด/ขีด/วงรอบโลโก้) เอาออกแล้ว พร้อมการ์ดสัดส่วนสินทรัพย์
     // แถวย่อ: ทศนิยม 1 ตำแหน่ง ให้มีที่วางคะแนนข้างชื่อ (ค่าละเอียดอยู่ในแถวที่กางออก)
-    const p1 = n => (n || 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+    const p1 = n => (n || 0) >= 99.95 ? Math.round(n) + '%' : (n || 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
     return `<span title="${fmtPct(curPct)} / เป้า ${fmtPct(asset.target || 0)}">${p1(curPct)} <span class="cr-target">/ ${p1(asset.target || 0)}</span></span>`;
 }
 
@@ -491,10 +491,9 @@ function appendAssetCard(list, payload) {
         <div class="cr-row" onclick="toggleRow('${asset.name}', event)" role="button" tabindex="0" aria-expanded="${open}">
             ${(() => { const aid = analysisIdOf(asset); return aid
                 ? `<div class="asset-badge can-open" role="link" tabindex="0" title="ดูวิเคราะห์ ${asset.name}" aria-label="ดูวิเคราะห์ ${asset.name}" onclick="openStockAnalysis(event, '${aid}')" onkeydown="if(event.key==='Enter'){openStockAnalysis(event, '${aid}')}">`
-                : '<div class="asset-badge">'; })()}${asset.name.slice(0, 4)}${logoImg(asset)}${scoreChipHtml(asset)}<span class="cr-tick" title="${asset.name}">${asset.name}</span>${isCashAsset(asset) ? '' : `<small class="cr-pct cr-pct-logo">${crPctHtml(asset, curPct)}</small>`}</div>
+                : '<div class="asset-badge">'; })()}${asset.name.slice(0, 4)}${logoImg(asset)}${scoreChipHtml(asset)}<span class="cr-tick${asset.name.length > 5 ? ' is-long' : ''}" title="${asset.name}">${asset.name}</span><small class="cr-pct cr-pct-logo">${crPctHtml(asset, curPct)}</small></div>
             <div class="cr-name">
-                ${isCashAsset(asset) ? `<b>${asset.name}</b>` : `<span class="cr-px">${detailStatsHtml(asset, 'px')}</span>`}
-                ${isCashAsset(asset) ? `<small class="cr-pct">${crPctHtml(asset, curPct)}</small>` : ''}
+                ${isCashAsset(asset) ? `<span class="cr-px"><b class="cr-px-v">เงินสด</b></span>` : `<span class="cr-px">${detailStatsHtml(asset, 'px')}</span>`}
                 ${act}
             </div>
             <div class="cr-alloc">${crAllocHtml(asset, curPct)}</div>

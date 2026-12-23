@@ -2507,3 +2507,29 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .rb2 .asset-card.compact .cr-row > .cr-profit { grid-row: 2 / 4 !important; grid-template-rows: 40px 20px !important; }
 .rb2 .asset-card.compact .cr-row > .cr-price { display: none !important; }
 }
+
+@media (max-width: 639px) {
+  /* บรรทัด 1 และ 3 อยู่ระนาบเดียวกันทุกคอลัมน์ (ความสูงบรรทัดเท่ากัน) */
+  .rb2 .asset-card.compact .cr-row { grid-template-rows: 24px 44px 20px !important; }
+  .rb2 .asset-card.compact .cr-row > .cr-name { grid-template-rows: 24px 44px !important; }
+  .rb2 .asset-card.compact .cr-row > .cr-profit { grid-template-rows: 44px 20px !important; }
+  .rb2 .asset-card.compact .cr-row .cr-px, .rb2 .asset-card.compact .cr-row .cr-tick, .rb2 .asset-card.compact .cr-row > .cr-value { line-height: 24px !important; height: 24px; }
+  .rb2 .asset-card.compact .cr-row > .cr-value b { line-height: 24px; font-size: 15px; }
+  .rb2 .asset-card.compact .cr-row .cr-pct-logo, .rb2 .asset-card.compact .cr-row > .cr-meta, .rb2 .asset-card.compact .cr-row > .cr-profit small { line-height: 20px !important; height: 20px; }
+  .rb2 .asset-card.compact .cr-row > .cr-profit .cr-time, .rb2 .asset-card.compact .cr-row > .cr-profit .cr-ext { display: none !important; }
+  /* บรรทัด 2 ใหญ่ขึ้นให้สมดุลกับโลโก้ · ป้าย % กำไรเล็กลงนิด */
+  .rb2 .asset-card.compact .cr-acts .sig-ico, .rb2 .asset-card.compact .cr-acts .cr-stage { width: 28px !important; height: 28px !important; min-width: 28px !important; font-size: 14px !important; }
+  .rb2 .asset-card.compact .cr-acts .cr-stage { font-size: 11px !important; }
+  .rb2 .asset-card.compact .cr-acts .sig-ico .sig-svg { width: 15px; height: 15px; }
+  .rb2 .asset-card.compact .cr-acts { gap: 5px !important; align-items: center; }
+  .rb2 .asset-card.compact .cr-row > .cr-profit > b { font-size: 15px !important; padding: 4px 10px !important; }
+  /* ชื่อยาว (กองทุน) ตัวเล็กลง · ยังอ่านได้ */
+  .rb2 .asset-card.compact .cr-row .cr-tick.is-long { font-size: 11px !important; max-width: 70px; }
+  .rb2 .asset-card.compact .cr-acts .nav-date { font-size: 12px; padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,.06); font-weight: 600; }
+  .rb2 .asset-card.compact .cr-acts .nav-edit { font-size: 11px; padding: 3px 8px; }
+}
+@media (max-width: 639px) {
+  .rb2 .asset-card.compact .cr-row .asset-badge .cr-tick { bottom: calc(100% + 5px + (44px - 100%) / 2) !important; }
+  .rb2 .asset-card.compact .cr-row .asset-badge .cr-pct-logo { top: calc(100% + 5px + (44px - 100%) / 2) !important; }
+  .rb2 .asset-card.compact .cr-row > .cr-profit small { margin: 0 !important; }
+}

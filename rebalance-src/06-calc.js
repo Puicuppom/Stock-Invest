@@ -125,6 +125,8 @@ function rowActsHtml(asset, action, sig) {
     const list = ws ? signalListJs(ws, getPrice(asset.name)).slice(0, 3) : [];
     for (const rs of list) html += ico(rs.icon, rs.tone, rs.title || rs.text);
     if (!list.length && !cash && sig && sig.cls !== 'hold') html += ico(sig.cls === 'buy' ? '🛡️' : '🧱', sig.cls === 'buy' ? 'good' : 'bad', `${sig.cls === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'} · ${sig.sub || ''}`);
+    // กองทุน: บรรทัด 2 = วันที่ NAV (ไม่มีสัญญาณกราฟ) · กดกรอก NAV เองได้เมื่อค้าง
+    if (isFundAsset(asset)) { const pc = priceCache[asset.name]; html += navDateChip(pc); const age = pc?.navDate ? Math.round((Date.now() + 7 * 3600_000 - Date.parse(pc.navDate)) / 86400_000) : 0; if (pc && (pc.manual || age > 1 || pc.error)) html += ` <button type="button" class="nav-edit" onclick="editManualNav(event, ${escapePfHtml(JSON.stringify(String(asset.name)))})">${pc.manual ? 'แก้ NAV' : 'กรอก NAV'}</button>`; }
     // คำแนะนำปรับสัดส่วน (ซื้อ/ขายเท่าไร) อยู่ในแถวที่กางออก · แถวโชว์แค่ Stage + ไอคอน 3 อัน เหมือนหน้า Watchlist
     return html;
 }
