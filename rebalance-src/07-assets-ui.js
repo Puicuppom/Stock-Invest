@@ -300,7 +300,7 @@ function detailStatsHtml(asset) {
     const pill = !fundA && Number.isFinite(dayPct) ? ` <i class="dt-pill ${dayPct >= 0 ? 'gain' : 'loss'}">${dayPct >= 0 ? '+' : ''}${fmt(dayPct, 2)}%</i>` : '';
     const ext = pc?.ext;
     const extSub = !fundA && ext && ext.price > 0
-        ? `<small class="dt-sub dt-ext ${ext.changePercent >= 0 ? 'gain' : 'loss'}">${extIco(ext.session)} ${px(ext.price)} ${ext.changePercent >= 0 ? '+' : ''}${fmt(ext.changePercent || 0, 2)}%</small>` : '';
+        ? `<small class="dt-sub dt-ext ${ext.changePercent >= 0 ? 'gain' : 'loss'}" title="นอกเวลา ${ext.changePercent >= 0 ? '+' : ''}${fmt(ext.changePercent || 0, 2)}%">${extIco(ext.session)}${px(ext.price).replace(/^\$/, '')}</small>` : '';
     return cell(fundA ? 'NAV' : 'ราคา', price > 0 ? px(price) + pill : (pc.error ? 'ไม่พบ' : '…'), navSub || extSub)
         + cell('ทุน', asset.avgCost > 0 ? px(asset.avgCost) : '—')
         + cell(aUnit(asset), shares > 0 ? fmtShares(shares) : '—');
@@ -309,8 +309,7 @@ function detailStatsHtml(asset) {
 function renderAssetCard(index, asset, curPct, ideal, cost, profit, profitPct, tradeSignal, action) {
     const cash = isCashAsset(asset);
     return `
-            ${cash ? '' : `<div class="dt-grid">${detailStatsHtml(asset)}</div>
-            <div class="asset-levels">${renderPriceLevelsInner(asset)}</div>`}
+
             <div class="asset-advice">${renderAdviceInner(tradeSignal, action)}</div>`;
 }
 
@@ -498,6 +497,7 @@ function appendAssetCard(list, payload) {
             <div class="cr-price">${crPriceHtml(asset)}</div>
             <div class="cr-value">${crValueHtml(asset)}</div>
             <div class="cr-profit">${profitHtml}</div>
+            ${isCashAsset(asset) ? '' : `<div class="dt-grid dt-strip">${detailStatsHtml(asset)}</div>`}
         </div>
         </div>
         <div class="cr-detail">
