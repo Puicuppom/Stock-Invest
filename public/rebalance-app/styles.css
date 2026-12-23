@@ -2381,3 +2381,22 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .sig-ico { padding: 0 !important; text-align: center; overflow: hidden; }
 .sig-ico .sig-svg { display: block; width: 13px; height: 13px; }
 .sig-chip .sig-svg { display: inline-block; width: 1em; height: 1em; vertical-align: -0.12em; }
+
+/* แถวที่กางออก: ราคา (ราคา + ป้าย %) · ช่องราคากว้างกว่าช่องอื่น */
+.rb2 .dt-grid { grid-template-columns: 1.5fr 1fr 1fr !important; }
+.rb2 .dt-cell:first-child .dt-value { display: flex; align-items: center; gap: 6px; overflow: visible; }
+.dt-pill { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 2px 6px; border-radius: 7px; }
+.dt-pill.gain { color: #4ade80; background: rgba(34, 197, 94, .14); }
+.dt-pill.loss { color: #f87171; background: rgba(248, 113, 113, .14); }
+/* เป้า + ปรับสัดส่วน: กล่องเล็ก 2 ช่องติดกันใต้ ซื้อ/ขาย/ตัดขาดทุน */
+.rb2 .cr-detail { flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.rb2 .asset-card.open .cr-detail { display: flex; }
+.rb2 .cr-detail > .dt-grid { order: 1; flex: 1 1 100%; margin: 8px 0 0 !important; }
+.rb2 .cr-detail > .asset-levels { order: 2; flex: 1 1 100%; margin: 0 !important; }
+.rb2 .cr-detail > .asset-header { order: 3; flex: 1 1 0; min-width: 0; padding: 8px 10px !important; margin: 0 !important; border: 1px solid var(--rb-line); border-radius: 12px; font-size: 13px; align-items: center; }
+.rb2 .cr-detail > .asset-advice { order: 4; flex: 1 1 0; min-width: 0; padding: 8px 10px; margin: 0 0 10px !important; border: 1px solid var(--rb-line); border-radius: 12px; font-size: 13px; justify-content: center; }
+.rb2 .cr-detail > .asset-header { margin-bottom: 10px !important; }
+.rb2 .cr-detail > .asset-header:empty, .rb2 .cr-detail > .asset-header:not(:has(.asset-fv-inline:not(:empty))) { display: none; }
+.rb2 .cr-detail .asset-advice .advice-label { min-width: 0; font-size: 12px; color: var(--ui-muted, #9a92ad); }
+.rb2 .cr-detail .asset-advice .advice-item { flex-direction: column; gap: 1px; align-items: flex-start; }
+.rb2 .cr-detail .asset-fv-inline { display: flex; flex-direction: column; gap: 1px; line-height: 1.35; }
