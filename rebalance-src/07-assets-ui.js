@@ -302,8 +302,9 @@ function detailStatsHtml(asset, part = 'meta') {
     const ext = pc?.ext;
     const extSub = !fundA && ext && ext.price > 0
         ? `<small class="dt-sub dt-ext ${ext.changePercent >= 0 ? 'gain' : 'loss'}" title="นอกเวลา ${ext.changePercent >= 0 ? '+' : ''}${fmt(ext.changePercent || 0, 2)}%">${extIco(ext.session)}${px(ext.price).replace(/^\$/, '')}</small>` : '';
-    if (part === 'px') return `<b class="cr-px-v">${price > 0 ? px(price) : (pc.error ? 'ไม่พบ' : '…')}</b>${pill}`;
-    const extCell = (navSub || extSub) ? `<div class="dt-cell dt-extcell">${navSub || extSub}</div>` : '';
+    // บรรทัดแรก: ราคา + % วันนี้ + ราคานอกเวลา (ตัวเล็ก) อยู่ด้วยกัน
+    if (part === 'px') return `<b class="cr-px-v">${price > 0 ? px(price) : (pc.error ? 'ไม่พบ' : '…')}</b>${pill}${extSub}`;
+    const extCell = navSub ? `<div class="dt-cell dt-extcell">${navSub}</div>` : '';
     return extCell
         + cell('ทุน', asset.avgCost > 0 ? px(asset.avgCost) : '—')
         + cell(aUnit(asset), shares > 0 ? fmtShares(shares) : '—');
