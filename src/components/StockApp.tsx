@@ -524,11 +524,15 @@ export default function StockApp() {
 
       {/* แผนซื้อ: ตั้งซื้อเป็นขั้น → วันไหนเหมาะ DCA → ผลย้อนหลัง */}
       {/* หุ้นที่ถืออยู่ → แผนซื้ออยู่ในหน้าปรับพอร์ต (หน้าต่างซื้อ/ขาย) · ที่นี่แสดงเฉพาะหุ้นที่ยังไม่ได้ถือ */}
-      {tab === "plan" && selectedData && activeItem && selectedData.assetKind !== "gold-spot" && (
-        <BuyPlanCard id={watchlistId(activeItem)} price={selectedData.lastClose} candles={doneCandles} stop={tradePlan?.stopLoss ?? null} fmt={fmtMoney} cur={curSign} stage={stage?.stage ?? null} />
+      {tab === "plan" && selectedData && (
+        <section className="combo-card">
+          {activeItem && selectedData.assetKind !== "gold-spot" && (
+            <BuyPlanCard id={watchlistId(activeItem)} price={selectedData.lastClose} candles={doneCandles} stop={tradePlan?.stopLoss ?? null} fmt={fmtMoney} cur={curSign} stage={stage?.stage ?? null} />
+          )}
+          {dca && <DcaTimingCard t={dca} market={selectedData.market} />}
+          {backtest && <BacktestCard r={backtest} fmt={fmtMoney} />}
+        </section>
       )}
-      {tab === "plan" && dca && selectedData && <DcaTimingCard t={dca} market={selectedData.market} />}
-      {tab === "plan" && backtest && <BacktestCard r={backtest} fmt={fmtMoney} />}
 
       {/* กราฟ = เทคนิค: กราฟ → ช่วงวัฏจักร (Stage) → แท่งเทียนล่าสุด → แนวรับ/ต้าน */}
       {tab === "chart" && selectedData && activeItem && (
@@ -542,10 +546,13 @@ export default function StockApp() {
           />
         </section>
       )}
-      {tab === "chart" && stage && <StageCard stage={stage.stage} bars={stage.bars} />}
-      {tab === "chart" && selectedData && doneCandles.length >= 40 && <CandlePatternCard data={selectedData} patterns={candlePats} />}
-      {tab === "chart" && selectedData && tradePlan && (
-        <SignalSummary part="levels"
+      {/* ใต้กราฟ: การ์ดเดียว แบ่งหมวด Stage → แท่งเทียน → แนวรับ/ต้าน */}
+      {tab === "chart" && selectedData && (
+        <section className="combo-card">
+          {stage && <StageCard stage={stage.stage} bars={stage.bars} />}
+          {doneCandles.length >= 40 && <CandlePatternCard data={selectedData} patterns={candlePats} />}
+          {tradePlan && (
+            <SignalSummary part="levels"
           data={selectedData}
           trend={trend}
           tradePlan={tradePlan}
@@ -556,6 +563,8 @@ export default function StockApp() {
           toleranceOptions={toleranceOptions}
           onToleranceChange={setTagTolerance}
         />
+          )}
+        </section>
       )}
 
 
