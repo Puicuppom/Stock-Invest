@@ -89,3 +89,20 @@ export function stockScore(data: StockData, price = data.lastClose): StockScore 
   const score = Math.round(clamp(raw, 1, 10) * 10) / 10;
   return { score, ...scoreLabel(score), parts };
 }
+
+/** หมวดคะแนน = หัวข้อในหน้าภาพรวม (เทคนิค = การ์ดสัญญาณ · พื้นฐาน = ส่วนพื้นฐานบริษัท) */
+export const SCORE_GROUPS = [
+  { id: "tech", icon: "📈", label: "เทคนิค", parts: ["tech", "trend", "holder"] },
+  { id: "fund", icon: "🏢", label: "พื้นฐาน", parts: ["value", "analyst", "biz"] },
+] as const;
+
+export interface ScoreGroup { id: "tech" | "fund"; icon: string; label: string; score: number | null; parts: ScorePart[] }
+
+/** คะแนนเฉลี่ยถ่วงน้ำหนักของแต่ละหมวด (ไม่มีข้อมูล = null) */
+export function scoreGroups(s: StockScore): ScoreGroup[] {
+  return SCORE_GROUPS.map(g => {
+    const parts = s.parts.filter(p => (g.parts as readonly string[]).includes(p.id));
+    const w = parts.reduce((a, p) => a + p.weight, 0);
+    return { id: g.id, icon: g.icon, label: g.label, parts, score: w ? parts.reduce((a, p) => a + p.score * p.weight, 0) / w : null };
+  });
+}

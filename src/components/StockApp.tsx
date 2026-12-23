@@ -23,7 +23,7 @@ import BuyPlanCard from "@/components/BuyPlanCard";
 import DcaTimingCard from "@/components/DcaTimingCard";
 import { dcaTiming } from "@/lib/dca-timing";
 import { backtestSignals } from "@/lib/backtest";
-import { stockScore } from "@/lib/stock-score";
+import { scoreGroups, stockScore } from "@/lib/stock-score";
 import dynamic from "next/dynamic";
 // กราฟ (lightweight-charts ~150 KB) โหลดเฉพาะตอนเปิดแท็บกราฟ · หน้า Watchlist/ภาพรวมไม่ต้องโหลด
 const StockChart = dynamic(() => import("@/components/StockChart"), { ssr: false, loading: () => <div className="chart-loading-ph" style={{ height: 360 }} /> });
@@ -91,7 +91,8 @@ export default function StockApp() {
   const pickTab = useCallback((t: string) => writeStored("detailTab", t === "chart" || t === "plan" ? t : "overview"), []);
   /** แตะหัวข้อคะแนน → เลื่อนไปส่วนที่อธิบาย + กระพริบขอบ */
   const jumpTo = useCallback((part: string) => {
-    const target = ({ tech: "sec-signal", trend: "sec-signal", holder: "sec-signal", value: "sec-fund", analyst: "sec-fund", biz: "sec-fund" } as Record<string, string>)[part];
+    // หมวด (เทคนิค/พื้นฐาน) → หัวข้อหมวด · หัวข้อย่อย → การ์ดที่อธิบาย (พื้นฐานเปิดส่วนพับให้)
+    const target = ({ tech: "sec-signal", trend: "sec-signal", holder: "sec-signal", value: "sec-fund", analyst: "sec-fund", biz: "sec-fund", fund: "sec-fundsum" } as Record<string, string>)[part];
     const el = target ? document.getElementById(target) : null;
     if (!el) return;
     if (el instanceof HTMLDetailsElement) el.open = true;
@@ -229,6 +230,7 @@ export default function StockApp() {
 
   const trend = useMemo(() => (selectedData ? analyzeTrend(selectedData) : null), [selectedData]);
   const score = useMemo(() => (selectedData ? stockScore(selectedData) : null), [selectedData]);
+  const groups = useMemo(() => (score ? scoreGroups(score) : null), [score]);
   // ผลย้อนหลังใช้แค่กราฟปิดแล้ว → คิดใหม่เฉพาะตอนข้อมูลชุดใหม่มา ไม่ใช่ทุก 5 วิ
   const [btState, setBtState] = useState<{ sym: string; r: ReturnType<typeof backtestSignals> } | null>(null);
   useEffect(() => {
@@ -498,6 +500,7 @@ export default function StockApp() {
 
       {/* ภาพรวม: คะแนน (เมนูไปแต่ละหัวข้อ) → ควรทำอะไร → พื้นฐานบริษัท (สรุป + ตัวเลขแบบพับ) */}
       {tab === "overview" && score && <ScoreCard s={score} onJump={jumpTo} />}
+      {tab === "overview" && groups?.[0].parts.length ? <h3 className="sec-head">📈 เทคนิค{groups[0].score != null && <b>{groups[0].score.toFixed(1)}</b>}</h3> : null}
       {tab === "overview" && <div id="sec-signal" className="sec-anchor">
       {selectedData && tradePlan && (
         <SignalSummary part="summary"
@@ -516,6 +519,7 @@ export default function StockApp() {
       {/* หุ้นที่ถืออยู่ → แผนซื้ออยู่ในหน้าปรับพอร์ต (หน้าต่างซื้อ/ขาย) · ที่นี่แสดงเฉพาะหุ้นที่ยังไม่ได้ถือ */}
 
       {tab === "overview" && selectedData && <>
+        {selectedData.assetKind !== "gold-spot" && <h3 id="sec-fundsum" className="sec-head">🏢 พื้นฐาน{groups?.[1].score != null && <b>{groups[1].score.toFixed(1)}</b>}</h3>}
         {selectedData.assetKind === "stock" && <FundSummary data={selectedData} />}
         {selectedData.assetKind !== "gold-spot" && (
           <details id="sec-fund" className="fold sec-fold sec-anchor">
