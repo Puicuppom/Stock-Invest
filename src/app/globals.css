@@ -2624,3 +2624,10 @@ a.tg-tile, button.tg-tile { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .tick-up, .tick-down, .mk-spark .line, .mk-spark .fill, .sc-ring, .app-shell > *, .sx-facts { animation: none !important; }
 }
+
+/* การ์ดพื้นฐาน (หน้าตาเดียวกับการ์ดเทคนิค) · การ์ดย่อยที่เปิดในแถวไม่ต้องมีกรอบซ้อน */
+.fx-card .fx-verdict { font-size: 1.15rem; }
+.fx-card .fx-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; }
+.fx-body { padding-left: 12px !important; padding-right: 12px !important; color: var(--text); }
+.fx-body > :is(section, div) { margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; animation: none !important; }
+.fx-body .an-card, .fx-body .deep-card, .fx-body .company-card { display: flex; flex-direction: column; gap: 8px; }
