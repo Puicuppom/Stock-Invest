@@ -24,6 +24,8 @@ interface Props {
   tolerancePercent: number;
   toleranceOptions: readonly number[];
   onToleranceChange: (percent: number) => void;
+  /** summary = คำตัดสิน+จุดซื้อขาย+ข้อสังเกต (แท็บภาพรวม) · levels = แนวรับ/ต้าน (แท็บกราฟ) · ไม่ใส่ = ทั้งหมด */
+  part?: "summary" | "levels";
 }
 
 const ICON = { yes: "✓", partial: "●", no: "✗" } as const;
@@ -181,6 +183,27 @@ export default function SignalSummary(props: Props) {
   const openTile = tiles.find(t => t.id === openSignalTag) ?? null;
   const toggle = (id: string) => { setOpenSignalTag(openSignalTag === id ? null : id); setOpenSignal(null); setOpenDip(null); };
 
+  const part = props.part;
+  const srBlock = (
+      <div className="ss-sr-block" id="ss-sr">
+        <div className="ss-sr-bar">
+          <span className="ss-label">แนวรับ/ต้าน</span>
+          <div className="ss-sr-mode" role="group" aria-label="โหมดแนวรับแนวต้าน">
+            <button type="button" className={srMode === "swing" ? "active" : ""} aria-pressed={srMode === "swing"} onClick={() => onModeChange("swing")} title="ถือยาว · จุดกลับตัว 6 เดือน">ถือยาว</button>
+            <button type="button" className={srMode === "pivot" ? "active" : ""} aria-pressed={srMode === "pivot"} onClick={() => onModeChange("pivot")} title="เทรดสั้น · Pivot วันถัดไป">เทรดสั้น</button>
+          </div>
+          <button type="button" className="ss-sr-tol" title="แตะเพื่อเปลี่ยนระยะที่ถือว่า 'ใกล้' แนวรับ/แนวต้าน"
+            onClick={() => {
+              const opts = props.toleranceOptions;
+              const i = opts.indexOf(props.tolerancePercent);
+              props.onToleranceChange(opts[(i + 1) % opts.length]);
+            }}>±{props.tolerancePercent}%</button>
+        </div>
+        <SrLadder pivot={data.pivot} zones={data.zones} price={price} mode={srMode} tolerancePercent={props.tolerancePercent} />
+      </div>
+  );
+  if (part === "levels") return <section className="signal-summary sx sx-levels">{srBlock}</section>;
+
   return (
     <section className="signal-summary sx">
       {rating && (
@@ -251,22 +274,7 @@ export default function SignalSummary(props: Props) {
         </div>
       )}
 
-      <div className="ss-sr-block" id="ss-sr">
-        <div className="ss-sr-bar">
-          <span className="ss-label">แนวรับ/ต้าน</span>
-          <div className="ss-sr-mode" role="group" aria-label="โหมดแนวรับแนวต้าน">
-            <button type="button" className={srMode === "swing" ? "active" : ""} aria-pressed={srMode === "swing"} onClick={() => onModeChange("swing")} title="ถือยาว · จุดกลับตัว 6 เดือน">ถือยาว</button>
-            <button type="button" className={srMode === "pivot" ? "active" : ""} aria-pressed={srMode === "pivot"} onClick={() => onModeChange("pivot")} title="เทรดสั้น · Pivot วันถัดไป">เทรดสั้น</button>
-          </div>
-          <button type="button" className="ss-sr-tol" title="แตะเพื่อเปลี่ยนระยะที่ถือว่า 'ใกล้' แนวรับ/แนวต้าน"
-            onClick={() => {
-              const opts = props.toleranceOptions;
-              const i = opts.indexOf(props.tolerancePercent);
-              props.onToleranceChange(opts[(i + 1) % opts.length]);
-            }}>±{props.tolerancePercent}%</button>
-        </div>
-        <SrLadder pivot={data.pivot} zones={data.zones} price={price} mode={srMode} tolerancePercent={props.tolerancePercent} />
-      </div>
+      {part !== "summary" && srBlock}
 
       {shortHistory != null && shortHistory < 70 && (
         <p className="ss-short">มีข้อมูลราคา {shortHistory} วัน · สัญญาณบางตัวต้องใช้ 70 วันขึ้นไป</p>

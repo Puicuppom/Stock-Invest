@@ -84,7 +84,7 @@ export default function StockApp() {
   const [addOpen, setAddOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [toastError, setToastError] = useState(false);
-  // แท็บหน้าวิเคราะห์: ภาพรวม (สัญญาณ) · กราฟ · พื้นฐาน
+  // แท็บหน้าวิเคราะห์: ภาพรวม (ควรทำอะไร) · กราฟ (เทคนิค) · พื้นฐาน (บริษัท)
   const savedTab = useStoredValue("detailTab");
   const tab: "overview" | "chart" | "fund" = savedTab === "chart" || savedTab === "fund" ? savedTab : "overview";
   const pickTab = useCallback((t: "overview" | "chart" | "fund") => writeStored("detailTab", t), []);
@@ -486,11 +486,9 @@ export default function StockApp() {
         </div>
       )}
 
-      {tab === "overview" && score && <ScoreCard s={score} />}
-      {tab === "overview" && stage && <StageCard stage={stage.stage} bars={stage.bars} />}
-      {tab === "overview" && selectedData && doneCandles.length >= 40 && <CandlePatternCard data={selectedData} patterns={candlePats} />}
+      {/* ภาพรวม = ตอนนี้ควรทำอะไร: คำตัดสิน+จุดซื้อขาย → คะแนน → แผนซื้อ → จังหวะ DCA → ย้อนหลัง */}
       {tab === "overview" && selectedData && tradePlan && (
-        <SignalSummary
+        <SignalSummary part="summary"
           data={selectedData}
           trend={trend}
           tradePlan={tradePlan}
@@ -502,6 +500,7 @@ export default function StockApp() {
           onToleranceChange={setTagTolerance}
         />
       )}
+      {tab === "overview" && score && <ScoreCard s={score} />}
       {/* หุ้นที่ถืออยู่ → แผนซื้ออยู่ในหน้าปรับพอร์ต (หน้าต่างซื้อ/ขาย) · ที่นี่แสดงเฉพาะหุ้นที่ยังไม่ได้ถือ */}
       {tab === "overview" && selectedData && activeItem && selectedData.assetKind !== "gold-spot" && (
         <BuyPlanCard id={watchlistId(activeItem)} price={selectedData.lastClose} candles={doneCandles} stop={tradePlan?.stopLoss ?? null} fmt={fmtMoney} cur={curSign} stage={stage?.stage ?? null} />
@@ -509,6 +508,7 @@ export default function StockApp() {
       {tab === "overview" && dca && selectedData && <DcaTimingCard t={dca} market={selectedData.market} />}
       {tab === "overview" && backtest && <BacktestCard r={backtest} fmt={fmtMoney} />}
 
+      {/* กราฟ = เทคนิค: กราฟ → ช่วงวัฏจักร (Stage) → แท่งเทียนล่าสุด → แนวรับ/ต้าน */}
       {tab === "chart" && selectedData && activeItem && (
         <section className="chart-section">
           <StockChart
@@ -520,6 +520,21 @@ export default function StockApp() {
           />
         </section>
       )}
+      {tab === "chart" && stage && <StageCard stage={stage.stage} bars={stage.bars} />}
+      {tab === "chart" && selectedData && doneCandles.length >= 40 && <CandlePatternCard data={selectedData} patterns={candlePats} />}
+      {tab === "chart" && selectedData && tradePlan && (
+        <SignalSummary part="levels"
+          data={selectedData}
+          trend={trend}
+          tradePlan={tradePlan}
+          srMode={srMode}
+          onModeChange={setSrMode}
+          hits={currentHits}
+          tolerancePercent={tagSettings.tolerancePercent}
+          toleranceOptions={toleranceOptions}
+          onToleranceChange={setTagTolerance}
+        />
+      )}
 
       {tab === "fund" && selectedData && <>
         {selectedData.assetKind === "stock" && <FundSummary data={selectedData} />}
@@ -528,8 +543,8 @@ export default function StockApp() {
           ? <i className="sk" style={{ display: "block", height: 160, borderRadius: 14 }} aria-label="กำลังโหลดข้อมูลเชิงลึก" />
           : <DeepCards deep={selectedData.deep} trailingEps={selectedData.fairValue.trailingEps ?? null} part="value" />)}
         {(selectedData.assetKind === "etf" || selectedData.assetKind === "gold-etf") && <EtfCard data={selectedData} />}
-        {selectedData.company && <CompanyCard company={selectedData.company} />}
         {selectedData.assetKind === "stock" && selectedData.deep && <DeepCards deep={selectedData.deep} trailingEps={selectedData.fairValue.trailingEps ?? null} part="results" />}
+        {selectedData.company && <CompanyCard company={selectedData.company} />}
         {selectedData.assetKind === "gold-spot" && <p className="state-banner">ทองคำไม่มีข้อมูลพื้นฐานแบบบริษัท</p>}
       </>}
 

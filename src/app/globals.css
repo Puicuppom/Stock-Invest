@@ -1984,6 +1984,7 @@ body.ui2 .fab { position: fixed; right: max(12px, calc((100vw - 720px) / 2 + 16p
 .sx-tag.tone-mid { color: var(--warning); background: color-mix(in srgb, var(--warning) 13%, transparent); }
 .sx-vol { display: flex; align-items: center; gap: 10px; }
 .sx .ss-sr-block { border-top: 1px solid var(--border); padding-top: 8px; }
+.sx-levels .ss-sr-block { border-top: 0; padding-top: 0; }
 .sx-verdict.tr-neutral { background: var(--surface-2); color: var(--muted); }
 .fx-sum { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); margin-bottom: 10px; }
 .fx-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
