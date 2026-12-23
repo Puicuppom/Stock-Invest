@@ -2481,3 +2481,14 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .rb2 .cr-px .dt-ext { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; opacity: .8; margin-left: 2px; white-space: nowrap; }
 .rb2 .cr-px { white-space: nowrap; }
 .rb2 .dt-strip .dt-cell:first-child > .dt-label { display: inline !important; } .rb2 .dt-strip .dt-cell:nth-child(3) .dt-label { order: 0; } .rb2 .dt-strip .dt-cell:last-child .dt-label { order: 2 !important; }
+
+/* สัดส่วนอยู่ใต้โลโก้ (ชื่อย่อ / โลโก้ / สัดส่วน) → แถวเหลือ 3 บรรทัด */
+.rb2 .cr-row .asset-badge { margin-bottom: 16px; }
+.rb2 .cr-row .asset-badge .cr-pct-logo { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; font-size: 10px; font-weight: 600; line-height: 1.1; pointer-events: none; }
+.rb2 .cr-row .asset-badge .cr-pct-logo .cr-target { font-size: 9.5px; }
+/* คอลัมน์โลโก้กว้างพอให้ชื่อย่อ/สัดส่วนไม่ถูกตัด · ชื่อย่อใหญ่ · สัดส่วนเล็ก */
+.rb2 .cr-row { grid-template-columns: 58px minmax(0, 1fr) auto auto !important; column-gap: 10px !important; }
+.rb2 .cr-row .asset-badge { justify-self: center; }
+.rb2 .cr-row .asset-badge .cr-tick { font-size: 15px !important; font-weight: 800; max-width: 64px; bottom: calc(100% + 3px); }
+.rb2 .cr-row .asset-badge .cr-pct-logo, .rb2 .cr-row .asset-badge .cr-pct-logo * { font-size: 9.5px !important; font-weight: 600; }
+.rb2 .cr-row .asset-badge .cr-pct-logo .cr-target { opacity: .8; }

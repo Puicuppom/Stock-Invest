@@ -109,7 +109,7 @@ const SUPABASE_URL=window.REBALANCE_CONFIG?.SUPABASE_URL||"",SUPABASE_ANON_KEY=w
             ${s._combo?"":`<button type="button" class="ra-del" onclick="deleteAsset(${n})" aria-label="ลบ ${s.name}">✕<small>ลบ</small></button>`}
         </span>
         <div class="cr-row" onclick="toggleRow('${s.name}', event)" role="button" tabindex="0" aria-expanded="${g}">
-            ${(()=>{const h=analysisIdOf(s);return h?`<div class="asset-badge can-open" role="link" tabindex="0" title="ดูวิเคราะห์ ${s.name}" aria-label="ดูวิเคราะห์ ${s.name}" onclick="openStockAnalysis(event, '${h}')" onkeydown="if(event.key==='Enter'){openStockAnalysis(event, '${h}')}">`:'<div class="asset-badge">'})()}${s.name.slice(0,4)}${logoImg(s)}${scoreChipHtml(s)}<span class="cr-tick" title="${s.name}">${s.name}</span></div>
+            ${(()=>{const h=analysisIdOf(s);return h?`<div class="asset-badge can-open" role="link" tabindex="0" title="ดูวิเคราะห์ ${s.name}" aria-label="ดูวิเคราะห์ ${s.name}" onclick="openStockAnalysis(event, '${h}')" onkeydown="if(event.key==='Enter'){openStockAnalysis(event, '${h}')}">`:'<div class="asset-badge">'})()}${s.name.slice(0,4)}${logoImg(s)}${scoreChipHtml(s)}<span class="cr-tick" title="${s.name}">${s.name}</span>${isCashAsset(s)?"":`<small class="cr-pct cr-pct-logo">${crPctHtml(s,o)}</small>`}</div>
             <div class="cr-name">
                 ${isCashAsset(s)?`<b>${s.name}</b>`:`<span class="cr-px">${detailStatsHtml(s,"px")}</span>`}
                 ${isCashAsset(s)?`<small class="cr-pct">${crPctHtml(s,o)}</small>`:""}
@@ -119,7 +119,7 @@ const SUPABASE_URL=window.REBALANCE_CONFIG?.SUPABASE_URL||"",SUPABASE_ANON_KEY=w
             <div class="cr-price">${crPriceHtml(s)}</div>
             <div class="cr-value">${crValueHtml(s)}</div>
             <div class="cr-profit">${v}</div>
-            ${isCashAsset(s)?"":`<div class="cr-meta"><div class="dt-grid dt-strip">${detailStatsHtml(s)}</div><small class="cr-pct">${crPctHtml(s,o)}</small></div>`}
+            ${isCashAsset(s)?"":`<div class="cr-meta"><div class="dt-grid dt-strip">${detailStatsHtml(s)}</div></div>`}
         </div>
         </div>
         <div class="cr-detail">

@@ -491,7 +491,7 @@ function appendAssetCard(list, payload) {
         <div class="cr-row" onclick="toggleRow('${asset.name}', event)" role="button" tabindex="0" aria-expanded="${open}">
             ${(() => { const aid = analysisIdOf(asset); return aid
                 ? `<div class="asset-badge can-open" role="link" tabindex="0" title="ดูวิเคราะห์ ${asset.name}" aria-label="ดูวิเคราะห์ ${asset.name}" onclick="openStockAnalysis(event, '${aid}')" onkeydown="if(event.key==='Enter'){openStockAnalysis(event, '${aid}')}">`
-                : '<div class="asset-badge">'; })()}${asset.name.slice(0, 4)}${logoImg(asset)}${scoreChipHtml(asset)}<span class="cr-tick" title="${asset.name}">${asset.name}</span></div>
+                : '<div class="asset-badge">'; })()}${asset.name.slice(0, 4)}${logoImg(asset)}${scoreChipHtml(asset)}<span class="cr-tick" title="${asset.name}">${asset.name}</span>${isCashAsset(asset) ? '' : `<small class="cr-pct cr-pct-logo">${crPctHtml(asset, curPct)}</small>`}</div>
             <div class="cr-name">
                 ${isCashAsset(asset) ? `<b>${asset.name}</b>` : `<span class="cr-px">${detailStatsHtml(asset, 'px')}</span>`}
                 ${isCashAsset(asset) ? `<small class="cr-pct">${crPctHtml(asset, curPct)}</small>` : ''}
@@ -501,7 +501,7 @@ function appendAssetCard(list, payload) {
             <div class="cr-price">${crPriceHtml(asset)}</div>
             <div class="cr-value">${crValueHtml(asset)}</div>
             <div class="cr-profit">${profitHtml}</div>
-            ${isCashAsset(asset) ? '' : `<div class="cr-meta"><div class="dt-grid dt-strip">${detailStatsHtml(asset)}</div><small class="cr-pct">${crPctHtml(asset, curPct)}</small></div>`}
+            ${isCashAsset(asset) ? '' : `<div class="cr-meta"><div class="dt-grid dt-strip">${detailStatsHtml(asset)}</div></div>`}
         </div>
         </div>
         <div class="cr-detail">
