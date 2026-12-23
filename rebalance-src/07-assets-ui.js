@@ -214,9 +214,10 @@ function profitCellHtml(asset, cost, profit, profitPct) {
 
 /* แยก 2 สัญญาณ: ⚖ ปรับสัดส่วน (ให้ตรงเป้า) · 📍 แนวรับ/ต้าน (จังหวะราคา) */
 function renderAdviceInner(tradeSignal, action) {
-    const item = (cls, label, text, tcls, sub) =>
-        `<div class="advice-item ${cls}"><span class="advice-label">${label}</span> <span class="advice-text ${tcls}">${text}</span>${sub ? ` <span class="advice-sub">${sub}</span>` : ''}</div>`;
-    return item('rb', '⚖ ปรับสัดส่วน', action.text, action.cls);
+    // หัวชัดเจน: แผนซื้อขาย + ที่มา (ปรับสัดส่วน / ทำกำไร)
+    const kind = action?.kind === 'profit' ? 'ทำกำไร' : 'ปรับสัดส่วน';
+    const text = action?.cls === 'hold' ? `${action.text} · ไม่ต้องซื้อขาย` : action.text;
+    return `<div class="advice-item rb"><span class="plan-head">⚖ แผนซื้อขาย <em class="plan-kind">${kind}</em></span><span class="advice-text ${action.cls}">${text}</span></div>`;
 }
 
 /* ซื้อไม่เกิน = แนวรับใกล้สุดใต้ราคา, ขาย = แนวต้านใกล้สุดเหนือราคา

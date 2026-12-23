@@ -2400,3 +2400,18 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .rb2 .cr-detail .asset-advice .advice-label { min-width: 0; font-size: 12px; color: var(--ui-muted, #9a92ad); }
 .rb2 .cr-detail .asset-advice .advice-item { flex-direction: column; gap: 1px; align-items: flex-start; }
 .rb2 .cr-detail .asset-fv-inline { display: flex; flex-direction: column; gap: 1px; line-height: 1.35; }
+
+/* หัวกล่อง เป้า / แผนซื้อขาย */
+.rb2 .cr-detail .plan-head { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--ui-muted, #9a92ad); margin-bottom: 3px; }
+.rb2 .cr-detail .plan-kind { font-style: normal; font-size: 10.5px; padding: 1px 7px; border-radius: 999px; background: rgba(167, 139, 250, .14); color: #c4b5fd; }
+.rb2 .cr-detail > .asset-header .asset-fv-inline .asset-fv-main { font-size: 15px; font-weight: 700; }
+.rb2 .cr-detail > .asset-advice .advice-text { font-size: 14px; font-weight: 700; }
+.rb2 .cr-detail > .asset-header, .rb2 .cr-detail > .asset-advice { justify-content: flex-start; align-items: flex-start; }
+.rb2 .cr-detail .plan-head { flex-wrap: wrap; gap: 3px 6px; white-space: nowrap; }
+.rb2 .cr-detail .plan-kind { white-space: nowrap; }
+.rb2 .cr-detail > .asset-advice .advice-text { font-size: 13.5px; line-height: 1.35; }
+/* ไอคอนในแถวหน้าปรับพอร์ต = ขนาดเดียวกับหน้า Watchlist (21px) */
+.cr-acts .sig-ico, .rb2 .cr-acts .sig-ico { width: 21px !important; height: 21px !important; min-width: 21px !important; font-size: 11px !important; }
+.cr-acts .sig-ico .sig-svg { width: 13px; height: 13px; }
+.cr-acts .cr-stage, .rb2 .cr-acts .cr-stage { width: 21px !important; height: 21px !important; min-width: 21px !important; font-size: 9.5px !important; }
+.rb2 .cr-acts { gap: 3px !important; }

@@ -81,7 +81,7 @@ function fvHeaderInnerHtml(symbol, asset) {
         const label = 'ถ้าถึง';
         gainHtml = `<span class="asset-fv-gain"><span class="asset-fv-gain-label">${label}</span> <span class="${cls}">${sign}${fmtUsd(Math.abs(gain))}${thb}</span></span>`;
     }
-    return `<span class="asset-fv-main">🎯 เป้า <span class="asset-fv-price">${h.fv}</span>${oppHtml}</span>${gainHtml}`;
+    return `<span class="plan-head">🎯 เป้านักวิเคราะห์</span><span class="asset-fv-main"><span class="asset-fv-price">${h.fv}</span>${oppHtml}</span>${gainHtml}`;
 }
 
 function renderFvHeaderHtml(symbol, asset) {
