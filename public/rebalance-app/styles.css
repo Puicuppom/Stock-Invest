@@ -2373,3 +2373,6 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .sig-ico.tone-bad { color: #f87171; border-color: rgba(248, 113, 113, .5); background: rgba(248, 113, 113, .13); }
 .sig-ico.tone-mid { color: #fbbf24; border-color: rgba(251, 191, 36, .45); background: rgba(251, 191, 36, .12); }
 .sig-ico.tone-ev { color: #c4b5fd; border-color: rgba(167, 139, 250, .45); background: rgba(167, 139, 250, .13); }
+
+/* ราคานอกเวลาในช่องราคา (แถวที่กางออก): ตัวเล็ก สีจาง */
+.dt-sub.dt-ext { display: block; font-size: 10.5px; opacity: .7; margin-top: 1px; }

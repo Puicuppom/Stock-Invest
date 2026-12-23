@@ -293,7 +293,14 @@ function detailStatsHtml(asset) {
     const px = n => fmtPx(n, asset);
     const vsCost = price > 0 && asset.avgCost > 0 ? (price / asset.avgCost - 1) * 100 : null;
     const costSub = vsCost != null ? `<small class="dt-sub ${vsCost >= 0 ? 'gain' : 'loss'}">${vsCost >= 0 ? '+' : '−'}${fmt(Math.abs(vsCost), 1)}%</small>` : '';
-    return cell(isFundAsset(asset) ? 'NAV' : 'ราคา', price > 0 ? px(price) : (pc.error ? 'ไม่พบ' : '…'), navSub)
+    // ราคาวันนี้/ปิดล่าสุด + ราคานอกเวลา (ย้ายจากแถวมาไว้ที่นี่ ให้แถวกระชับ)
+    const dayPct = pc?.changePercent;
+    const daySub = !isFundAsset(asset) && Number.isFinite(dayPct)
+        ? `<small class="dt-sub ${dayPct >= 0 ? 'gain' : 'loss'}">${dayPct >= 0 ? '+' : ''}${fmt(dayPct, 2)}% ${pc.marketState === 'REGULAR' ? 'วันนี้' : 'ปิดล่าสุด'}</small>` : '';
+    const ext = pc?.ext;
+    const extSub = !isFundAsset(asset) && ext && ext.price > 0
+        ? `<small class="dt-sub dt-ext ${ext.changePercent >= 0 ? 'gain' : 'loss'}">${extIco(ext.session)} ${px(ext.price)} ${ext.changePercent >= 0 ? '+' : ''}${fmt(ext.changePercent || 0, 2)}%</small>` : '';
+    return cell(isFundAsset(asset) ? 'NAV' : 'ราคา', price > 0 ? px(price) : (pc.error ? 'ไม่พบ' : '…'), navSub || (daySub + extSub))
         + cell('ทุน', asset.avgCost > 0 ? px(asset.avgCost) : '—', costSub)
         + cell(aUnit(asset), shares > 0 ? fmtShares(shares) : '—');
 }
@@ -486,7 +493,6 @@ function appendAssetCard(list, payload) {
             <div class="cr-name">
                 <b>${asset.name}</b>
                 <small class="cr-pct">${crPctHtml(asset, curPct)}</small>
-                <span class="cr-time">${timeLineHtml(asset)}</span>
                 ${act}
             </div>
             <div class="cr-alloc">${crAllocHtml(asset, curPct)}</div>

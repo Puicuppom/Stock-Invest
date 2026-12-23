@@ -31,17 +31,38 @@ export const DIP_ICON: Record<string, { icon: string; tone: RowTone }> = {
 
 interface SigLike {
   event?: { kind: string; tone: string; text: string; title?: string } | null;
-  dipKind?: string | null; dipLabel?: string | null; dipShort?: string | null;
+  dipKind?: string | null; dipLabel?: string | null; dipShort?: string | null; dipDrawdown?: number | null;
   rev?: { kind: string; dir: "up" | "down"; verdict: string } | null;
+  trend?: string | null; trendLabel?: string | null;
 }
 
-/** ไอคอนสัญญาณ 1 อันของแถว (ใช้เหมือนกันทุกหน้า): งบ/ปันผล → แนวรับ/ต้าน → ลดราคา → กลับตัวยืนยัน */
+export interface SignalItem extends RowSignal { text: string }
+
+const DIP_TEXT: Record<string, string> = { good: "ลดราคา", trap: "ระวังกับดัก", watch: "น่าจับตา", weak: "ลงลึก พื้นฐานอ่อน" };
+
+/** รายการสัญญาณเรียงตามความสำคัญ — ใช้ชุดเดียวกันทุกหน้า:
+ *  หน้าหุ้นโชว์ ไอคอน+คำ 3 อันแรก · แถวรายการ (Watchlist/ปรับพอร์ต) โชว์ไอคอนของ 3 อันแรกเดียวกัน */
+export function signalList(sig: SigLike | null | undefined, near: "support" | "resistance" | null): SignalItem[] {
+  if (!sig) return [];
+  const out: SignalItem[] = [];
+  const ev = sig.event;
+  if (ev && ev.tone !== "dim") out.push({ key: "ev", icon: ev.kind === "earnings" ? "📅" : "💰", tone: "ev", text: ev.text, title: `${ev.text}${ev.title ? ` · ${ev.title}` : ""}` });
+  if (near === "support") out.push({ key: "sup", icon: "🛡️", tone: "good", text: "ใกล้แนวรับ", title: "ราคาใกล้แนวรับ" });
+  if (near === "resistance") out.push({ key: "res", icon: "🧱", tone: "bad", text: "ใกล้แนวต้าน", title: "ราคาใกล้แนวต้าน" });
+  if (sig.dipKind && DIP_ICON[sig.dipKind]) out.push({ key: "dip", ...DIP_ICON[sig.dipKind], text: `${sig.dipShort ?? DIP_TEXT[sig.dipKind]}${sig.dipDrawdown != null ? ` ${sig.dipDrawdown.toFixed(0)}%` : ""}`, title: sig.dipLabel ?? "" });
+  if (sig.rev) {
+    const up = sig.rev.dir === "up", ok = sig.rev.kind === "confirmed";
+    out.push({ key: "rev", icon: up ? "↗" : "↘", tone: ok ? (up ? "good" : "bad") : "mid", text: `${ok ? "" : "เริ่ม"}กลับตัว${up ? "ขึ้น" : "ลง"}${ok ? " ✓" : ""}`, title: sig.rev.verdict });
+  }
+  if (sig.trend) {
+    const k = sig.trend;
+    out.push({ key: "trend", icon: k === "up" ? "▲" : k === "down" ? "▼" : "↔", tone: k === "up" ? "good" : k === "down" ? "bad" : "mid", text: sig.trendLabel ?? "", title: `แนวโน้ม ${sig.trendLabel ?? ""}` });
+  }
+  if (ev && ev.tone === "dim") out.push({ key: "ev", icon: ev.kind === "earnings" ? "📅" : "💰", tone: "ev", text: ev.text, title: `${ev.text}${ev.title ? ` · ${ev.title}` : ""}` });
+  return out;
+}
+
+/** อันแรกของรายการ (เข้ากันได้กับโค้ดเดิม) */
 export function rowSignal(sig: SigLike | null | undefined, near: "support" | "resistance" | null): RowSignal | null {
-  if (!sig) return null;
-  if (sig.event && sig.event.tone !== "dim") return { key: "ev", icon: sig.event.kind === "earnings" ? "📅" : "💰", tone: "ev", title: `${sig.event.text}${sig.event.title ? ` · ${sig.event.title}` : ""}` };
-  if (near === "support") return { key: "sup", icon: "🛡️", tone: "good", title: "ใกล้แนวรับ" };
-  if (near === "resistance") return { key: "res", icon: "🧱", tone: "bad", title: "ใกล้แนวต้าน" };
-  if (sig.dipKind && DIP_ICON[sig.dipKind]) return { key: "dip", ...DIP_ICON[sig.dipKind], title: sig.dipLabel ?? sig.dipShort ?? "" };
-  if (sig.rev?.kind === "confirmed") return { key: "rev", icon: sig.rev.dir === "up" ? "↗" : "↘", tone: sig.rev.dir === "up" ? "good" : "bad", title: sig.rev.verdict };
-  return null;
+  return signalList(sig, near)[0] ?? null;
 }

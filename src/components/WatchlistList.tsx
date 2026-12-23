@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useStoredValue, writeStored } from "@/hooks/useClientStore";
 import { attachRowGestures } from "@/lib/row-gestures";
 import TickFlash from "@/components/TickFlash";
-import { rowSignal } from "@/lib/row-signal";
+import { signalList } from "@/lib/row-signal";
 import StockLogo from "./StockLogo";
 import { StockFoundCard, useStockLookupAll } from "./StockLookup";
 import TodayCard from "./TodayCard";
@@ -11,7 +11,6 @@ import ExtIcon from "./ExtIcon";
 import { STAGE_INFO } from "@/lib/stage";
 import { displaySymbol, normalizeInput } from "@/lib/symbol";
 import { watchlistId } from "@/lib/watchlist-id";
-import { trendLean, LEAN_GLYPH, LEAN_SHORT } from "@/lib/trend";
 import type { WatchlistQuotes, WatchlistSignals, WatchlistSrTags } from "@/hooks/useSrWatchlistTags";
 import type { WatchlistItem } from "@/lib/types";
 
@@ -171,12 +170,11 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
                     <span className="wl-line2">
                       {/* ไอคอนอย่างเดียว · ความหมายเต็มอยู่ใน title / หน้าวิเคราะห์ */}
                       {sig?.stage ? <em className={`wl-stage st-${sig.stage}`} title={`Stage ${sig.stage} · ${STAGE_INFO[sig.stage].name} (${sig.stageBars ?? 0} วัน)`} aria-label={`Stage ${sig.stage} ${STAGE_INFO[sig.stage].name}`}>S{sig.stage}</em>
-                      : sig?.trend && (() => { const lean = trendLean(sig.trend, sig.trendLabel); return <em className={`wl-ico lean lean-${lean}`} title={sig.trendLabel ?? LEAN_SHORT[lean]} aria-label={LEAN_SHORT[lean]}>{LEAN_GLYPH[lean]}</em>; })()}
-                      {/* ไอคอนสัญญาณ 1 อัน · กติกาเดียวกันทุกหน้า (lib/row-signal) · ความหมายเต็มอยู่ใน title / หน้าวิเคราะห์ */}
-                      {(() => {
-                        const rs = rowSignal(sig, nearSup ? "support" : nearRes ? "resistance" : null);
-                        return rs ? <em className={`sig-ico tone-${rs.tone}`} title={rs.title} aria-label={rs.title}>{rs.icon}</em> : null;
-                      })()}
+                      : null}
+                      {/* ไอคอนสัญญาณ 3 อัน = ชุดเดียวกับใต้ราคาในหน้าหุ้น (lib/row-signal) · คำเต็มอยู่ใน title */}
+                      {signalList(sig, nearSup ? "support" : nearRes ? "resistance" : null).slice(0, 3).map(rs => (
+                        <em key={rs.key} className={`sig-ico tone-${rs.tone}`} title={rs.title || rs.text} aria-label={rs.text}>{rs.icon}</em>
+                      ))}
                     </span>
                   )}
                 </span>

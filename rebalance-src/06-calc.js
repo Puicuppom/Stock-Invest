@@ -122,9 +122,9 @@ function rowActsHtml(asset, action, sig) {
     const ico = (icon, tone, title) => `<span class="sig-ico tone-${tone}" title="${title}" aria-label="${title}">${icon}</span>`;
     const name = String(asset.name || '').toUpperCase();
     const ws = cash ? null : (wlSignals()[name.endsWith('.BK') ? `${name.slice(0, -3)}::TH` : `${name}::US`] || null);
-    const rs = ws ? rowSignalJs(ws, getPrice(asset.name)) : null;
-    if (rs) html += ico(rs.icon, rs.tone, rs.title);
-    else if (!cash && sig && sig.cls !== 'hold') html += ico(sig.cls === 'buy' ? '🛡️' : '🧱', sig.cls === 'buy' ? 'good' : 'bad', `${sig.cls === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'} · ${sig.sub || ''}`);
+    const list = ws ? signalListJs(ws, getPrice(asset.name)).slice(0, 3) : [];
+    for (const rs of list) html += ico(rs.icon, rs.tone, rs.title || rs.text);
+    if (!list.length && !cash && sig && sig.cls !== 'hold') html += ico(sig.cls === 'buy' ? '🛡️' : '🧱', sig.cls === 'buy' ? 'good' : 'bad', `${sig.cls === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'} · ${sig.sub || ''}`);
     // คำแนะนำปรับสัดส่วน (เฉพาะหน้าพอร์ต): + ซื้อ/เติม · − ขาย/ลด
     const rb = action && action.cls !== 'hold' ? action.cls : null;
     if (rb) {
@@ -470,9 +470,10 @@ function recalculate() {
 }
 
 /* สำเนาของ src/lib/row-signal.ts (หน้าปรับพอร์ตเป็น JS แยก) · แก้ที่หนึ่งต้องแก้อีกที่ */
-const ROW_DIP = { good: ['🏷️', 'good'], trap: ['⚠️', 'bad'], watch: ['👀', 'mid'], weak: ['🩹', 'mid'] };
-/** @param {any} ws @param {number} price */
-function rowSignalJs(ws, price) {
+const ROW_DIP = { good: ['🏷️', 'good', 'ลดราคา'], trap: ['⚠️', 'bad', 'ระวังกับดัก'], watch: ['👀', 'mid', 'น่าจับตา'], weak: ['🩹', 'mid', 'ลงลึก พื้นฐานอ่อน'] };
+/** สำเนา signalList ใน src/lib/row-signal.ts · ลำดับ: งบ/ปันผล → แนวรับ/ต้าน (ราคาสด) → ลดราคา → กลับตัว → แนวโน้ม → งบที่ยังไกล
+ * @param {any} ws @param {number} price */
+function signalListJs(ws, price) {
     let tol = 1;
     try { const t = JSON.parse(localStorage.getItem('stock-sr-tag-settings') || '{}').tolerancePercent; if (Number.isFinite(t) && t > 0) tol = t; } catch { /* ignore */ }
     const lv = ws.lv?.[getSrMode()];
@@ -483,10 +484,15 @@ function rowSignalJs(ws, price) {
         const r = lv.filter(l => l.k === 'r' && l.p > price).sort((a, b) => a.p - b.p)[0];
         near = s && close(s.p) ? 'support' : r && close(r.p) ? 'resistance' : null;
     }
-    if (ws.event && ws.event.tone !== 'dim') return { icon: ws.event.kind === 'earnings' ? '📅' : '💰', tone: 'ev', title: `${ws.event.text}${ws.event.title ? ' · ' + ws.event.title : ''}` };
-    if (near === 'support') return { icon: '🛡️', tone: 'good', title: 'ใกล้แนวรับ' };
-    if (near === 'resistance') return { icon: '🧱', tone: 'bad', title: 'ใกล้แนวต้าน' };
-    if (ws.dipKind && ROW_DIP[ws.dipKind]) return { icon: ROW_DIP[ws.dipKind][0], tone: ROW_DIP[ws.dipKind][1], title: ws.dipLabel || ws.dipShort || '' };
-    if (ws.rev?.kind === 'confirmed') return { icon: ws.rev.dir === 'up' ? '↗' : '↘', tone: ws.rev.dir === 'up' ? 'good' : 'bad', title: ws.rev.verdict || '' };
-    return null;
+    const out = [];
+    const ev = ws.event;
+    const evItem = () => ({ icon: ev.kind === 'earnings' ? '📅' : '💰', tone: 'ev', text: ev.text, title: `${ev.text}${ev.title ? ' · ' + ev.title : ''}` });
+    if (ev && ev.tone !== 'dim') out.push(evItem());
+    if (near === 'support') out.push({ icon: '🛡️', tone: 'good', text: 'ใกล้แนวรับ', title: 'ราคาใกล้แนวรับ' });
+    if (near === 'resistance') out.push({ icon: '🧱', tone: 'bad', text: 'ใกล้แนวต้าน', title: 'ราคาใกล้แนวต้าน' });
+    if (ws.dipKind && ROW_DIP[ws.dipKind]) out.push({ icon: ROW_DIP[ws.dipKind][0], tone: ROW_DIP[ws.dipKind][1], text: ws.dipShort || ROW_DIP[ws.dipKind][2], title: ws.dipLabel || '' });
+    if (ws.rev) { const up = ws.rev.dir === 'up', ok = ws.rev.kind === 'confirmed'; out.push({ icon: up ? '↗' : '↘', tone: ok ? (up ? 'good' : 'bad') : 'mid', text: `${ok ? '' : 'เริ่ม'}กลับตัว${up ? 'ขึ้น' : 'ลง'}`, title: ws.rev.verdict || '' }); }
+    if (ws.trend) { const k = ws.trend; out.push({ icon: k === 'up' ? '▲' : k === 'down' ? '▼' : '↔', tone: k === 'up' ? 'good' : k === 'down' ? 'bad' : 'mid', text: ws.trendLabel || '', title: `แนวโน้ม ${ws.trendLabel || ''}` }); }
+    if (ev && ev.tone === 'dim') out.push(evItem());
+    return out;
 }

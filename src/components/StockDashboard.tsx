@@ -6,7 +6,9 @@ import type { TradePlan } from "@/lib/trade-plan";
 import { assetKindLabel } from "@/lib/instrument";
 import type { AssetKind, FairValueResult } from "@/lib/types";
 import type { TrendResult } from "@/lib/trend";
-import { eventBadges, type StockEvents } from "@/lib/events";
+import { signalList } from "@/lib/row-signal";
+import type { ChipSignal } from "@/hooks/useSrWatchlistTags";
+import type { StockEvents } from "@/lib/events";
 import type { ExtendedQuote } from "@/lib/yahoo-quote";
 
 interface StockDashboardProps {
@@ -36,9 +38,10 @@ interface StockDashboardProps {
   /** ป้ายลดราคา/กับดัก — ใช้ตรรกะเดียวกับหน้า Watchlist */
   rev?: ReversalTag | null;
   dip?: { kind: string; label: string | null; short: string | null; drawdown: number | null } | null;
+  /** สัญญาณชุดเดียวกับแถวในรายการ (chipSignalOf) */
+  sig?: ChipSignal | null;
 }
 
-const DIP_TAG: Record<string, { icon: string; text: string }> = { good: { icon: "🏷️", text: "ลดราคา" }, trap: { icon: "⚠️", text: "ระวังกับดัก" }, watch: { icon: "👀", text: "น่าจับตา" }, weak: { icon: "🩹", text: "ลงลึก พื้นฐานอ่อน" } };
 
 /** เลื่อนไปยังส่วนที่เกี่ยวข้องในการ์ดสรุปสัญญาณ แล้วกะพริบไฮไลต์ */
 function jumpTo(id: string) {
@@ -105,18 +108,13 @@ export default function StockDashboard({
   nearResistance,
   loading,
   onRefresh,
-  trend,
-  events,
   extended,
   logoSymbol,
-  dip,
-  rev,
   onOverview,
   dr,
   onOpenUnderlying,
+  sig,
 }: StockDashboardProps) {
-  const evBadges = eventBadges(events, market);
-  const dipTag = dip && DIP_TAG[dip.kind];
   const changePositive = change >= 0;
   const { range52w, dividendYieldPercent, dividendRate } = fairValue;
 
@@ -161,24 +159,14 @@ export default function StockDashboard({
           )}
           {/* สัญญาณเด่นใต้ราคา: ลำดับเดียวกับไอคอนในรายการ (lib/row-signal) → อันแรก = ไอคอนที่เห็นในรายการ · โชว์ 3 อัน */}
           {(() => {
-            type Chip = { key: string; text: string; tone: "good" | "bad" | "mid" | "ev"; title: string; go: () => void };
-            const toOverview = () => jumpTo("sec-signal"), toChart = () => jumpChart();
-            const list: Chip[] = [];
-            for (const b of evBadges) if (b.tone !== "dim") list.push({ key: b.kind, text: `${b.kind === "earnings" ? "📅" : "💰"} ${b.text}`, tone: "ev", title: b.title, go: () => jumpTo("sec-signal") });
-            if (nearSupport) list.push({ key: "sup", text: "🛡️ ใกล้แนวรับ", tone: "good", title: "ราคาใกล้แนวรับ", go: toChart });
-            if (nearResistance) list.push({ key: "res", text: "🧱 ใกล้แนวต้าน", tone: "bad", title: "ราคาใกล้แนวต้าน", go: toChart });
-            if (dip && dipTag) list.push({ key: "dip", text: `${dipTag.icon} ${dip.short ?? dipTag.text}${dip.drawdown != null ? ` ${dip.drawdown.toFixed(0)}%` : ""}`, tone: dip.kind === "good" ? "good" : dip.kind === "trap" ? "bad" : "mid", title: dip.label ?? dipTag.text, go: toOverview });
-            if (rev?.kind === "confirmed") list.push({ key: "rev", text: rev.dir === "up" ? "↗ กลับตัวขึ้น ✓" : "↘ กลับตัวลง ✓", tone: rev.dir === "up" ? "good" : "bad", title: rev.verdict, go: toOverview });
-            if (rev && rev.kind !== "confirmed") list.push({ key: "rev", text: rev.dir === "up" ? "↗ เริ่มกลับตัวขึ้น" : "↘ เริ่มกลับตัวลง", tone: "mid", title: rev.verdict, go: toOverview });
-            if (trend) list.push({ key: "trend", text: `${trend.kind === "up" ? "↗" : trend.kind === "down" ? "↘" : "↔"} ${trend.label}`, tone: trend.kind === "up" ? "good" : trend.kind === "down" ? "bad" : "mid", title: "แนวโน้ม", go: toOverview });
-            for (const b of evBadges) if (b.tone === "dim") list.push({ key: b.kind, text: `${b.kind === "earnings" ? "📅" : "💰"} ${b.text}`, tone: "ev", title: b.title, go: () => jumpTo("sec-signal") });
-            const shown = list.slice(0, 3);
+            const shown = signalList(sig, nearSupport ? "support" : nearResistance ? "resistance" : null).slice(0, 3);
             if (!shown.length && !kindLabel) return null;
             return (
               <div className="dash-sig">
                 {kindLabel && <span className="sig-chip tone-ev">{kindLabel}</span>}
                 {shown.map((c, i) => (
-                  <button key={c.key} type="button" className={`sig-chip tone-${c.tone}${i === 0 ? " is-lead" : ""}`} onClick={c.go} title={c.title}>{c.text}</button>
+                  <button key={c.key} type="button" className={`sig-chip tone-${c.tone}${i === 0 ? " is-lead" : ""}`}
+                    onClick={c.key === "sup" || c.key === "res" ? jumpChart : () => jumpTo("sec-signal")} title={c.title || c.text}>{c.icon} {c.text}</button>
                 ))}
               </div>
             );

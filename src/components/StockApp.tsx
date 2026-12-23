@@ -486,6 +486,7 @@ export default function StockApp() {
           extended={selectedData.extended}
           logoSymbol={selectedData.resolvedSymbol}
           rev={reversalTag(selectedData)}
+          sig={chipSignalOf(selectedData)}
           dip={(() => { const c = chipSignalOf(selectedData); return c.dipKind ? { kind: c.dipKind, label: c.dipLabel, short: c.dipShort ?? null, drawdown: c.dipDrawdown ?? null } : null; })()}
         />
       )}
