@@ -217,7 +217,9 @@ function renderAdviceInner(tradeSignal, action) {
     // หัวชัดเจน: แผนซื้อขาย + ที่มา (ปรับสัดส่วน / ทำกำไร)
     const kind = action?.kind === 'profit' ? 'ทำกำไร' : 'ปรับสัดส่วน';
     const text = action?.cls === 'hold' ? `${action.text} · ไม่ต้องซื้อขาย` : action.text;
-    return `<div class="advice-item rb"><span class="plan-head">⚖ แผนซื้อขาย <em class="plan-kind">${kind}</em></span><span class="advice-text ${action.cls}">${text}</span></div>`;
+    // บรรทัดหลัก = ซื้อ/ขาย $ · บรรทัดรอง = จำนวนหุ้น (เหมือนกล่องเป้า: ราคา / ถ้าถึง)
+    const [main, sub] = String(text).split(' · ');
+    return `<div class="advice-item rb"><span class="plan-head">⚖ แผนซื้อขาย <em class="plan-kind">${kind}</em></span><span class="advice-text ${action.cls}">${main}</span>${sub ? `<span class="advice-sub">${sub}</span>` : ''}</div>`;
 }
 
 /* ซื้อไม่เกิน = แนวรับใกล้สุดใต้ราคา, ขาย = แนวต้านใกล้สุดเหนือราคา

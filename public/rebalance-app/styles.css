@@ -2434,3 +2434,10 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .rb2 .cr-detail > .asset-advice .advice-text { font-size: 13px; }
 .rb2 .cr-detail > .asset-header .asset-fv-head, .rb2 .cr-detail > .asset-header .asset-fv-inline { margin: 0 !important; padding: 0 !important; }
 .rb2 .cr-detail > .asset-header { align-self: stretch; display: block !important; }
+
+/* แนวเดียวกัน: หัวช่องราคา/ทุน/หุ้น ชิดบน · หัวกล่องเป้า/แผน สูงเท่ากัน */
+.rb2 .dt-cell { justify-content: flex-start !important; }
+.rb2 .cr-detail .plan-head { min-height: 20px; line-height: 20px; margin-bottom: 2px; flex-wrap: nowrap; }
+.rb2 .cr-detail .plan-kind { line-height: 16px; padding: 1px 7px; }
+.rb2 .cr-detail > .asset-advice .advice-sub { display: block; font-size: 11.5px; color: var(--ui-muted, #9a92ad); margin-top: 2px; }
+.rb2 .cr-detail > .asset-header .asset-fv-gain { display: block; margin-top: 2px; }
