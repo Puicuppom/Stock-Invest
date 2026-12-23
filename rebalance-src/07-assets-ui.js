@@ -292,8 +292,6 @@ function detailStatsHtml(asset) {
         ? ` <button type="button" class="nav-edit" onclick="editManualNav(event, ${nameJs})">${pc.manual ? 'แก้ NAV' : 'กรอก NAV เอง'}</button>` : '';
     const navSub = pc.navDate ? `<small class="dt-sub">${new Date(pc.navDate).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}${navStale}${Number.isFinite(pc.changePercent) ? ` · <span class="${pc.changePercent >= 0 ? 'gain' : 'loss'}">${pc.changePercent >= 0 ? '+' : ''}${fmt(pc.changePercent, 2)}%</span>` : ''}${navEdit}</small>` : (navEdit ? `<small class="dt-sub">${navEdit}</small>` : '');
     const px = n => fmtPx(n, asset);
-    const vsCost = price > 0 && asset.avgCost > 0 ? (price / asset.avgCost - 1) * 100 : null;
-    const costSub = vsCost != null ? `<small class="dt-sub ${vsCost >= 0 ? 'gain' : 'loss'}">${vsCost >= 0 ? '+' : '−'}${fmt(Math.abs(vsCost), 1)}%</small>` : '';
     // ราคาแบบหน้า Watchlist: ราคา + ป้าย % ของวันในบรรทัดเดียว · บรรทัดล่าง = ราคานอกเวลา (ตัวเล็ก)
     const dayPct = pc?.changePercent;
     const fundA = isFundAsset(asset);
@@ -302,7 +300,7 @@ function detailStatsHtml(asset) {
     const extSub = !fundA && ext && ext.price > 0
         ? `<small class="dt-sub dt-ext ${ext.changePercent >= 0 ? 'gain' : 'loss'}">${extIco(ext.session)} ${px(ext.price)} ${ext.changePercent >= 0 ? '+' : ''}${fmt(ext.changePercent || 0, 2)}%</small>` : '';
     return cell(fundA ? 'NAV' : 'ราคา', price > 0 ? px(price) + pill : (pc.error ? 'ไม่พบ' : '…'), navSub || extSub)
-        + cell('ทุน', asset.avgCost > 0 ? px(asset.avgCost) : '—', costSub)
+        + cell('ทุน', asset.avgCost > 0 ? px(asset.avgCost) : '—')
         + cell(aUnit(asset), shares > 0 ? fmtShares(shares) : '—');
 }
 
