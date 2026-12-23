@@ -2366,3 +2366,10 @@ html body #today-card.td-card { margin-top: 8px !important; }
 /* ราคานอกเวลา (ก่อนเปิด/หลังปิด/กลางคืน): ตัวเล็ก สีจาง ใต้ราคาปิด · ไม่สำคัญเท่าราคาปกติ */
 .rb2 .cr-name .cr-time .cr-ext:not(.cr-day) { font-size: 10.5px !important; opacity: .7; margin-top: 1px; }
 .rb2 .cr-name .cr-time .cr-ext:not(.cr-day) .cr-amt { display: none; }
+
+/* ไอคอนสัญญาณ (ชุดเดียวกันทั้งหน้า Watchlist และหน้าปรับพอร์ต) */
+.sig-ico { font-style: normal; display: inline-grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px; min-width: 24px; border-radius: 50%; font-size: 12px; font-weight: 800; line-height: 1; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05); }
+.sig-ico.tone-good { color: #4ade80; border-color: rgba(34, 197, 94, .5); background: rgba(34, 197, 94, .13); }
+.sig-ico.tone-bad { color: #f87171; border-color: rgba(248, 113, 113, .5); background: rgba(248, 113, 113, .13); }
+.sig-ico.tone-mid { color: #fbbf24; border-color: rgba(251, 191, 36, .45); background: rgba(251, 191, 36, .12); }
+.sig-ico.tone-ev { color: #c4b5fd; border-color: rgba(167, 139, 250, .45); background: rgba(167, 139, 250, .13); }

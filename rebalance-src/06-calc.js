@@ -118,17 +118,21 @@ function rowActsHtml(asset, action, sig) {
     let html = '';
     const st = !cash && priceCache[asset.name]?.stage;
     if (st && st.stage) html += `<span class="cr-stage st-${st.stage}" title="Stage ${st.stage} · ${STAGE_NAMES[st.stage]} (${st.bars} วัน)">S${st.stage}</span>`;
-    // ชิปคำแนะนำอันเดียว: ยึดการปรับสัดส่วนเป็นหลัก · แนวรับ/ต้านใช้เสริมเมื่อไปทางเดียวกัน หรือเมื่อสัดส่วนตรงเป้าแล้ว
-    // (ไม่โชว์ "ขาย" กับ "ซื้อ" พร้อมกัน) · รายละเอียดเต็มอยู่ในแถวที่กางออก
-    const rb = action && action.cls !== 'hold' ? action.cls : null;
+    // ไอคอนสัญญาณ 1 อัน · ชุดไอคอนและลำดับเดียวกับหน้า Watchlist (งบ/ปันผล → แนวรับ/ต้าน → ลดราคา → กลับตัว)
+    const ico = (icon, tone, title) => `<span class="sig-ico tone-${tone}" title="${title}" aria-label="${title}">${icon}</span>`;
     const sr = !cash && sig && sig.cls !== 'hold' ? sig.cls : null;
+    const name = String(asset.name || '').toUpperCase();
+    const ws = cash ? null : (wlSignals()[name.endsWith('.BK') ? `${name.slice(0, -3)}::TH` : `${name}::US`] || null);
+    const DIP = { good: ['🏷️', 'good'], trap: ['⚠️', 'bad'], watch: ['👀', 'mid'] };
+    if (ws?.event && ws.event.tone !== 'dim') html += ico(ws.event.kind === 'earnings' ? '📅' : '💰', 'ev', `${ws.event.text} · ${ws.event.title || ''}`);
+    else if (sr) html += ico(sr === 'buy' ? '🛡️' : '🧱', sr === 'buy' ? 'good' : 'bad', `${sr === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'} · ${sig.sub || ''}`);
+    else if (ws?.dipKind && DIP[ws.dipKind]) html += ico(DIP[ws.dipKind][0], DIP[ws.dipKind][1], ws.dipLabel || ws.dipShort || '');
+    else if (ws?.rev?.kind === 'confirmed') html += ico(ws.rev.dir === 'up' ? '↗' : '↘', ws.rev.dir === 'up' ? 'good' : 'bad', ws.rev.verdict || '');
+    // คำแนะนำปรับสัดส่วน (เฉพาะหน้าพอร์ต): + ซื้อ/เติม · − ขาย/ลด
+    const rb = action && action.cls !== 'hold' ? action.cls : null;
     if (rb) {
         const word = rb === 'buy' ? (cash ? 'เติม' : 'ซื้อ') : (cash ? 'ลด' : 'ขาย');
-        const plus = sr === rb ? (rb === 'buy' ? ' · ถึงแนวรับ' : ' · ถึงแนวต้าน') : '';
-        // ชิปข้อความรูปแบบเดียวกับหน้า Watchlist
-        html += `<span class="sig-chip tone-${rb === 'buy' ? 'good' : 'bad'}${plus ? ' sr-ok' : ''}" title="${word}${plus} · ปรับสัดส่วน: ${action.text}${plus && sig.sub ? ' · ' + sig.sub : ''}">${word}${plus ? ' ✓' : ''}</span>`;
-    } else if (sr) {
-        html += `<span class="sig-chip tone-${sr === 'buy' ? 'good' : 'bad'}" title="${sr === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'} · ${sig.sub}">${sr === 'buy' ? 'แนวรับ' : 'แนวต้าน'}</span>`;
+        html += ico(rb === 'buy' ? '+' : '−', rb === 'buy' ? 'good' : 'bad', `${word} · ปรับสัดส่วน: ${action.text}`);
     }
     return html;
 }
