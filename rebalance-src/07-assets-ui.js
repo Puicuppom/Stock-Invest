@@ -329,9 +329,15 @@ function crPctHtml(asset, curPct) {
         return `<span title="เงินสดรวม USD + THB">${c1(tv > 0 ? cv / tv * 100 : 0)} <span class="cr-target">/ ${c1(cashTargetTotal())} · รวม</span></span>`;
     }
     // สีกลุ่มสินทรัพย์ (จุด/ขีด/วงรอบโลโก้) เอาออกแล้ว พร้อมการ์ดสัดส่วนสินทรัพย์
-    // แถวย่อ: ทศนิยม 1 ตำแหน่ง ให้มีที่วางคะแนนข้างชื่อ (ค่าละเอียดอยู่ในแถวที่กางออก)
-    const p1 = n => (n || 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
-    return `<span title="${fmtPct(curPct)} / เป้า ${fmtPct(asset.target || 0)}">${p1(curPct)} <span class="cr-target">/ ${p1(asset.target || 0)}</span></span>`;
+    // แถบสัดส่วนจิ๋ว: เนื้อแถบ = ตอนนี้ · ขีด = เป้า · ตัวเลขเล็ก = ห่างเป้า (เกิน = ส้ม · ขาด = ฟ้า · ตรงเป้า = เขียว)
+    const cur = curPct || 0, tgt = asset.target || 0;
+    const scale = Math.max(cur, tgt, 0.1) * 1.25;
+    const gap = cur - tgt;
+    const tone = Math.abs(gap) < 0.5 ? 'ok' : gap > 0 ? 'over' : 'under';
+    const gapTxt = tone === 'ok' ? '✓' : `${gap > 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)}`;
+    return `<span class="alloc-mini am-${tone}" title="ตอนนี้ ${fmtPct(cur)} · เป้า ${fmtPct(tgt)}">`
+        + `<i class="am-bar"><b style="--w:${Math.min(100, cur / scale * 100).toFixed(1)}%"></b>${tgt > 0 ? `<em style="left:${(tgt / scale * 100).toFixed(1)}%"></em>` : ''}</i>`
+        + `<span class="am-num">${cur.toFixed(1)}%</span><span class="am-gap">${gapTxt}</span></span>`;
 }
 
 /* คอลัมน์สัดส่วน (เห็นบนคอม): แถบตอนนี้ + ขีดเป้า */
