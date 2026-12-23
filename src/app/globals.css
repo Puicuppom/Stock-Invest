@@ -1953,6 +1953,30 @@ body.ui2 .fab { position: fixed; right: max(12px, calc((100vw - 720px) / 2 + 16p
 .sx-plan .ss-pill small { font-size: 0.68rem; opacity: .85; }
 .sx-plan .ss-pill b { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 .sx .ss-event-warn { margin: 0; }
+/* สรุปสัญญาณแบบแถว: ไอคอน + ประโยคสั้น + แตะดูเหตุผล */
+.sx-facts { display: flex; flex-direction: column; border-radius: 14px; background: var(--surface-2); overflow: hidden; }
+.sx-fact + .sx-fact { border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.sx-fact-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.sx-fact-ico { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; background: color-mix(in srgb, var(--muted) 14%, transparent); }
+.sx-fact.tone-good .sx-fact-ico { background: color-mix(in srgb, var(--success) 16%, transparent); }
+.sx-fact.tone-bad .sx-fact-ico { background: color-mix(in srgb, var(--danger) 16%, transparent); }
+.sx-fact.tone-mid .sx-fact-ico { background: color-mix(in srgb, var(--warning) 16%, transparent); }
+.sx-fact-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sx-fact-txt b { font-size: 0.9rem; font-weight: 700; line-height: 1.3; }
+.sx-fact.tone-good .sx-fact-txt b { color: var(--success); }
+.sx-fact.tone-bad .sx-fact-txt b { color: var(--danger); }
+.sx-fact.tone-mid .sx-fact-txt b { color: var(--warning); }
+.sx-fact-txt small { font-size: 0.76rem; color: var(--muted); line-height: 1.35; }
+.sx-meter { flex: none; display: flex; gap: 3px; }
+.sx-meter i { width: 6px; height: 14px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 22%, transparent); }
+.sx-fact.tone-good .sx-meter i.on { background: var(--success); }
+.sx-fact.tone-bad .sx-meter i.on { background: var(--danger); }
+.sx-fact-chev { flex: none; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translateY(-2px); opacity: .6; transition: transform .2s; }
+.sx-fact.is-open .sx-fact-chev { transform: rotate(-135deg) translateY(-2px); }
+.sx-fact-body { padding: 0 12px 12px 58px; font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+.sx-fact-body .sx-why { margin: 0; }
+.sx-fact-body small { opacity: .75; }
+.sx-fact-body .rev-chips { margin-top: 6px; }
 .sx-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .sx-tag { padding: 5px 11px; border-radius: 999px; border: 1px solid transparent; background: var(--surface-2); color: var(--muted); font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
 .sx-tag.tone-good { color: var(--success); background: color-mix(in srgb, var(--success) 13%, transparent); }

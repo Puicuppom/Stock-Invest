@@ -108,11 +108,14 @@ export default function SignalSummary(props: Props) {
 
   // ── สรุปให้อ่านง่าย: ป้ายสั้น + แตะเพื่อดูเหตุผล (เปิดได้ทีละอัน) ──
   type TagTone = "good" | "bad" | "mid" | "dim";
-  type Tag = { id: string; text: string; tone: TagTone; body: React.ReactNode };
+  /** แถวสรุป: ไอคอน + หัวข้อสั้นภาษาคน + บรรทัดรอง · แตะเพื่อดูเหตุผล */
+  type Tag = { id: string; text: string; tone: TagTone; body: React.ReactNode; icon: string; title: string; sub: string; meter?: number };
   const tags: Tag[] = [];
   if (dip && dip.drawdownPercent != null && dip.kind !== "na") {
     const tone: TagTone = dip.kind === "good" ? "good" : dip.kind === "trap" ? "bad" : dip.kind === "notdeep" ? "dim" : "mid";
-    tags.push({ id: "dip", tone, text: `${dip.verdict} ${dip.drawdownPercent.toFixed(0)}%`, body: (
+    tags.push({ id: "dip", tone, text: `${dip.verdict} ${dip.drawdownPercent.toFixed(0)}%`,
+      icon: dip.kind === "good" ? "🏷️" : dip.kind === "trap" ? "⚠️" : dip.kind === "weak" ? "🩹" : dip.kind === "watch" ? "👀" : "📉",
+      title: `ลงมา ${Math.abs(dip.drawdownPercent).toFixed(0)}% จากจุดสูงสุด`, sub: dip.verdict, body: (
       <>
         <p className="sx-why">ราคาลงมา {Math.abs(dip.drawdownPercent).toFixed(0)}% จากจุดสูงสุด {dip.high52 != null ? p2(dip.high52) : ""} · เช็กว่าเป็นหุ้นดีที่ถูกลง หรือถูกเพราะแย่ลง</p>
         <div className="rev-chips"><span className="dip-group">พื้นฐาน</span>{dip.checks.filter(c => c.group === "quality").map(dipChip)}</div>
@@ -121,7 +124,9 @@ export default function SignalSummary(props: Props) {
       </>) });
   }
   if (reversal && reversal.verdictKind !== "none") {
-    tags.push({ id: "rev", tone: revDown ? "bad" : "good", text: `${revDown ? "กลับตัวลง" : "กลับตัวขึ้น"} ${reversal.score}/7`, body: (
+    tags.push({ id: "rev", tone: revDown ? "bad" : "good", text: `${revDown ? "กลับตัวลง" : "กลับตัวขึ้น"} ${reversal.score}/7`,
+      icon: revDown ? "↘️" : "↗️", title: `สัญญาณ${revDown ? "กลับตัวลง" : "กลับตัวขึ้น"}`,
+      sub: `ผ่าน ${reversal.score} จาก 7 ข้อ · ${reversal.score >= 5 ? "ชัด" : reversal.score >= 3 ? "เริ่มมี" : "ยังอ่อน"}`, meter: reversal.score, body: (
       <>
         <p className="sx-why">{reversal.verdict} · ผ่าน {reversal.score} จาก 7 ข้อ (ยิ่งมากยิ่งชัด)</p>
         <div className="rev-chips">{reversal.signals.filter(s => s.group === "early").map(chip)}<span className="rev-divider" aria-hidden="true" />{reversal.signals.filter(s => s.group === "confirm").map(chip)}</div>
@@ -132,10 +137,13 @@ export default function SignalSummary(props: Props) {
     const b = vol.breakout;
     tags.push({ id: "brk", tone: b.dir === "up" ? (b.strong ? "good" : "mid") : (b.strong ? "bad" : "mid"),
       text: `${b.dir === "up" ? "ทะลุแนวต้าน" : "หลุดแนวรับ"} ${p2(b.level)}`,
+      icon: b.dir === "up" ? "🚀" : "🕳️", title: `${b.dir === "up" ? "ทะลุแนวต้าน" : "หลุดแนวรับ"} ${p2(b.level)}`,
+      sub: `คนซื้อขาย ${b.ratio.toFixed(1)} เท่าของปกติ · ${b.strong ? "น่าเชื่อถือ" : "ระวังหลอก"}`,
       body: <p className="sx-why">{b.daysAgo === 0 ? "วันล่าสุด" : `${b.daysAgo} วันก่อน`} · ซื้อขาย {b.ratio.toFixed(1)} เท่าของปกติ · {b.strong ? "คนเล่นหนาแน่น น่าเชื่อถือ" : "คนเล่นบางเบา ระวังหลอก"}</p> });
   }
   if (vol && (vol.tone === "good" || vol.tone === "bad")) {
-    tags.push({ id: "vol", tone: vol.tone, text: vol.label, body: (
+    tags.push({ id: "vol", tone: vol.tone, text: vol.label, icon: vol.tone === "good" ? "📊" : "📉", title: vol.label,
+      sub: `วันล่าสุด ${vol.lastRatio.toFixed(1)} เท่าของปกติ`, body: (
       <div className="ss-vol sx-vol">
         <span className="vol-spark" aria-hidden="true">
           {vol.bars.map((b, i) => <i key={i} className={`${b.up ? "up" : "down"}${i === vol.bars.length - 1 ? " last" : ""}`} style={{ height: `${Math.max(6, (b.volume / volMax) * 100)}%` }} />)}
@@ -145,8 +153,19 @@ export default function SignalSummary(props: Props) {
       </div>) });
   }
   if (trend?.cross) tags.push({ id: "cross", tone: trend.cross === "golden" ? "good" : "bad", text: trend.cross === "golden" ? "Golden Cross" : "Death Cross",
+    icon: trend.cross === "golden" ? "✨" : "☠️", title: trend.cross === "golden" ? "Golden Cross" : "Death Cross",
+    sub: trend.cross === "golden" ? "เส้น 50 วันตัดขึ้นเหนือ 200 วัน" : "เส้น 50 วันตัดลงใต้ 200 วัน",
     body: <p className="sx-why">{trend.cross === "golden" ? "เส้นเฉลี่ย 50 วันเพิ่งตัดขึ้นเหนือ 200 วัน · มักเป็นจุดเริ่มขาขึ้นระยะยาว" : "เส้นเฉลี่ย 50 วันเพิ่งตัดลงใต้ 200 วัน · มักเป็นจุดเริ่มขาลงระยะยาว"}</p> });
-  const openTag = tags.find(t => t.id === openSignalTag) ?? null;
+  if (holder) {
+    const vs = (price / holder.avg - 1) * 100, near = Math.abs(vs) < 1, below = vs <= 0;
+    tags.push({ id: "holder", tone: near ? "mid" : below ? "good" : "bad", text: "",
+      icon: "👥", title: near ? "ราคาใกล้ทุนคนส่วนใหญ่" : `${below ? "ถูกกว่า" : "แพงกว่า"}ทุนคนส่วนใหญ่ ${Math.abs(vs).toFixed(0)}%`,
+      sub: `ทุนเฉลี่ยของคนถือ ≈ ${p2(holder.avg)}`,
+      body: <p className="sx-why">{below
+        ? `ซื้อตอนนี้ได้ราคาถูกกว่าคนส่วนใหญ่ · แต่คนที่ซื้อแถว ${p2(holder.avg)} ยังขาดทุน ถ้าราคากลับไปแถวนั้นอาจมีคนขายคืนทุน (เป็นแนวต้าน)`
+        : `คนส่วนใหญ่มีกำไรอยู่ · ถ้าราคาย่อลงมาแถว ${p2(holder.avg)} มักมีคนช่วยรับ (เป็นแนวรับ) แต่ถ้าหลุดอาจขายตามกัน`}
+        <br /><small>ประมาณจากราคาและปริมาณซื้อขาย 2 ปี ไม่ใช่ข้อมูลพอร์ตจริงของคนอื่น</small></p> });
+  }
 
   const trendTone: TagTone = trend?.kind === "up" ? "good" : trend?.kind === "down" ? "bad" : "mid";
   const tiles: { id: string; label: string; value: string; sub: string; tone: TagTone; why: string }[] = [];
@@ -214,32 +233,23 @@ export default function SignalSummary(props: Props) {
       ))}
 
       {tags.length > 0 && (
-        <div className="sx-tags">
-          {tags.map(t => (
-            <button key={t.id} type="button" className={`sx-tag tone-${t.tone}${openSignalTag === t.id ? " is-open" : ""}`} aria-expanded={openSignalTag === t.id} onClick={() => toggle(t.id)}>{t.text}</button>
-          ))}
+        <div className="sx-facts">
+          {tags.map(t => {
+            const open = openSignalTag === t.id;
+            return (
+              <div key={t.id} className={`sx-fact tone-${t.tone}${open ? " is-open" : ""}`}>
+                <button type="button" className="sx-fact-row" aria-expanded={open} onClick={() => toggle(t.id)}>
+                  <span className="sx-fact-ico" aria-hidden="true">{t.icon}</span>
+                  <span className="sx-fact-txt"><b>{t.title}</b><small>{t.sub}</small></span>
+                  {t.meter != null && <span className="sx-meter" aria-label={`${t.meter} จาก 7`}>{Array.from({ length: 7 }, (_, i) => <i key={i} className={i < t.meter! ? "on" : ""} />)}</span>}
+                  <span className="sx-fact-chev" aria-hidden="true" />
+                </button>
+                {open && <div className="sx-fact-body">{t.body}</div>}
+              </div>
+            );
+          })}
         </div>
       )}
-      {openTag && <div className="sx-explain">{openTag.body}</div>}
-
-      {holder && (() => {
-        const vs = (price / holder.avg - 1) * 100;
-        const lo = Math.min(holder.avg, price), hi = Math.max(holder.avg, price), span = (hi - lo) || lo * 0.1;
-        const at = (v: number) => 10 + ((v - (lo - span * 0.1)) / (span * 1.2)) * 80;
-        // ราคาต่ำกว่าทุนคนส่วนใหญ่ = ได้ของถูกกว่าคนอื่น (สีเขียว)
-        return (
-          <div className="hc" title="ทุนส่วนใหญ่ = ประมาณจากราคาและปริมาณซื้อขาย 2 ปี (แบบ Chip Distribution) ไม่ใช่ข้อมูลพอร์ตจริงของคนอื่น">
-            <div className="hc-nums">
-              <div><small>ทุนคนส่วนใหญ่</small><b>{p2(holder.avg)}</b></div>
-              <span className={`hc-pill ${vs <= 0 ? "up" : "down"}`}>{Math.abs(vs) < 1 ? "ราคาใกล้ทุน" : `ราคา${vs <= 0 ? "ต่ำกว่า" : "สูงกว่า"} ${Math.abs(vs).toFixed(0)}%`}</span>
-            </div>
-            <div className="hc-bar" aria-hidden="true">
-              <span className="hc-dot avg" style={{ left: `${at(holder.avg)}%` }}><em>ส่วนใหญ่</em></span>
-              <span className="hc-dot now below" style={{ left: `${at(price)}%` }}><em>ราคา</em></span>
-            </div>
-          </div>
-        );
-      })()}
 
       <div className="ss-sr-block" id="ss-sr">
         <div className="ss-sr-bar">
