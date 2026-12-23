@@ -491,7 +491,7 @@ function appendAssetCard(list, payload) {
         <div class="cr-row" onclick="toggleRow('${asset.name}', event)" role="button" tabindex="0" aria-expanded="${open}">
             ${(() => { const aid = analysisIdOf(asset); return aid
                 ? `<div class="asset-badge can-open" role="link" tabindex="0" title="ดูวิเคราะห์ ${asset.name}" aria-label="ดูวิเคราะห์ ${asset.name}" onclick="openStockAnalysis(event, '${aid}')" onkeydown="if(event.key==='Enter'){openStockAnalysis(event, '${aid}')}">`
-                : '<div class="asset-badge">'; })()}${asset.name.slice(0, 4)}${logoImg(asset)}${scoreChipHtml(asset)}<span class="cr-tick${asset.name.length > 5 ? ' is-long' : ''}" title="${asset.name}">${asset.name}</span><small class="cr-pct cr-pct-logo">${crPctHtml(asset, curPct)}</small></div>
+                : '<div class="asset-badge">'; })()}${asset.name.slice(0, 4)}${logoImg(asset)}${scoreChipHtml(asset)}${logoArcSvg(asset, curPct, index)}</div>
             <div class="cr-name">
                 ${isCashAsset(asset) ? `<span class="cr-px"><b class="cr-px-v">เงินสด</b></span>` : `<span class="cr-px">${detailStatsHtml(asset, 'px')}</span>`}
                 ${act}
@@ -835,3 +835,23 @@ document.getElementById('fund-suggest')?.addEventListener('click', e => {
     document.getElementById('fund-suggest').innerHTML = '';
     addAsset();
 });
+
+/* ชื่อย่อโค้งด้านบนโลโก้ · สัดส่วนโค้งด้านล่าง (ประหยัดความสูงแถว) */
+/** @param {Asset} asset @param {number} curPct */
+function crPctArc(asset, curPct) {
+    const p1 = n => (n || 0) >= 99.95 ? Math.round(n) + '%' : (n || 0).toFixed(1) + '%';
+    const tgt = isCashAsset(asset) && myPortfolio.filter(isCashAsset).length > 1 ? cashTargetTotal() : (asset.target || 0);
+    return `${p1(curPct)}<tspan class="arc-tgt"> / ${p1(tgt)}</tspan>`;
+}
+/** @param {Asset} asset @param {number} curPct @param {number} index */
+function logoArcSvg(asset, curPct, index) {
+    const id = `arc${index}`;
+    const name = escapePfHtml(String(asset.name));
+    const long = asset.name.length > 6 ? ' is-long' : asset.name.length > 4 ? ' is-mid' : '';
+    return `<svg class="logo-arc" viewBox="0 0 80 80" aria-hidden="true">`
+        + `<path id="${id}t" d="M8 42 A32 25 0 0 1 72 42" fill="none"/>`
+        + `<path id="${id}b" d="M8 40 A32 23 0 0 0 72 40" fill="none"/>`
+        + `<text class="arc-tick${long}"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${name}</textPath></text>`
+        + `<text class="arc-pctw"><textPath class="arc-pct" href="#${id}b" startOffset="50%" text-anchor="middle">${crPctArc(asset, curPct)}</textPath></text>`
+        + `</svg><span class="sr-only">${name} ${fmtPct(curPct)}</span>`;
+}

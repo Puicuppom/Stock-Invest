@@ -2533,3 +2533,25 @@ html body #today-card.td-card { margin-top: 8px !important; }
   .rb2 .asset-card.compact .cr-row .asset-badge .cr-pct-logo { top: calc(100% + 5px + (44px - 100%) / 2) !important; }
   .rb2 .asset-card.compact .cr-row > .cr-profit small { margin: 0 !important; }
 }
+
+@media (max-width: 639px) {
+  /* แถวชิดขึ้น: ชื่อย่อ/สัดส่วนโค้งรอบโลโก้แทนบรรทัดแยก */
+  .rb2 .asset-card.compact .cr-row { grid-template-rows: 22px 38px 20px !important; row-gap: 2px !important; padding-top: 10px !important; padding-bottom: 10px !important; }
+  .rb2 .asset-card.compact .cr-row > .cr-name { grid-template-rows: 22px 38px !important; row-gap: 2px !important; }
+  .rb2 .asset-card.compact .cr-row > .cr-profit { grid-template-rows: 38px 20px !important; row-gap: 2px !important; }
+  .rb2 .asset-card.compact .cr-row .cr-px, .rb2 .asset-card.compact .cr-row > .cr-value { line-height: 22px !important; height: 22px; }
+  .rb2 .asset-card.compact .cr-row > .asset-badge { grid-row: 1 / 4 !important; align-self: center; }
+  .rb2 .asset-card.compact .cr-acts .sig-ico, .rb2 .asset-card.compact .cr-acts .cr-stage { width: 25px !important; height: 25px !important; min-width: 25px !important; font-size: 12.5px !important; }
+  .rb2 .asset-card.compact .cr-acts .cr-stage { font-size: 10px !important; }
+  .rb2 .asset-card.compact .cr-acts .sig-ico .sig-svg { width: 14px; height: 14px; }
+}
+.rb2 .cr-row .asset-badge .logo-arc { position: absolute; left: 50%; top: 50%; width: 220%; height: 220%; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; }
+.logo-arc text { fill: var(--ui-text, #eee); font-family: inherit; }
+.logo-arc .arc-tick { font-size: 13px; font-weight: 800; letter-spacing: .5px; }
+.logo-arc .arc-tick.is-mid { font-size: 11px; }
+.logo-arc .arc-tick.is-long { font-size: 8.5px; letter-spacing: 0; }
+.logo-arc .arc-pctw { font-size: 8.5px; font-weight: 700; dominant-baseline: hanging; }
+.logo-arc .arc-tgt { fill: var(--ui-muted, #9a92ad); font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rb2 .cr-row .asset-badge .cr-tick, .rb2 .cr-row .asset-badge .cr-pct-logo { display: none !important; }
+.logo-arc .arc-tick { letter-spacing: .2px; }

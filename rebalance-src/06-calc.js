@@ -421,6 +421,8 @@ function recalculate() {
         paintBucket(card, asset);
         const crPct = card.querySelector('.cr-pct');
         if (crPct) crPct.innerHTML = crPctHtml(asset, curPct);
+        const arc = card.querySelector('.arc-pct');
+        if (arc) arc.innerHTML = crPctArc(asset, curPct);
         const crTime = card.querySelector('.cr-time');
         if (crTime) crTime.innerHTML = timeLineHtml(asset);
         const crPrice = card.querySelector('.cr-price');
