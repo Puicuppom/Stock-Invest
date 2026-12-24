@@ -439,7 +439,10 @@ function recalculate() {
         if (valueCell) valueCell.innerHTML = valueCellHtml(asset);
         const profitCell = card.querySelector('.cell-profit');
         if (profitCell) profitCell.innerHTML = profitCellHtml(asset, cost, asset.value - cost, profitPct);
-        card.querySelectorAll('.dt-grid').forEach(g => { g.innerHTML = detailStatsHtml(asset); });
+        const dtGrid = card.querySelector('.dt-grid');
+        if (dtGrid) dtGrid.innerHTML = detailStatsHtml(asset);
+        const pin = card.querySelector('.dt-pin');
+        if (pin) pin.innerHTML = pinStripHtml(asset);
         const priceCell = card.querySelector('.cell-price');
         if (priceCell) priceCell.innerHTML = priceCellHtml(asset);
 

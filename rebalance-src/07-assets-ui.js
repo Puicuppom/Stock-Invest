@@ -501,7 +501,7 @@ function appendAssetCard(list, payload) {
             <div class="cr-profit">${profitHtml}</div>
         </div>
         </div>
-        ${isCashAsset(asset) ? '' : `<div class="dt-pin"><div class="dt-grid">${detailStatsHtml(asset)}</div></div>`}
+        ${isCashAsset(asset) ? '' : `<div class="dt-pin">${pinStripHtml(asset)}</div>`}
         <div class="cr-detail">
         <div class="asset-header">
             <span class="drag-handle" aria-label="สลับลำดับ ${asset.name}">≡</span>
@@ -834,3 +834,22 @@ document.getElementById('fund-suggest')?.addEventListener('click', e => {
     document.getElementById('fund-suggest').innerHTML = '';
     addAsset();
 });
+
+/* มือถือ: แถบบาง 1 บรรทัดใต้แถว · ราคา ±%วัน · นอกเวลา ±% · ทุน · หุ้น */
+/** @param {Asset} asset */
+function pinStripHtml(asset) {
+    const pc = priceCache[asset.name] || /** @type {PriceEntry} */ ({});
+    const px = n => fmtPx(n, asset);
+    const price = getPrice(asset.name);
+    const pct = pc.changePercent;
+    const sg = n => (n >= 0 ? '+' : '') + fmt(n, 2) + '%';
+    const fundA = isFundAsset(asset);
+    const e = !fundA && pc.ext && pc.ext.price > 0 && Number.isFinite(pc.ext.changePercent) ? pc.ext : null;
+    const parts = [];
+    parts.push(`<b class="ps-px">${price > 0 ? px(price) : (pc.error ? 'ไม่พบ' : '…')}</b>`
+        + (Number.isFinite(pct) ? `<em class="ps-pill ${pct >= 0 ? 'gain' : 'loss'}">${sg(pct)}</em>` : '')
+        + (fundA ? navDateChip(pc) : ''));
+    if (e) parts.push(`<span class="ps-ext ${e.changePercent >= 0 ? 'gain' : 'loss'}" title="ราคา${(EXT_LABEL[e.session] || EXT_LABEL.post)[1]}">${extIco(e.session)} ${fmt(e.price, 2)} ${sg(e.changePercent)}</span>`);
+    const own = `<span class="ps-i ps-own"><span class="ps-k">ทุน</span> ${asset.avgCost > 0 ? fmt(asset.avgCost, 2) : '—'}<i class="ps-dot">·</i>${(asset.shares || 0) > 0 ? fmtShares(asset.shares) : '—'} <span class="ps-k">${aUnit(asset)}</span></span>`;
+    return `<div class="pin-strip">${parts.map(x => `<span class="ps-i">${x}</span>`).join('')}${own}</div>`;
+}

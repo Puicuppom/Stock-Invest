@@ -2479,3 +2479,32 @@ html body #today-card.td-card { margin-top: 8px !important; }
 }
 .rb2 .cr-price .cr-pchg .cr-xpx { color: inherit !important; }
 @media (max-width: 639px) { .rb2 .asset-card.open .cr-detail { border-top: 0 !important; background: color-mix(in srgb, var(--ui-text) 3%, var(--ui-surface)) !important; } }
+/* มือถือ: แถบบาง (แบบ C) แทนการ์ด */
+@media (max-width: 639px) {
+  .rb2 .dt-pin { padding: 0 14px 11px !important; background: transparent !important; }
+  .rb2 .pin-strip { display: flex; align-items: center; gap: 7px; padding-top: 7px; border-top: 1px dashed var(--rb-line, #2c2640); font-size: 12.5px; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; color: var(--ui-text, #eee); }
+  .rb2 .pin-strip .ps-i { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .rb2 .pin-strip .ps-px { font-weight: 700; font-size: 13.5px; }
+  .rb2 .pin-strip .ps-pill { font-style: normal; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 6px; line-height: 18px; }
+  .rb2 .pin-strip .ps-pill.gain { color: var(--ui-success, #4ade80); background: color-mix(in srgb, var(--ui-success, #4ade80) 14%, transparent); }
+  .rb2 .pin-strip .ps-pill.loss { color: var(--ui-danger, #f87171); background: color-mix(in srgb, var(--ui-danger, #f87171) 14%, transparent); }
+  .rb2 .pin-strip .ps-ext.gain { color: var(--ui-success, #4ade80); } .rb2 .pin-strip .ps-ext.loss { color: var(--ui-danger, #f87171); }
+  .rb2 .pin-strip .ps-ext svg { width: 11px; height: 11px; }
+  .rb2 .pin-strip .ps-k { color: var(--ui-muted, #9a92ad); font-size: 11.5px; }
+  .rb2 .pin-strip .ps-dot { font-style: normal; color: var(--ui-muted, #9a92ad); opacity: .6; }
+  .rb2 .pin-strip .ps-i:last-child { flex-shrink: 1; min-width: 0; }
+}
+@media (max-width: 639px) {
+  .rb2 .asset-card:not(.open) .dt-pin { background: transparent !important; }
+  .rb2 .asset-card.open .dt-pin { background: color-mix(in srgb, var(--ui-text) 3%, var(--ui-surface)) !important; }
+  .rb2 .pin-strip { gap: 5px; font-size: 12px; flex-wrap: wrap; row-gap: 2px; }
+  .rb2 .pin-strip .ps-px { font-size: 13px; }
+  .rb2 .pin-strip .ps-pill { font-size: 10.5px; padding: 0 5px; }
+  .rb2 .pin-strip .ps-k { font-size: 11px; }
+  .rb2 .pin-strip .ps-i:last-child { flex-shrink: 0; }
+}
+@media (max-width: 639px) {
+  .rb2 .pin-strip { gap: 3px 9px; }
+  .rb2 .pin-strip .ps-own { margin-left: auto; gap: 4px; }
+  .rb2 .pin-strip .ps-dot { margin: 0 1px; }
+}
