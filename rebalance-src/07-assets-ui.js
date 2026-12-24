@@ -693,6 +693,12 @@ function updateSortBar(count) {
 function renderAndCalculate() {
     const list = document.getElementById('assets-list');
     list.innerHTML = '';
+    // เปิดหน้าครั้งแรก: แถวค่อยๆ ไหลขึ้นทีละแถว (ครั้งเดียว ไม่เล่นซ้ำตอนราคาอัปเดต)
+    if (!list.dataset.fxDone) {
+        list.dataset.fxDone = '1';
+        list.classList.add('fx-in');
+        setTimeout(() => list.classList.remove('fx-in'), 1200);
+    }
     list.classList.toggle('sorted', sortMode !== 'manual');
 
     syncAssetValues();

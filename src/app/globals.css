@@ -2680,3 +2680,23 @@ a.tg-tile, button.tg-tile { cursor: pointer; }
 .dash-sig { -webkit-mask-image: none; mask-image: none; gap: 6px; }
 .dash-sig .sig-ico { width: 30px; height: 30px; min-width: 30px; font-size: 15px; cursor: pointer; font-family: inherit; }
 .dash-sig .sig-ico .sig-svg { width: 16px; height: 16px; }
+
+/* ===== ลูกเล่น/เอฟเฟ็ค (transform + opacity เท่านั้น) ===== */
+@keyframes fx-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fx-pop { 0% { opacity: 0; transform: scale(.6); } 70% { transform: scale(1.08); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  /* Watchlist: แถวไหลขึ้นทีละแถวตอนเปิด · ไอคอนสัญญาณเด้งเข้า */
+  .wl-row { animation: fx-rise .36s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+  .wl-row .sig-ico { animation: fx-pop .3s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 30ms + 220ms); }
+  .wl-swipe { transition: transform .14s ease; }
+  .wl-row:active .wl-swipe { transform: scale(.985); }
+  /* หน้ารายละเอียด: สลับแท็บแล้วเนื้อหาไหลขึ้นนุ่มๆ */
+  .detail-tabs ~ * { animation: fx-rise .3s cubic-bezier(.2,.8,.2,1) both; }
+  .detail-tabs ~ * + * { animation-delay: 40ms; }
+  .detail-tabs ~ * + * + * { animation-delay: 80ms; }
+  .detail-tabs ~ * + * + * + * { animation-delay: 120ms; }
+  .detail-tabs button { transition: color .2s ease, background-color .2s ease, transform .14s ease; }
+  .detail-tabs button:active { transform: scale(.95); }
+  .dash-sig .sig-ico, .dash-sig button { animation: fx-pop .32s cubic-bezier(.2,.8,.2,1) both; }
+  .dash-sig > :nth-child(2) { animation-delay: 50ms; } .dash-sig > :nth-child(3) { animation-delay: 100ms; }
+}

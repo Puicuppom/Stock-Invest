@@ -442,7 +442,12 @@ function recalculate() {
         const dtGrid = card.querySelector('.dt-grid');
         if (dtGrid) dtGrid.innerHTML = detailStatsHtml(asset);
         const pin = card.querySelector('.dt-pin');
-        if (pin) pin.innerHTML = pinStripHtml(asset);
+        if (pin) {
+            const prev = parseFloat((pin.querySelector('.ps-px')?.textContent || '').replace(/[^0-9.]/g, ''));
+            pin.innerHTML = pinStripHtml(asset);
+            const now = getPrice(asset.name);
+            if (prev > 0 && now > 0 && Math.abs(now - prev) > 1e-9) flashEl(pin.querySelector('.ps-px'), now > prev);
+        }
         const priceCell = card.querySelector('.cell-price');
         if (priceCell) priceCell.innerHTML = priceCellHtml(asset);
 
@@ -501,4 +506,13 @@ function sigIconHtml(icon) {
     const s = SIG_SVG[icon];
     if (!s) return icon;
     return `<svg class="sig-svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" fill="${s[1] ? 'currentColor' : 'none'}" stroke="${s[1] ? 'none' : 'currentColor'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${s[0]}"/></svg>`;
+}
+
+/* กระพริบสีเมื่อราคาเปลี่ยน (เขียว=ขึ้น แดง=ลง) · ใช้ animation ของ CSS อย่างเดียว */
+/** @param {Element|null} el @param {boolean} up */
+function flashEl(el, up) {
+    if (!el) return;
+    el.classList.remove('fx-up', 'fx-down');
+    void (/** @type {HTMLElement} */ (el)).offsetWidth;
+    el.classList.add(up ? 'fx-up' : 'fx-down');
 }

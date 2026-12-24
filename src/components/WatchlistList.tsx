@@ -1,5 +1,5 @@
 "use client";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useStoredValue, writeStored } from "@/hooks/useClientStore";
 import { attachRowGestures } from "@/lib/row-gestures";
 import TickFlash from "@/components/TickFlash";
@@ -153,7 +153,7 @@ export default function WatchlistList({ items, signals, quotes, onRefresh, refre
           return (
             <Fragment key={id}>
             {groupHead}
-            <li data-id={id} className="wl-row">
+            <li data-id={id} className="wl-row" style={{ "--i": Math.min(i, 14) } as CSSProperties}>
               <span className="row-actions"><button type="button" className="wl-del" onClick={() => onRemove(id)}>ลบ</button></span>
               <div className={`wl-swipe${grip ? " has-grip" : ""}`}>
               {grip && <span className="wl-grip" aria-hidden="true" title="ลากเพื่อสลับลำดับ"><svg viewBox="0 0 10 16" width="10" height="16"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.4" /><circle cx="7.5" cy="3" r="1.4" /><circle cx="2.5" cy="8" r="1.4" /><circle cx="7.5" cy="8" r="1.4" /><circle cx="2.5" cy="13" r="1.4" /><circle cx="7.5" cy="13" r="1.4" /></g></svg></span>}
