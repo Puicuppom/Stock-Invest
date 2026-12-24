@@ -277,8 +277,7 @@ function renderPriceLevelsInner(asset) {
 
 /* รายละเอียดเมื่อกางแถว: เฉพาะข้อมูลที่แถวยังไม่มี (มูลค่า/กำไร/สัดส่วน อยู่บนแถวแล้ว) */
 /** @param {Asset} asset */
-/** @param {Asset} asset @param {'px'|'meta'} [part] px = ราคา+ป้าย% (บรรทัดแรก) · meta = นอกเวลา · ทุน · หุ้น (บรรทัดสุดท้าย) */
-function detailStatsHtml(asset, part = 'meta') {
+function detailStatsHtml(asset) {
     if (isCashAsset(asset)) return '';
     const price = getPrice(asset.name);
     const shares = asset.shares || 0;
@@ -298,14 +297,11 @@ function detailStatsHtml(asset, part = 'meta') {
     // ราคาแบบหน้า Watchlist: ราคา + ป้าย % ของวันในบรรทัดเดียว · บรรทัดล่าง = ราคานอกเวลา (ตัวเล็ก)
     const dayPct = pc?.changePercent;
     const fundA = isFundAsset(asset);
-    const pill = Number.isFinite(dayPct) ? ` <i class="dt-pill ${dayPct >= 0 ? 'gain' : 'loss'}">${dayPct >= 0 ? '+' : ''}${fmt(dayPct, 2)}%</i>` : '';
+    const pill = !fundA && Number.isFinite(dayPct) ? ` <i class="dt-pill ${dayPct >= 0 ? 'gain' : 'loss'}">${dayPct >= 0 ? '+' : ''}${fmt(dayPct, 2)}%</i>` : '';
     const ext = pc?.ext;
     const extSub = !fundA && ext && ext.price > 0
-        ? `<small class="dt-sub dt-ext ${ext.changePercent >= 0 ? 'gain' : 'loss'}" title="นอกเวลา ${ext.changePercent >= 0 ? '+' : ''}${fmt(ext.changePercent || 0, 2)}%">${extIco(ext.session)}${px(ext.price).replace(/^\$/, '')}</small>` : '';
-    // บรรทัดแรก: ราคา + % วันนี้ + ราคานอกเวลา (ตัวเล็ก) อยู่ด้วยกัน
-    if (part === 'px') return `<b class="cr-px-v">${price > 0 ? px(price) : (pc.error ? 'ไม่พบ' : '…')}</b>${pill}${extSub}`;
-    const extCell = '';
-    return extCell
+        ? `<small class="dt-sub dt-ext ${ext.changePercent >= 0 ? 'gain' : 'loss'}">${extIco(ext.session)} ${px(ext.price)} ${ext.changePercent >= 0 ? '+' : ''}${fmt(ext.changePercent || 0, 2)}%</small>` : '';
+    return cell(fundA ? 'NAV' : 'ราคา', price > 0 ? px(price) + pill : (pc.error ? 'ไม่พบ' : '…'), navSub || extSub)
         + cell('ทุน', asset.avgCost > 0 ? px(asset.avgCost) : '—')
         + cell(aUnit(asset), shares > 0 ? fmtShares(shares) : '—');
 }
@@ -313,7 +309,8 @@ function detailStatsHtml(asset, part = 'meta') {
 function renderAssetCard(index, asset, curPct, ideal, cost, profit, profitPct, tradeSignal, action) {
     const cash = isCashAsset(asset);
     return `
-
+            ${cash ? '' : `<div class="dt-grid">${detailStatsHtml(asset)}</div>
+            <div class="asset-levels">${renderPriceLevelsInner(asset)}</div>`}
             <div class="asset-advice">${renderAdviceInner(tradeSignal, action)}</div>`;
 }
 
@@ -333,7 +330,7 @@ function crPctHtml(asset, curPct) {
     }
     // สีกลุ่มสินทรัพย์ (จุด/ขีด/วงรอบโลโก้) เอาออกแล้ว พร้อมการ์ดสัดส่วนสินทรัพย์
     // แถวย่อ: ทศนิยม 1 ตำแหน่ง ให้มีที่วางคะแนนข้างชื่อ (ค่าละเอียดอยู่ในแถวที่กางออก)
-    const p1 = n => (n || 0) >= 99.95 ? Math.round(n) + '%' : (n || 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+    const p1 = n => (n || 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
     return `<span title="${fmtPct(curPct)} / เป้า ${fmtPct(asset.target || 0)}">${p1(curPct)} <span class="cr-target">/ ${p1(asset.target || 0)}</span></span>`;
 }
 
@@ -491,16 +488,16 @@ function appendAssetCard(list, payload) {
         <div class="cr-row" onclick="toggleRow('${asset.name}', event)" role="button" tabindex="0" aria-expanded="${open}">
             ${(() => { const aid = analysisIdOf(asset); return aid
                 ? `<div class="asset-badge can-open" role="link" tabindex="0" title="ดูวิเคราะห์ ${asset.name}" aria-label="ดูวิเคราะห์ ${asset.name}" onclick="openStockAnalysis(event, '${aid}')" onkeydown="if(event.key==='Enter'){openStockAnalysis(event, '${aid}')}">`
-                : '<div class="asset-badge">'; })()}${asset.name.slice(0, 4)}${logoImg(asset)}${scoreChipHtml(asset)}${logoArcSvg(asset, curPct, index)}</div>
+                : '<div class="asset-badge">'; })()}${asset.name.slice(0, 4)}${logoImg(asset)}${scoreChipHtml(asset)}</div>
             <div class="cr-name">
-                ${isCashAsset(asset) ? `<span class="cr-px"><b class="cr-px-v">เงินสด</b></span>` : `<span class="cr-px">${detailStatsHtml(asset, 'px')}</span>`}
+                <b>${asset.name}</b>
+                <small class="cr-pct">${crPctHtml(asset, curPct)}</small>
                 ${act}
             </div>
             <div class="cr-alloc">${crAllocHtml(asset, curPct)}</div>
             <div class="cr-price">${crPriceHtml(asset)}</div>
             <div class="cr-value">${crValueHtml(asset)}</div>
             <div class="cr-profit">${profitHtml}</div>
-            ${isCashAsset(asset) ? '' : `<div class="cr-meta"><div class="dt-grid dt-strip">${detailStatsHtml(asset)}</div></div>`}
         </div>
         </div>
         <div class="cr-detail">
@@ -835,23 +832,3 @@ document.getElementById('fund-suggest')?.addEventListener('click', e => {
     document.getElementById('fund-suggest').innerHTML = '';
     addAsset();
 });
-
-/* ชื่อย่อโค้งด้านบนโลโก้ · สัดส่วนโค้งด้านล่าง (ประหยัดความสูงแถว) */
-/** @param {Asset} asset @param {number} curPct */
-function crPctArc(asset, curPct) {
-    const p1 = n => (n || 0) >= 99.95 ? String(Math.round(n)) : (n || 0).toFixed(1);
-    const tgt = isCashAsset(asset) && myPortfolio.filter(isCashAsset).length > 1 ? cashTargetTotal() : (asset.target || 0);
-    return `${p1(curPct)}<tspan class="arc-tgt">/${p1(tgt)}%</tspan>`;
-}
-/** @param {Asset} asset @param {number} curPct @param {number} index */
-function logoArcSvg(asset, curPct, index) {
-    const id = `arc${index}`;
-    const name = escapePfHtml(String(asset.name));
-    const long = asset.name.length > 6 ? ' is-long' : asset.name.length > 4 ? ' is-mid' : '';
-    return `<svg class="logo-arc" viewBox="0 0 80 80" aria-hidden="true">`
-        + `<path id="${id}t" d="M19.3 32.5 A22 22 0 0 1 60.7 32.5" fill="none"/>`
-        + `<path id="${id}b" d="M18.3 47.9 A23 23 0 0 0 61.7 47.9" fill="none"/>`
-        + `<text class="arc-tick${long}"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${name}</textPath></text>`
-        + `<text class="arc-pctw"><textPath class="arc-pct" href="#${id}b" startOffset="50%" text-anchor="middle">${crPctArc(asset, curPct)}</textPath></text>`
-        + `</svg><span class="sr-only">${name} ${fmtPct(curPct)}</span>`;
-}

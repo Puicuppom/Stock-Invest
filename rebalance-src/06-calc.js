@@ -125,8 +125,6 @@ function rowActsHtml(asset, action, sig) {
     const list = ws ? signalListJs(ws, getPrice(asset.name)).slice(0, 3) : [];
     for (const rs of list) html += ico(rs.icon, rs.tone, rs.title || rs.text);
     if (!list.length && !cash && sig && sig.cls !== 'hold') html += ico(sig.cls === 'buy' ? '🛡️' : '🧱', sig.cls === 'buy' ? 'good' : 'bad', `${sig.cls === 'buy' ? 'ใกล้แนวรับ' : 'ใกล้แนวต้าน'} · ${sig.sub || ''}`);
-    // กองทุน: บรรทัด 2 = วันที่ NAV (ไม่มีสัญญาณกราฟ) · กดกรอก NAV เองได้เมื่อค้าง
-    if (isFundAsset(asset)) { const pc = priceCache[asset.name]; html += navDateChip(pc); const age = pc?.navDate ? Math.round((Date.now() + 7 * 3600_000 - Date.parse(pc.navDate)) / 86400_000) : 0; if (pc && (pc.manual || age > 1 || pc.error)) html += ` <button type="button" class="nav-edit" onclick="editManualNav(event, ${escapePfHtml(JSON.stringify(String(asset.name)))})">${pc.manual ? 'แก้ NAV' : 'กรอก NAV'}</button>`; }
     // คำแนะนำปรับสัดส่วน (ซื้อ/ขายเท่าไร) อยู่ในแถวที่กางออก · แถวโชว์แค่ Stage + ไอคอน 3 อัน เหมือนหน้า Watchlist
     return html;
 }
@@ -421,8 +419,6 @@ function recalculate() {
         paintBucket(card, asset);
         const crPct = card.querySelector('.cr-pct');
         if (crPct) crPct.innerHTML = crPctHtml(asset, curPct);
-        const arc = card.querySelector('.arc-pct');
-        if (arc) arc.innerHTML = crPctArc(asset, curPct);
         const crTime = card.querySelector('.cr-time');
         if (crTime) crTime.innerHTML = timeLineHtml(asset);
         const crPrice = card.querySelector('.cr-price');
@@ -445,8 +441,6 @@ function recalculate() {
         if (profitCell) profitCell.innerHTML = profitCellHtml(asset, cost, asset.value - cost, profitPct);
         const dtGrid = card.querySelector('.dt-grid');
         if (dtGrid) dtGrid.innerHTML = detailStatsHtml(asset);
-        const crPx = card.querySelector('.cr-px');
-        if (crPx) crPx.innerHTML = detailStatsHtml(asset, 'px');
         const priceCell = card.querySelector('.cell-price');
         if (priceCell) priceCell.innerHTML = priceCellHtml(asset);
 
