@@ -52,9 +52,14 @@ async function fetchPrices(fullRender = false, force = false) {
             const res = await fetch(`/api/stock?symbol=${encodeURIComponent(symbol)}`, { signal: tdTimeout(25000) });
             const data = await res.json();
             if (res.ok && data.price) {
+                // เก็บข้อมูลราคาสด (% วันนี้ / นอกเวลา / สถานะตลาด) ที่มีอยู่แล้วไว้ · ราคาจากเส้นทางวิเคราะห์อาจแคชไว้นาน
+                // → ถ้ามีราคาสดที่ใหม่กว่า (ภายใน 15 นาที) ใช้ราคาสด ไม่ให้ตัวเลขถอยกลับแล้วค่อยกลับมา (ดูเหมือนโหลดใหม่)
+                const live = priceCache[symbol];
+                const liveFresh = live && live.price > 0 && Number.isFinite(live.changePercent) && Date.now() - (live.at || 0) < 15 * 60000;
                 priceCache[symbol] = {
-                    price: data.price,
-                    at: Date.now(),
+                    ...(liveFresh ? { ext: live.ext || null, changePercent: live.changePercent, marketState: live.marketState || null } : {}),
+                    price: liveFresh ? live.price : data.price,
+                    at: liveFresh ? live.at : Date.now(),
                     analysisAt: Date.now(),
                     fairValue: data.fairValue || null,
                     srLevels: data.srLevels || null,
@@ -68,24 +73,10 @@ async function fetchPrices(fullRender = false, force = false) {
                 };
                 rememberPlan(symbol, data.plan);
             } else {
-                priceCache[symbol] = {
-                    price: priceCache[symbol]?.price || 0,
-                    fairValue: priceCache[symbol]?.fairValue || null,
-                    srLevels: priceCache[symbol]?.srLevels || null,
-                    srAll: priceCache[symbol]?.srAll || null,
-                    plan: priceCache[symbol]?.plan || null,
-                    error: true,
-                };
+                priceCache[symbol] = { ...(priceCache[symbol] || {}), price: priceCache[symbol]?.price || 0, error: true };
             }
         } catch {
-            priceCache[symbol] = {
-                price: priceCache[symbol]?.price || 0,
-                fairValue: priceCache[symbol]?.fairValue || null,
-                srLevels: priceCache[symbol]?.srLevels || null,
-                srAll: priceCache[symbol]?.srAll || null,
-                plan: priceCache[symbol]?.plan || null,
-                error: true,
-            };
+            priceCache[symbol] = { ...(priceCache[symbol] || {}), price: priceCache[symbol]?.price || 0, error: true };
         }
     }));
 
