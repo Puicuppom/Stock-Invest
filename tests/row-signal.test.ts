@@ -17,5 +17,6 @@ describe("row signal", () => {
     expect(rowSignal({ rev }, null)?.icon).toBe("↗");
     expect(signalList({ rev, trend: "sideway" }, null).map(x => x.key)).toEqual(["rev"]);
     expect(signalList({ dipKind: "good" }, null)).toEqual([]);
+    expect(signalList({ event: { kind: "earnings", tone: "dim", text: "งบ 22 ม.ค.", days: 29 } }, null)).toEqual([]);
   });
 });

@@ -496,7 +496,6 @@ function signalListJs(ws, price) {
     if (near === 'resistance') out.push({ icon: 'RES', tone: 'bad', text: 'ใกล้แนวต้าน', title: 'ราคาใกล้แนวต้าน (จุดที่มักติดลงมา)' });
     if (ws.rev) { const up = ws.rev.dir === 'up', ok = ws.rev.kind === 'confirmed'; out.push({ icon: up ? '↗' : '↘', tone: ok ? (up ? 'good' : 'bad') : 'mid', text: `${ok ? '' : 'เริ่ม'}กลับตัว${up ? 'ขึ้น' : 'ลง'}`, title: ws.rev.verdict || '' }); }
     if (ws.trend && !ws.rev) { const k = ws.trend; out.push({ icon: k === 'up' ? '▲' : k === 'down' ? '▼' : '↔', tone: k === 'up' ? 'good' : k === 'down' ? 'bad' : 'mid', text: ws.trendLabel || '', title: `แนวโน้ม ${ws.trendLabel || ''}` }); }
-    if (ev && ev.tone === 'dim') out.push(evItem());
     return out;
 }
 

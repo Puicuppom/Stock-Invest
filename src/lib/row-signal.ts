@@ -47,6 +47,7 @@ export function signalList(sig: SigLike | null | undefined, near: "support" | "r
   const out: SignalItem[] = [];
   const ev = sig.event;
   const evItem = (e: NonNullable<SigLike["event"]>): SignalItem => ({ key: "ev", icon: eventIcon(e), tone: "ev", text: e.text, title: `${e.text}${e.title ? ` · ${e.title}` : ""}` });
+  // วันงบ/XD แสดงเฉพาะที่ใกล้ (ไม่เกิน 14 วัน) · ที่ไกลกว่านั้น (tone dim) ไม่แสดง
   if (ev && ev.tone !== "dim") out.push(evItem(ev));
   if (near === "support") out.push({ key: "sup", icon: "SUP", tone: "good", text: "ใกล้แนวรับ", title: "ราคาใกล้แนวรับ (จุดที่มักเด้งขึ้น)" });
   if (near === "resistance") out.push({ key: "res", icon: "RES", tone: "bad", text: "ใกล้แนวต้าน", title: "ราคาใกล้แนวต้าน (จุดที่มักติดลงมา)" });
@@ -59,7 +60,6 @@ export function signalList(sig: SigLike | null | undefined, near: "support" | "r
     const k = sig.trend;
     out.push({ key: "trend", icon: k === "up" ? "▲" : k === "down" ? "▼" : "↔", tone: k === "up" ? "good" : k === "down" ? "bad" : "mid", text: sig.trendLabel ?? "", title: `แนวโน้ม ${sig.trendLabel ?? ""}` });
   }
-  if (ev && ev.tone === "dim") out.push(evItem(ev));
   return out;
 }
 
