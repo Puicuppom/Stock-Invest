@@ -187,6 +187,8 @@ export function useSrWatchlistTags({
   // หน้าอื่น (ปรับพอร์ต / หน้าหุ้น / หุ้นเด่น) ดึงราคามา → Watchlist ได้ราคาเดียวกันทันที
   useEffect(() => subscribePrices(changed => setQuotes(prev => ({ ...prev, ...(changed as unknown as WatchlistQuotes) }))), []);
   useEffect(() => { saveLater(CACHE_KEYS.signals, signals); }, [signals]);
+  const signalsRef = useRef(signals);
+  useEffect(() => { signalsRef.current = signals; }, [signals]);
   useEffect(() => { saveLater(CACHE_KEYS.tags, tags); }, [tags]);
 
   // ราคาเร็ว
@@ -231,7 +233,8 @@ export function useSrWatchlistTags({
       const queue = items.filter(it => {
         const id = watchlistId(it);
         if (inflightFull.has(id)) return false;
-        return force || !(now - (analyzedAt[id] ?? 0) < FULL_TTL_MS);
+        // ไม่มีผลวิเคราะห์ในเครื่อง (เช่น cache ถูกล้างตอนโหลด) → วิเคราะห์ใหม่ แม้เวลาบอกว่าเพิ่งทำ
+        return force || !signalsRef.current[id] || !(now - (analyzedAt[id] ?? 0) < FULL_TTL_MS);
       });
       if (!queue.length) return;
       const worker = async () => {
