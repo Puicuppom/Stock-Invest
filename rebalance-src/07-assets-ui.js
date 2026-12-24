@@ -637,6 +637,8 @@ function toggleRow(name, e) {
     const card = document.querySelector(`.asset-card[data-name="${CSS.escape(name)}"]`);
     if (card) {
         card.classList.toggle('open', openRows.has(name));
+        // เล่นเอฟเฟ็คขยายเฉพาะตอนผู้ใช้กด (ไม่เล่นซ้ำตอนรายการวาดใหม่)
+        if (openRows.has(name)) { card.classList.add('fx-open'); setTimeout(() => card.classList.remove('fx-open'), 500); }
         card.querySelector('.cr-row')?.setAttribute('aria-expanded', String(openRows.has(name)));
     }
 }
@@ -694,10 +696,12 @@ function renderAndCalculate() {
     const list = document.getElementById('assets-list');
     list.innerHTML = '';
     // เปิดหน้าครั้งแรก: แถวค่อยๆ ไหลขึ้นทีละแถว (ครั้งเดียว ไม่เล่นซ้ำตอนราคาอัปเดต)
-    if (!list.dataset.fxDone) {
+    // วาดใหม่ระหว่างเอฟเฟ็คเปิดหน้า → หยุดเอฟเฟ็คทันที (กันแถวไหลซ้ำ = กระพริบ)
+    if (list.dataset.fxDone) list.classList.remove('fx-in');
+    else if (list.children.length === 0 && (myPortfolio || []).length) {
         list.dataset.fxDone = '1';
         list.classList.add('fx-in');
-        setTimeout(() => list.classList.remove('fx-in'), 1200);
+        setTimeout(() => list.classList.remove('fx-in'), 1000);
     }
     list.classList.toggle('sorted', sortMode !== 'manual');
 

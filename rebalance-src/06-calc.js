@@ -443,10 +443,12 @@ function recalculate() {
         if (dtGrid) dtGrid.innerHTML = detailStatsHtml(asset);
         const pin = card.querySelector('.dt-pin');
         if (pin) {
-            const prev = parseFloat((pin.querySelector('.ps-px')?.textContent || '').replace(/[^0-9.]/g, ''));
+            const prevTxt = pin.querySelector('.ps-px')?.textContent || '';
             pin.innerHTML = pinStripHtml(asset);
-            const now = getPrice(asset.name);
-            if (prev > 0 && now > 0 && Math.abs(now - prev) > 1e-9) flashEl(pin.querySelector('.ps-px'), now > prev);
+            const el = pin.querySelector('.ps-px');
+            // กระพริบเฉพาะเมื่อตัวเลขที่เห็นเปลี่ยนจริง
+            const num = t => parseFloat(t.replace(/[^0-9.]/g, ''));
+            if (el && prevTxt && el.textContent !== prevTxt && num(prevTxt) > 0) flashEl(el, num(el.textContent || '') > num(prevTxt));
         }
         const priceCell = card.querySelector('.cell-price');
         if (priceCell) priceCell.innerHTML = priceCellHtml(asset);

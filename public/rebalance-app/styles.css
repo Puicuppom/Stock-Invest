@@ -2525,7 +2525,7 @@ html body #today-card.td-card { margin-top: 8px !important; }
 @keyframes fx-pop { 0% { opacity: 0; transform: scale(.6); } 70% { transform: scale(1.08); } 100% { opacity: 1; transform: none; } }
 @keyframes fx-flash-up { 0% { color: var(--ui-success, #4ade80); text-shadow: 0 0 10px color-mix(in srgb, var(--ui-success, #4ade80) 60%, transparent); } 100% { } }
 @keyframes fx-flash-down { 0% { color: var(--ui-danger, #f87171); text-shadow: 0 0 10px color-mix(in srgb, var(--ui-danger, #f87171) 60%, transparent); } 100% { } }
-@keyframes fx-near { 0%, 100% { opacity: .25; transform: scale(1); } 50% { opacity: .9; transform: scale(1.025); } }
+@keyframes fx-near { 0%, 100% { opacity: .15; } 50% { opacity: .55; } }
 @media (prefers-reduced-motion: no-preference) {
   /* เปิดหน้า: แถวไหลขึ้นทีละแถว */
   #assets-list.fx-in > .asset-card { animation: fx-rise .38s cubic-bezier(.2,.8,.2,1) both; }
@@ -2540,15 +2540,15 @@ html body #today-card.td-card { margin-top: 8px !important; }
   .rb2 .asset-badge { transition: transform .2s cubic-bezier(.2,.8,.2,1); }
   .rb2 .asset-card.open .asset-badge { transform: scale(1.06); }
   /* กดขยาย: ส่วนรายละเอียดค่อยๆ เลื่อนลงมา · การ์ดซื้อ/ขาย/ตัดขาดทุนไล่ตามกัน */
-  .rb2 .asset-card.open .cr-detail { animation: fx-reveal .24s ease-out both; }
-  .rb2 .asset-card.open .cr-detail .lv-tile { animation: fx-rise .3s cubic-bezier(.2,.8,.2,1) both; }
-  .rb2 .asset-card.open .cr-detail .lv-tile:nth-child(2) { animation-delay: 40ms; }
-  .rb2 .asset-card.open .cr-detail .lv-tile:nth-child(3) { animation-delay: 80ms; }
-  .rb2 .asset-card.open .cr-detail .lv-tile ~ * , .rb2 .asset-card.open .cr-detail > :not(.lv-tiles):not(.lv-tile) { animation: fx-rise .32s 90ms cubic-bezier(.2,.8,.2,1) both; }
+  .rb2 .asset-card.fx-open .cr-detail { animation: fx-reveal .24s ease-out both; }
+  .rb2 .asset-card.fx-open .cr-detail .lv-tile { animation: fx-rise .3s cubic-bezier(.2,.8,.2,1) both; }
+  .rb2 .asset-card.fx-open .cr-detail .lv-tile:nth-child(2) { animation-delay: 40ms; }
+  .rb2 .asset-card.fx-open .cr-detail .lv-tile:nth-child(3) { animation-delay: 80ms; }
+  .rb2 .asset-card.fx-open .cr-detail .lv-tile ~ * , .rb2 .asset-card.fx-open .cr-detail > :not(.lv-tiles):not(.lv-tile) { animation: fx-rise .32s 90ms cubic-bezier(.2,.8,.2,1) both; }
   /* ราคาเปลี่ยน: กระพริบเขียว/แดง */
   .fx-up { animation: fx-flash-up .9s ease-out; }
   .fx-down { animation: fx-flash-down .9s ease-out; }
   /* ราคาใกล้จุดซื้อ/ขาย: วงแสงเต้นเบาๆ (ใช้ opacity ไม่วาดเงาใหม่ทุกเฟรม) */
   .rb2 .lv-tile.near { position: relative; }
-  .rb2 .lv-tile.near::after { content: ''; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid currentColor; color: var(--ui-success, #4ade80); pointer-events: none; animation: fx-near 2.2s ease-in-out infinite; will-change: opacity, transform; }
+  .rb2 .lv-tile.near::after { content: ''; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid currentColor; color: var(--ui-success, #4ade80); pointer-events: none; animation: fx-near 3.2s ease-in-out infinite; }
 }
