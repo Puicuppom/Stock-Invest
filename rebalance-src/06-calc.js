@@ -318,8 +318,17 @@ function computeDayChange() {
 function updateDayChange() {
     const el = document.getElementById('hero-day');
     if (!el) return;
-    const { change, pct, known, open } = computeDayChange();
+    let { change, pct, known, open } = computeDayChange();
     const mascot = document.getElementById('hero-mascot');
+    // ยังไม่มีราคาสด (เพิ่งเปิดหน้า) → ใช้ตัวเลขล่าสุดที่จำไว้ก่อน ไม่ต้องรอให้บรรทัดนี้โผล่ทีหลัง
+    const dayKey = 'heroDay:' + activePortfolioId;
+    if (known > 0) {
+        try { localStorage.setItem(dayKey, JSON.stringify({ change, pct, open, at: Date.now() })); } catch { /* ignore */ }
+    } else {
+        let c = null;
+        try { c = JSON.parse(localStorage.getItem(dayKey) || 'null'); } catch { /* ignore */ }
+        if (c && Number.isFinite(c.pct) && Date.now() - (c.at || 0) < 36 * 3600000) { change = c.change; pct = c.pct; open = false; known = 1; }
+    }
     if (!(known > 0)) {
         el.hidden = true;
         // ยังไม่รู้ % วันนี้ (เช่น กองทุนที่ยังไม่มี NAV ก่อนหน้า) → แพะท่านิ่งไปก่อน
