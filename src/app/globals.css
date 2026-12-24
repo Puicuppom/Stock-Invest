@@ -2700,3 +2700,7 @@ a.tg-tile, button.tg-tile { cursor: pointer; }
   .dash-sig .sig-ico, .dash-sig button { animation: fx-pop .32s cubic-bezier(.2,.8,.2,1) both; }
   .dash-sig > :nth-child(2) { animation-delay: 50ms; } .dash-sig > :nth-child(3) { animation-delay: 100ms; }
 }
+/* หน้ารายละเอียด: จองที่โลโก้ไว้ (วงสี + ชื่อย่อ) → โลโก้มาทีหลังก็ไม่กระโดด/ไม่มีจังหวะที่ไม่มีโลโก้ */
+.dash-symbol .dash-logo { width: 36px; height: 36px; flex: none; }
+.dash-symbol .dash-logo .wl-logo-text { font-size: 10px; }
+.sk-detail .sk-head { margin: 4px 0 10px; }

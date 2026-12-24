@@ -136,7 +136,7 @@ export default function StockDashboard({
     <section className={`stock-dashboard${onOverview ? " on-overview" : ""}`}>
       <div className="dash-top">
         <div className="dash-quote">
-          <h1 className="dash-symbol">{logoSymbol && <StockLogo symbol={logoSymbol} size={30} />}{symbol}</h1>
+          <h1 className="dash-symbol"><span className="wl-logo dash-logo" aria-hidden="true"><span className="wl-logo-text">{symbol.replace(/\.BK$/i, "").slice(0, 4)}</span>{logoSymbol && <StockLogo symbol={logoSymbol} size={36} className="wl-logo-img" eager />}</span>{symbol}</h1>
           {companyName && <p className="dash-company">{companyName}</p>}
           {dr && (
             dr.matched

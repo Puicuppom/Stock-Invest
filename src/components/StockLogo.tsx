@@ -47,7 +47,7 @@ function checkLight(sym: string, img: HTMLImageElement): boolean {
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** โลโก้หุ้นจาก Financial Modeling Prep — ถ้าโหลดไม่ได้จะไม่แสดงอะไร */
-export default function StockLogo({ symbol, size = 28, className = "" }: { symbol: string; size?: number; className?: string }) {
+export default function StockLogo({ symbol, size = 28, className = "", eager = false }: { symbol: string; size?: number; className?: string; eager?: boolean }) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [dark, setDark] = useState(false);
@@ -75,7 +75,7 @@ export default function StockLogo({ symbol, size = 28, className = "" }: { symbo
       alt=""
       width={size}
       height={size}
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
       referrerPolicy="no-referrer"
       onLoad={e => { setLoaded(true); markSeen(sym); setDark(checkLight(sym, e.currentTarget)); }}
       onError={() => setFailed(true)}

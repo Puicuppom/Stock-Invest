@@ -43,6 +43,7 @@ import { analyzeTrend } from "@/lib/trend";
 import { atrSeries } from "@/lib/indicators";
 import { completedCandles } from "@/lib/screener";
 import { displaySymbol, normalizeInput } from "@/lib/symbol";
+import StockLogo from "@/components/StockLogo";
 import { marketLabel, stockDataMatchesItem, watchlistId } from "@/lib/watchlist-id";
 import type { StockData, WatchlistItem } from "@/lib/types";
 
@@ -454,6 +455,14 @@ export default function StockApp() {
       {view === "detail" && <>
       {loading && !selectedData && (
         <div className="sk-detail" aria-busy="true" aria-label="กำลังโหลด">
+          {activeItem && (() => {
+            const sym = displaySymbol(normalizeInput(activeItem.symbol));
+            return (
+              <h1 className="dash-symbol sk-head">
+                <span className="wl-logo dash-logo" aria-hidden="true"><span className="wl-logo-text">{sym.slice(0, 4)}</span><StockLogo symbol={activeItem.market === "TH" ? `${activeItem.symbol}.BK` : activeItem.symbol} size={36} className="wl-logo-img" eager /></span>{sym}
+              </h1>
+            );
+          })()}
           <i className="sk" style={{ height: 120 }} />
           <i className="sk" style={{ height: 180 }} />
           <i className="sk" style={{ height: 140 }} />
