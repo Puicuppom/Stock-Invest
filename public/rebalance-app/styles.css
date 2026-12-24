@@ -2508,3 +2508,13 @@ html body #today-card.td-card { margin-top: 8px !important; }
   .rb2 .pin-strip .ps-own { margin-left: auto; gap: 4px; }
   .rb2 .pin-strip .ps-dot { margin: 0 1px; }
 }
+/* แถบล่าง: ตัวเล็กลง จบในบรรทัดเดียว (จอแคบมากย่อตามความกว้าง) */
+@media (max-width: 639px) {
+  .rb2 .pin-strip { flex-wrap: nowrap !important; gap: 6px !important; font-size: min(11.5px, 2.95vw) !important; }
+  .rb2 .pin-strip .ps-px { font-size: min(12.5px, 3.2vw) !important; }
+  .rb2 .pin-strip .ps-pill { font-size: min(10.5px, 2.7vw) !important; padding: 0 4px !important; line-height: 16px !important; }
+  .rb2 .pin-strip .ps-k { font-size: min(11px, 2.8vw) !important; }
+  .rb2 .pin-strip .ps-i { gap: 3px !important; }
+  .rb2 .pin-strip .ps-ext svg { width: 10px; height: 10px; }
+  .rb2 .pin-strip .ps-own { flex-shrink: 1 !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
