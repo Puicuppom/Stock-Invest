@@ -2465,3 +2465,15 @@ html body #today-card.td-card { margin-top: 8px !important; }
   .rb2 .cr-name > .cr-pct { order: 2; flex-basis: 100%; }
   .rb2 .cr-price .cr-pchg .cr-xico { font-style: normal; display: inline-flex; align-items: center; }
 }
+/* มือถือ: การ์ดค้าง 2 แถว (ไม่ใช่ตาราง) · แถว 1 = ราคา + % + นอกเวลา · แถว 2 = ทุน · หุ้น */
+@media (max-width: 639px) {
+  .rb2 .dt-pin .dt-grid { display: flex !important; flex-wrap: wrap; align-items: baseline; column-gap: 14px; row-gap: 4px; border: 0 !important; border-radius: 12px; padding: 9px 12px; background: color-mix(in srgb, var(--ui-text) 4%, transparent); overflow: visible; }
+  .rb2 .dt-pin .dt-cell { display: inline-flex !important; flex-direction: row !important; align-items: baseline; gap: 6px !important; padding: 0 !important; border: 0 !important; min-width: 0; }
+  .rb2 .dt-pin .dt-cell:first-child { flex: 1 1 100%; flex-wrap: wrap; column-gap: 10px !important; }
+  .rb2 .dt-pin .dt-cell:first-child .dt-label { display: none; }
+  .rb2 .dt-pin .dt-cell:first-child .dt-value { font-size: 16px !important; }
+  .rb2 .dt-pin .dt-cell:first-child .dt-sub { font-size: 12.5px; }
+  .rb2 .dt-pin .dt-cell:not(:first-child) .dt-label { font-size: 12px; color: var(--ui-muted); }
+  .rb2 .dt-pin .dt-cell:not(:first-child) .dt-value { font-size: 13.5px !important; font-weight: 600; }
+  .rb2 .dt-pin .dt-cell:nth-child(3)::before { content: '·'; color: var(--ui-muted); margin-right: 2px; margin-left: -6px; }
+}
