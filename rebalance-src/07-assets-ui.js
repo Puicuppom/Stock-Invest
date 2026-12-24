@@ -696,13 +696,6 @@ function renderAndCalculate() {
     const list = document.getElementById('assets-list');
     list.innerHTML = '';
     // เปิดหน้าครั้งแรก: แถวค่อยๆ ไหลขึ้นทีละแถว (ครั้งเดียว ไม่เล่นซ้ำตอนราคาอัปเดต)
-    // วาดใหม่ระหว่างเอฟเฟ็คเปิดหน้า → หยุดเอฟเฟ็คทันที (กันแถวไหลซ้ำ = กระพริบ)
-    if (list.dataset.fxDone) list.classList.remove('fx-in');
-    else if (list.children.length === 0 && (myPortfolio || []).length) {
-        list.dataset.fxDone = '1';
-        list.classList.add('fx-in');
-        setTimeout(() => list.classList.remove('fx-in'), 1000);
-    }
     list.classList.toggle('sorted', sortMode !== 'manual');
 
     syncAssetValues();
@@ -862,4 +855,19 @@ function pinStripHtml(asset) {
     if (e) parts.push(`<span class="ps-ext ${e.changePercent >= 0 ? 'gain' : 'loss'}" title="ราคา${(EXT_LABEL[e.session] || EXT_LABEL.post)[1]}">${extIco(e.session)} ${fmt(e.price, 2)} ${sg(e.changePercent)}</span>`);
     const own = `<span class="ps-i ps-own"><span class="ps-k">ทุน</span> ${asset.avgCost > 0 ? fmt(asset.avgCost, 2) : '—'}<i class="ps-dot">·</i>${(asset.shares || 0) > 0 ? fmtShares(asset.shares) : '—'} <span class="ps-k">${aUnit(asset)}</span></span>`;
     return `<div class="pin-strip">${parts.map(x => `<span class="ps-i">${x}</span>`).join('')}${own}</div>`;
+}
+
+/* เอฟเฟ็คตอนสลับกลับมาหน้านี้ (ครั้งแรกใช้ revealOnce ที่รอราคาครบอยู่แล้ว)
+   เล่นที่กล่องนอก ไม่ใช่แต่ละแถว → รายการวาดใหม่ระหว่างเล่นก็ไม่สะดุด
+   คงคลาสไว้หลังเล่นจบ (ถอดออกแล้ว animation เดิมของ .hero จะเล่นซ้ำ = กระพริบ) */
+function playShowFx() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    ['.hero', '#today-card', '.sort-bar', '#assets-list'].forEach((sel, i) => {
+        const el = /** @type {HTMLElement|null} */ (document.querySelector(sel));
+        if (!el) return;
+        el.classList.remove('fx-show');
+        void el.offsetWidth;
+        el.style.setProperty('--fx-d', `${i * 55}ms`);
+        el.classList.add('fx-show');
+    });
 }

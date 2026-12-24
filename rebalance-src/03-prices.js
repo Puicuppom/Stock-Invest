@@ -275,6 +275,7 @@ window.addEventListener('message', e => {
     const was = rbShown;
     rbShown = e.data.rbActive;
     if (rbShown && !was) {
+        playShowFx();
         syncPortfolioIndex();
         if (Date.now() - lastLiveAt > 15000) fetchLiveQuotes();
         renderTodayCard();

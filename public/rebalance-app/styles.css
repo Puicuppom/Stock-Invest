@@ -2527,13 +2527,8 @@ html body #today-card.td-card { margin-top: 8px !important; }
 @keyframes fx-flash-down { 0% { color: var(--ui-danger, #f87171); text-shadow: 0 0 10px color-mix(in srgb, var(--ui-danger, #f87171) 60%, transparent); } 100% { } }
 @keyframes fx-near { 0%, 100% { opacity: .15; } 50% { opacity: .55; } }
 @media (prefers-reduced-motion: no-preference) {
-  /* เปิดหน้า: แถวไหลขึ้นทีละแถว */
-  #assets-list.fx-in > .asset-card { animation: fx-rise .38s cubic-bezier(.2,.8,.2,1) both; }
-  #assets-list.fx-in > .asset-card:nth-child(2) { animation-delay: 40ms; } #assets-list.fx-in > .asset-card:nth-child(3) { animation-delay: 80ms; }
-  #assets-list.fx-in > .asset-card:nth-child(4) { animation-delay: 120ms; } #assets-list.fx-in > .asset-card:nth-child(5) { animation-delay: 160ms; }
-  #assets-list.fx-in > .asset-card:nth-child(6) { animation-delay: 200ms; } #assets-list.fx-in > .asset-card:nth-child(7) { animation-delay: 240ms; }
-  #assets-list.fx-in > .asset-card:nth-child(n+8) { animation-delay: 280ms; }
-  #assets-list.fx-in .cr-acts > * { animation: fx-pop .32s .3s both; }
+  /* เข้าหน้า: บล็อกหลักไหลขึ้นไล่กัน (เล่นที่กล่องนอก → ไม่สะดุดตอนวาดรายการใหม่) */
+  .rb2 .fx-show, .rb2 .hero.fx-show { animation: fx-rise .42s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--fx-d, 0ms); }
   /* กดแถว: ยุบนิดๆ ให้รู้สึกกดได้ */
   .rb2 .cr-row { transition: transform .14s ease, background-color .2s ease; }
   .rb2 .cr-row:active { transform: scale(.985); }
