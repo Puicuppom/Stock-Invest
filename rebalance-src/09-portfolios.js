@@ -360,8 +360,8 @@ async function bootstrap() {
     fetchPrices(true).then(r => {
         if (!r || r.busy || !r.total) return;
         const time = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-        if (r.failed === r.total) showToast('อัปเดตราคาไม่สำเร็จ · ใช้ราคาล่าสุดที่จำไว้', 'error');
-        else showToast(`✓ อัปเดตราคาล่าสุด · ${time}`);
+        // แจ้งเฉพาะตอนดึงไม่สำเร็จ (สำเร็จ = เงียบ ไม่ให้รู้สึกว่าโหลดใหม่ทุกครั้งที่เปิด)
+        if (r.failed === r.total) showToast(`อัปเดตราคาไม่สำเร็จ · ใช้ราคาล่าสุดที่จำไว้ (${time})`, 'error');
     }).catch(() => {});
     await initCloudSync();
     await syncPortfolioIndex();

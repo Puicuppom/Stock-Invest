@@ -713,6 +713,7 @@ function renderAndCalculate() {
 
     visible.forEach(item => appendAssetCard(list, item));
     revealOnce(list, 'rows');
+    if (rowFxT0) applyRowFx();
 }
 
 /* เปิดหน้าครั้งแรก: รอราคาครบก่อนค่อยเฟดขึ้นครั้งเดียว (กันกระพริบ 2 รอบ / ตัวเลขกระโดด) */
@@ -725,6 +726,7 @@ function revealOnce(el, key) {
     if (pricesReady() || Date.now() - __revealT0 > 5000) {
         window.__revealed[key] = true;
         el.classList.remove('reveal-wait');
+        if (key === 'rows') { startRowFx(); return; }
         el.classList.add('reveal-in');
         setTimeout(() => el.classList.remove('reveal-in'), 2400);
     } else {
@@ -857,17 +859,26 @@ function pinStripHtml(asset) {
     return `<div class="pin-strip">${parts.map(x => `<span class="ps-i">${x}</span>`).join('')}${own}</div>`;
 }
 
-/* เอฟเฟ็คตอนสลับกลับมาหน้านี้ (ครั้งแรกใช้ revealOnce ที่รอราคาครบอยู่แล้ว)
-   เล่นที่กล่องนอก ไม่ใช่แต่ละแถว → รายการวาดใหม่ระหว่างเล่นก็ไม่สะดุด
-   คงคลาสไว้หลังเล่นจบ (ถอดออกแล้ว animation เดิมของ .hero จะเล่นซ้ำ = กระพริบ) */
-function playShowFx() {
+/* เอฟเฟ็คแถว (แบบเดียวกับหน้าวิเคราะห์): แถวไหลขึ้นไล่กัน + ไอคอนสัญญาณเด้ง
+   รายการถูกวาดใหม่ระหว่างเล่น → ใช้ delay ติดลบตามเวลาที่ผ่านไป ให้เล่นต่อเนื่อง ไม่เริ่มใหม่ (ไม่กระพริบ) */
+let rowFxT0 = 0;
+const ROW_FX_MS = 1100;
+let rowFxTimer = 0;
+function startRowFx() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    ['.hero', '#today-card', '.sort-bar', '#assets-list'].forEach((sel, i) => {
-        const el = /** @type {HTMLElement|null} */ (document.querySelector(sel));
-        if (!el) return;
-        el.classList.remove('fx-show');
-        void el.offsetWidth;
-        el.style.setProperty('--fx-d', `${i * 55}ms`);
-        el.classList.add('fx-show');
+    rowFxT0 = performance.now();
+    applyRowFx();
+}
+function applyRowFx() {
+    const list = document.getElementById('assets-list');
+    if (!list || !rowFxT0) return;
+    const el = performance.now() - rowFxT0;
+    if (el > ROW_FX_MS) { rowFxT0 = 0; list.querySelectorAll('.fx-row').forEach(c => c.classList.remove('fx-row')); return; }
+    [...list.children].forEach((c, i) => {
+        const card = /** @type {HTMLElement} */ (c);
+        card.style.setProperty('--d', `${Math.min(i, 8) * 45 - el}ms`);
+        card.classList.add('fx-row');
     });
+    clearTimeout(rowFxTimer);
+    rowFxTimer = setTimeout(applyRowFx, ROW_FX_MS - el + 20);
 }

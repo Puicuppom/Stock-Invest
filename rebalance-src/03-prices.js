@@ -96,8 +96,9 @@ async function fetchPrices(fullRender = false, force = false) {
     if (asFund.length) await fetchFundNavs(asFund);
 
     priceFetching = false;
-    // ราคาจากเส้นทางวิเคราะห์อาจแคชไว้ ~15 นาที → ทับด้วยราคาสดทันที
-    await fetchLiveQuotes(false);
+    // ราคาจากเส้นทางวิเคราะห์อาจแคชไว้ ~15 นาที → ทับด้วยราคาสด
+    // (หน้าอื่นเพิ่งดึงราคาชุดเดียวกันมาให้ภายใน 15 วิ = ใช้ของเดิม ไม่ดึงซ้ำ)
+    if (force || !(Date.now() - (lastLiveAt || 0) < 15000)) await fetchLiveQuotes(false);
     savePriceCache();
     syncAssetValues();
     await fxPromise;
@@ -275,7 +276,7 @@ window.addEventListener('message', e => {
     const was = rbShown;
     rbShown = e.data.rbActive;
     if (rbShown && !was) {
-        playShowFx();
+        startRowFx();
         syncPortfolioIndex();
         if (Date.now() - lastLiveAt > 15000) fetchLiveQuotes();
         renderTodayCard();
