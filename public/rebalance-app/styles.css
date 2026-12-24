@@ -2443,3 +2443,9 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .rb2 .cr-detail > .asset-header .asset-fv-gain { display: block; margin-top: 2px; }
 
 
+/* คอม: ราคา + ป้าย % วัน · บรรทัดล่าง = ราคานอกเวลา */
+.rb2 .cr-price .cr-pline { display: inline-flex; align-items: center; gap: 6px; }
+.rb2 .cr-price .cr-ppill { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 7px; line-height: 18px; }
+.rb2 .cr-price .cr-ppill.gain { color: var(--ui-success, #4ade80); background: color-mix(in srgb, var(--ui-success, #4ade80) 14%, transparent); }
+.rb2 .cr-price .cr-ppill.loss { color: var(--ui-danger, #f87171); background: color-mix(in srgb, var(--ui-danger, #f87171) 14%, transparent); }
+.rb2 .cr-price .cr-pchg .cr-xpx { font-size: 12px; font-weight: 600; color: var(--ui-text, #eee); }

@@ -382,18 +382,19 @@ function crProfitHtml(asset, cost, profit, profitPct) {
     // บรรทัดที่ 3 แสดงอย่างเดียว: ช่วงก่อนเปิด/หลังปิด = ราคานอกเวลา · ไม่งั้น = เปลี่ยนแปลงของวัน
     return crProfitMain(asset, cost, profit, profitPct) + timeLineHtml(asset);
 }
-/* คอลัมน์ราคา (คอม): ราคา + ป้ายช่วงเวลา และ % (หลังปิด/ก่อนเปิด ถ้ามี ไม่งั้นของวัน) */
+/* คอลัมน์ราคา (คอม): ราคาปกติ + ป้าย % ของวัน · บรรทัดเล็กล่าง = ราคาก่อนเปิด/หลังปิด + % (ถ้ามี) */
 /** @param {Asset} asset */
 function crPriceHtml(asset) {
     if (isCashAsset(asset)) return '';
     const pc = priceCache[asset.name] || /** @type {PriceEntry} */ ({});
     const e = pc.ext && pc.ext.price > 0 && Number.isFinite(pc.ext.changePercent) ? pc.ext : null;
-    const price = e ? e.price : getPrice(asset.name);
-    const pct = e ? e.changePercent : pc.changePercent;
-    const label = e ? (EXT_LABEL[e.session] || EXT_LABEL.post)[0] : isFundAsset(asset) ? 'NAV' : pc.marketState === 'REGULAR' ? 'วันนี้' : 'ปิดล่าสุด';
+    const price = getPrice(asset.name);
+    const pct = pc.changePercent;
     const pxText = price > 0 ? fmtPx(price, asset) : (pc.error ? 'ไม่พบ' : '…');
-    const chg = Number.isFinite(pct) ? `<small class="cr-pchg ${pct >= 0 ? 'gain' : 'loss'}"><span>${label}</span>${pct >= 0 ? '+' : ''}${fmt(pct, 2)}%</small>` : '';
-    return `<b>${pxText}</b>${chg}`;
+    const dayTip = isFundAsset(asset) ? 'NAV เทียบวันก่อน' : pc.marketState === 'REGULAR' ? 'วันนี้' : 'ปิดล่าสุด';
+    const pill = Number.isFinite(pct) ? `<em class="cr-ppill ${pct >= 0 ? 'gain' : 'loss'}" title="${dayTip}">${pct >= 0 ? '+' : ''}${fmt(pct, 2)}%</em>` : '';
+    const ext = e ? `<small class="cr-pchg ${e.changePercent >= 0 ? 'gain' : 'loss'}"><span>${(EXT_LABEL[e.session] || EXT_LABEL.post)[0]}</span><b class="cr-xpx">${fmtPx(e.price, asset)}</b>${e.changePercent >= 0 ? '+' : ''}${fmt(e.changePercent, 2)}%</small>` : '';
+    return `<span class="cr-pline"><b>${pxText}</b>${pill}</span>${ext}`;
 }
 /** @param {Asset} asset */
 function timeLineHtml(asset) {
