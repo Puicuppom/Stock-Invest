@@ -351,7 +351,14 @@ async function bootstrap() {
     // เรทเงินบาทล่าสุดที่จำไว้ → ยอดบาทขึ้นทันทีระหว่างรอเรทสด
     let fxSaved = 0;
     try { fxSaved = Number(localStorage.getItem('fxMid:v1')); } catch { /* ignore */ }
-    if (!(usdThbMid > 0) && fxSaved > 0) { usdThbMid = fxSaved; applyFxMode(); }
+    if (!(usdThbMid > 0) && fxSaved > 0) {
+        usdThbMid = fxSaved;
+        applyFxMode();
+        // หน้าแรกเพิ่งดึงเรทมาพร้อมราคา (ภายใน 5 นาที) → ไม่ต้องดึงซ้ำ
+        let at = 0;
+        try { at = Number(localStorage.getItem('fxMidAt:v1')) || 0; } catch { /* ignore */ }
+        if (Date.now() - at < 300000) fxAt = at;
+    }
     updateCurrencyButton();
     updateFxModeButtons();
     renderPortfolioSwitcher();

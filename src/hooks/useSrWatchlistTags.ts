@@ -100,6 +100,8 @@ async function fetchStock(item: WatchlistItem): Promise<StockData | null> {
 export type WatchlistQuotes = Record<string, LiveQuote>;
 
 const QUOTE_POLL_MS = 5 * 1000;
+const FX_SYMBOL = "THB=X";
+const FX_KEY = `${FX_SYMBOL}::US`;
 /** ดึงไม่สำเร็จ (เช่น Yahoo จำกัดการดึง) → พัก 30 วิ แล้วค่อยกลับมาถี่ตามเดิม */
 const QUOTE_BACKOFF_MS = 30 * 1000;
 
@@ -138,9 +140,15 @@ function fetchQuotes(items: WatchlistItem[]): Promise<WatchlistQuotes | null> {
 async function fetchQuotesNow(q: string): Promise<WatchlistQuotes | null> {
   try {
     // ตัดที่ 12 วิ: ถ้าค้าง ราคาจะไม่หยุดอัปเดตถาวร (เดิม inflight ค้าง = ราคาค้างทั้งหน้า)
-    const res = await fetch(`/api/quotes?items=${q}`, { cache: "no-store", signal: AbortSignal.timeout(12_000) });
+    // พ่วงอัตราแลกเปลี่ยน USD/THB ไปในคำขอเดียวกัน → หน้าปรับพอร์ตได้เรทพร้อมราคา ไม่ต้องรอดึงแยก
+    const res = await fetch(`/api/quotes?items=${q ? `${q},` : ""}${encodeURIComponent(FX_SYMBOL)}:US`, { cache: "no-store", signal: AbortSignal.timeout(12_000) });
     if (!res.ok) return null;
-    return ((await res.json()) as { quotes?: WatchlistQuotes }).quotes ?? null;
+    const quotes = ((await res.json()) as { quotes?: WatchlistQuotes }).quotes ?? null;
+    const fx = quotes?.[FX_KEY];
+    if (fx && fx.price > 0) {
+      try { localStorage.setItem("fxMid:v1", String(fx.price)); localStorage.setItem("fxMidAt:v1", String(Date.now())); } catch { /* ignore */ }
+    }
+    return quotes;
   } catch {
     return null;
   }
@@ -206,7 +214,10 @@ export function useSrWatchlistTags({
       inflight = false;
       if (!alive) return;
       if (!silent) setRefreshing(false);
-      pauseUntil = q ? (closedPauseMs(q) ? Date.now() + closedPauseMs(q) : 0) : Date.now() + QUOTE_BACKOFF_MS;
+      // เรทแลกเงินซื้อขาย 24 ชม. → ไม่นับตอนเช็กว่าตลาดปิดหมด (ไม่งั้นกลางคืนจะดึงถี่ทุก 5 วิ)
+      const qStocks = q ? Object.fromEntries(Object.entries(q).filter(([k]) => k !== FX_KEY)) : null;
+      const pause = qStocks && Object.keys(qStocks).length ? closedPauseMs(qStocks) : 0;
+      pauseUntil = q ? (pause ? Date.now() + pause : 0) : Date.now() + QUOTE_BACKOFF_MS;
       if (q) {
         publishPrices(q);
         setQuotes(prev => ({ ...prev, ...q })); setUpdatedAt(Date.now());

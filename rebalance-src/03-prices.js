@@ -190,11 +190,14 @@ async function fetchLiveQuotes(render = true) {
     let n = 0;
     try {
         const items = symbols.map(s => /\.BK$/i.test(s) ? `${encodeURIComponent(s)}:TH` : `${encodeURIComponent(s)}:US`).join(',');
-        const res = await fetch(`/api/quotes?items=${items}`, { cache: 'no-store', signal: tdTimeout(12000) });   // ค้าง = ไม่ล็อกการดึงราคาถาวร
+        // พ่วงเรท USD/THB มาในคำขอเดียวกัน
+        const itemsFx = `${items},${encodeURIComponent('THB=X')}:US`;
+        const res = await fetch(`/api/quotes?items=${itemsFx}`, { cache: 'no-store', signal: tdTimeout(12000) });   // ค้าง = ไม่ล็อกการดึงราคาถาวร
         if (!res.ok) { livePauseUntil = Date.now() + 30000; return 0; }
         const { quotes } = await res.json();
         // ราคาชุดเดียวทั้งเว็บ: ส่งให้ Watchlist / หน้าหุ้น / หุ้นเด่น ด้วย
         if (window.LivePrices && quotes) window.LivePrices.publish(quotes);
+        applySharedFx(quotes?.['THB=X::US']);
         for (const s of symbols) {
             const q = quotes?.[`${s}::${/\.BK$/i.test(s) ? 'TH' : 'US'}`];
             if (!q || !(q.price > 0)) continue;
@@ -203,7 +206,7 @@ async function fetchLiveQuotes(render = true) {
         }
         if (n) { lastLiveAt = Date.now(); savePriceCache(); }
         // ตลาดของทุกตัวปิดหมด (กลางคืน/เสาร์-อาทิตย์) → ราคาไม่ขยับ ดึงนาทีละครั้งพอ (เดิมทุก 5 วิ)
-        const qs = quotes ? Object.values(quotes) : [];
+        const qs = quotes ? Object.entries(quotes).filter(([k]) => k !== 'THB=X::US').map(([, v]) => v) : [];   // เรทแลกเงิน 24 ชม. ไม่นับ
         if (qs.length && qs.every(q => q && q.marketState === 'CLOSED')) livePauseUntil = Date.now() + 60000;
     } catch {
         /* ใช้ราคาเดิม */
@@ -220,9 +223,21 @@ async function fetchLiveQuotes(render = true) {
     return n;
 }
 
+/* อัตราแลกเปลี่ยนที่หน้าอื่นดึงมาพร้อมราคา → ใช้เลย ไม่ต้องดึงแยก */
+function applySharedFx(v) {
+    if (!v || !(v.price > 0) || v.price === usdThbMid) return;
+    usdThbMid = v.price;
+    fxAt = Date.now();
+    applyFxMode();
+    renderFxRate();
+    if (document.querySelector('.asset-card')) recalculate();
+}
+
 /* รับราคาที่หน้าอื่นดึงมา (ราคาชุดเดียวทั้งเว็บ) → อัปเดตพอร์ตทันที ไม่ต้องรอรอบของตัวเอง */
 function applySharedPrices(map, render) {
     if (!map) return 0;
+    // ตอนโหลดสคริปต์ (render=false) ตัวแปรเรทยังไม่ถูกประกาศ → ใช้เรทที่จำไว้ใน bootstrap แทน
+    if (render) applySharedFx(map[window.LivePrices.key('THB=X::US')]);
     let n = 0;
     for (const a of myPortfolio) {
         if (isCashAsset(a) || !a.name || isFundAsset(a)) continue;
