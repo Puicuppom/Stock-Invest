@@ -128,8 +128,34 @@ const inflightFull = new Set<string>();
 const QUOTE_SHARE_MS = 4_000;
 let lastQuotes: { key: string; at: number; p: Promise<WatchlistQuotes | null> } | null = null;
 
+/** หุ้นที่ถืออยู่ทุกพอร์ตในหน้าปรับพอร์ต (อ่านจากเครื่อง) → ดึงราคามาพร้อม Watchlist ตั้งแต่หน้าวิเคราะห์
+ *  เปิดหน้าปรับพอร์ตแล้วมีราคาครบทันที ไม่ต้องรอดึงเอง · กติกาเดียวกับ portfolio-summary:
+ *  หุ้นไทย .BK ทุกพอร์ต · ตัวย่อหุ้น US เฉพาะพอร์ตหุ้น (พอร์ตบาท = กองทุน) · ไม่เอาเงินสด/กองทุน */
+const US_TICKER = /^[A-Z]{1,5}([.-][A-Z]{1,2})?$/;
+function portfolioQuoteItems(): string[] {
+  if (typeof window === "undefined") return [];
+  const out: string[] = [];
+  try {
+    const idx = JSON.parse(localStorage.getItem("rbPortfolioIndex") || "null") as { list?: { id?: string; cur?: string }[] } | null;
+    const list = [{ id: "main", cur: undefined as string | undefined }, ...((idx?.list ?? []).filter(p => p?.id && p.id !== "main").map(p => ({ id: String(p.id), cur: p.cur })))];
+    for (const pf of list) {
+      const raw = localStorage.getItem(pf.id === "main" ? "myPortfolio" : `pf:${pf.id}:myPortfolio`);
+      const assets = raw ? (JSON.parse(raw) as { name?: string; kind?: string }[]) : [];
+      for (const a of assets) {
+        const n = String(a?.name ?? "").toUpperCase().trim();
+        if (!n || a?.kind === "cash" || /^(USD|THB|CASH|เงินสด)$/i.test(n)) continue;
+        if (/\.BK$/.test(n)) out.push(`${encodeURIComponent(n.replace(/\.BK$/, ""))}:TH`);
+        else if (pf.cur !== "THB" && US_TICKER.test(n)) out.push(`${encodeURIComponent(n)}:US`);
+      }
+    }
+  } catch { /* ข้อมูลพอร์ตเสีย/ไม่มี → ข้าม */ }
+  return out;
+}
+
 function fetchQuotes(items: WatchlistItem[]): Promise<WatchlistQuotes | null> {
-  const q = items.map(it => `${encodeURIComponent(it.symbol)}:${it.market}`).join(",");
+  const wl = items.map(it => `${encodeURIComponent(it.symbol)}:${it.market}`);
+  // Watchlist มาก่อน แล้วต่อด้วยหุ้นในพอร์ตที่ยังไม่มี (API รับได้ 60 รายการ เผื่อ 1 ช่องให้เรทแลกเงิน)
+  const q = [...new Set([...wl, ...portfolioQuoteItems()])].slice(0, 59).join(",");
   const now = Date.now();
   if (lastQuotes && lastQuotes.key === q && now - lastQuotes.at < QUOTE_SHARE_MS) return lastQuotes.p;
   const p = fetchQuotesNow(q);
