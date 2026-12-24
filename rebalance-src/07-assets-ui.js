@@ -501,6 +501,7 @@ function appendAssetCard(list, payload) {
             <div class="cr-profit">${profitHtml}</div>
         </div>
         </div>
+        ${isCashAsset(asset) ? '' : `<div class="dt-pin"><div class="dt-grid">${detailStatsHtml(asset)}</div></div>`}
         <div class="cr-detail">
         <div class="asset-header">
             <span class="drag-handle" aria-label="สลับลำดับ ${asset.name}">≡</span>
