@@ -2561,3 +2561,12 @@ html body #today-card.td-card { margin-top: 8px !important; }
 .sig-cal .cal-day { font: 800 10px/1 system-ui, sans-serif; fill: #1f1a2e; }
 .sig-cal .cal-xd { font: 800 5.6px/1 system-ui, sans-serif; fill: #fff; letter-spacing: .2px; }
 
+/* บรรทัด % วันนี้/ปิดล่าสุด: ระหว่างรอราคา = แถบวิบวับจองที่ · ได้ราคา = ไหลขึ้น + ตัวเลขนับขึ้น */
+.rb2 .hero-day.is-wait { min-height: 20px; gap: 8px; }
+.rb2 .hero-day .hd-sk { display: inline-block; width: 64px; height: 16px; border-radius: 8px; background: linear-gradient(90deg, rgba(255,255,255,.05) 0%, rgba(255,255,255,.13) 50%, rgba(255,255,255,.05) 100%); background-size: 200% 100%; animation: hd-shimmer 1.2s linear infinite; }
+.rb2 .hero-day .hd-sk2 { width: 130px; }
+@keyframes hd-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.rb2 .hero-day { min-height: 20px; }
+@media (prefers-reduced-motion: no-preference) {
+  .rb2 .hero-day.fx-in { animation: fx-rise .45s cubic-bezier(.2,.8,.2,1) both; }
+}

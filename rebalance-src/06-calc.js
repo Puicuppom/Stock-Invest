@@ -318,19 +318,19 @@ function computeDayChange() {
 function updateDayChange() {
     const el = document.getElementById('hero-day');
     if (!el) return;
-    let { change, pct, known, open } = computeDayChange();
+    const { change, pct, known, open } = computeDayChange();
     const mascot = document.getElementById('hero-mascot');
-    // ยังไม่มีราคาสด (เพิ่งเปิดหน้า) → ใช้ตัวเลขล่าสุดที่จำไว้ก่อน ไม่ต้องรอให้บรรทัดนี้โผล่ทีหลัง
-    const dayKey = 'heroDay:' + activePortfolioId;
-    if (known > 0) {
-        try { localStorage.setItem(dayKey, JSON.stringify({ change, pct, open, at: Date.now() })); } catch { /* ignore */ }
-    } else {
-        let c = null;
-        try { c = JSON.parse(localStorage.getItem(dayKey) || 'null'); } catch { /* ignore */ }
-        if (c && Number.isFinite(c.pct) && Date.now() - (c.at || 0) < 36 * 3600000) { change = c.change; pct = c.pct; open = false; known = 1; }
-    }
     if (!(known > 0)) {
-        el.hidden = true;
+        // รอราคาสด: จองที่ไว้เป็นแถบวิบวับ (หน้าไม่กระโดดตอนตัวเลขมา) · เกิน 8 วิยังไม่มี → ซ่อน
+        if (!el.dataset.shown) {
+            const t0 = Number(el.dataset.waitAt || 0) || Date.now();
+            el.dataset.waitAt = String(t0);
+            const stale = Date.now() - t0 > 8000;
+            el.hidden = stale;
+            el.className = 'hero-day is-wait';
+            el.innerHTML = '<i class="hd-sk"></i><i class="hd-sk hd-sk2"></i>';
+            if (!stale) { clearTimeout(el.__waitT); el.__waitT = setTimeout(updateDayChange, 8100 - (Date.now() - t0)); }
+        } else el.hidden = true;
         // ยังไม่รู้ % วันนี้ (เช่น กองทุนที่ยังไม่มี NAV ก่อนหน้า) → แพะท่านิ่งไปก่อน
         if (mascot) {
             let m = mascot.dataset.mood;
@@ -354,7 +354,25 @@ function updateDayChange() {
     el.hidden = false;
     el.className = `hero-day ${up ? 'gain' : 'loss'}`;
     el.title = IS_FUND_PF ? 'เทียบ NAV ล่าสุดกับวันก่อน ทั้งพอร์ต' : open ? 'เปลี่ยนแปลงจากราคาปิดเมื่อวาน ทั้งพอร์ต (ตลาดเปิดอยู่)' : 'เปลี่ยนแปลงของวันทำการล่าสุด ทั้งพอร์ต';
-    el.innerHTML = `<span class="hd-tag">${label}</span><b>${up ? '+' : '−'}${fmt(Math.abs(pct), 2)}%</b> <span class="hd-amt">${up ? '+' : '−'}${fmtUsd(Math.abs(change))}</span>`;
+    const html = (p, c) => `<span class="hd-tag">${label}</span><b>${up ? '+' : '−'}${fmt(Math.abs(p), 2)}%</b> <span class="hd-amt">${up ? '+' : '−'}${fmtUsd(Math.abs(c))}</span>`;
+    if (!el.dataset.shown) {
+        // ครั้งแรกที่ได้ราคา: ค่อยๆ ขึ้นมา + ตัวเลขนับขึ้นจาก 0 (สั้นๆ 0.7 วิ)
+        el.dataset.shown = '1';
+        clearTimeout(el.__waitT);
+        el.classList.add('fx-in');
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.innerHTML = html(pct, change); return; }
+        const t0 = performance.now(), D = 700;
+        const step = now => {
+            const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+            const cur = computeDayChange();   // ราคาอาจอัปเดตระหว่างนับ → นับเข้าหาค่าล่าสุด
+            el.innerHTML = html(cur.pct * e, cur.change * e);
+            if (k < 1) requestAnimationFrame(step); else el.classList.remove('fx-in');
+        };
+        requestAnimationFrame(step);
+        return;
+    }
+    if (el.classList.contains('fx-in')) return;   // กำลังนับอยู่ → ให้แอนิเมชันเขียนเอง
+    el.innerHTML = html(pct, change);
 }
 
 function updateProfitSummary() {
