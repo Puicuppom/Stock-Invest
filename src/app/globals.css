@@ -2704,3 +2704,13 @@ a.tg-tile, button.tg-tile { cursor: pointer; }
 .dash-symbol .dash-logo { width: 36px; height: 36px; flex: none; }
 .dash-symbol .dash-logo .wl-logo-text { font-size: 10px; }
 .sk-detail .sk-head { margin: 4px 0 10px; }
+
+/* ปฏิทินในไอคอนสัญญาณ: วันงบ (ม่วง) · XD ปันผล (เขียว) · มีเลขวันในตัว */
+.sig-ico .sig-svg.sig-cal { width: 16px !important; height: 16px !important; }
+.dash-sig .sig-ico .sig-svg.sig-cal { width: 20px !important; height: 20px !important; }
+.sig-cal .cal-body { fill: #fff; }
+.sig-cal .cal-head { fill: #8b7cf6; }
+.sig-cal.is-xd .cal-head { fill: #22c55e; }
+.sig-cal .cal-day { font: 800 10px/1 system-ui, sans-serif; fill: #1f1a2e; }
+.sig-cal .cal-xd { font: 800 5.6px/1 system-ui, sans-serif; fill: #fff; letter-spacing: .2px; }
+

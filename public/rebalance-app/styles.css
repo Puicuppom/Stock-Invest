@@ -2551,3 +2551,13 @@ html body #today-card.td-card { margin-top: 8px !important; }
   .rb2 .lv-tile.near { position: relative; }
   .rb2 .lv-tile.near::after { content: ''; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid currentColor; color: var(--ui-success, #4ade80); pointer-events: none; animation: fx-near 3.2s ease-in-out infinite; }
 }
+
+/* ปฏิทินในไอคอนสัญญาณ: วันงบ (ม่วง) · XD ปันผล (เขียว) · มีเลขวันในตัว */
+.sig-ico .sig-svg.sig-cal { width: 16px !important; height: 16px !important; }
+.dash-sig .sig-ico .sig-svg.sig-cal { width: 20px !important; height: 20px !important; }
+.sig-cal .cal-body { fill: #fff; }
+.sig-cal .cal-head { fill: #8b7cf6; }
+.sig-cal.is-xd .cal-head { fill: #22c55e; }
+.sig-cal .cal-day { font: 800 10px/1 system-ui, sans-serif; fill: #1f1a2e; }
+.sig-cal .cal-xd { font: 800 5.6px/1 system-ui, sans-serif; fill: #fff; letter-spacing: .2px; }
+

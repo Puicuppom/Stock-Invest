@@ -62,9 +62,9 @@ export type WatchlistSignals = Record<string, ChipSignal>;
 
 export function chipSignalOf(data: StockData): ChipSignal {
   const trend = analyzeTrend(data);
-  // วันปันผล (XD) มาก่อน · สัญญาณในแถวแสดงเฉพาะวันปันผล (ไม่แสดงวันประกาศงบแล้ว)
-  const upcoming = eventBadges(data.events, data.market).filter(b => b.days >= 0).sort((a, b) => a.days - b.days);
-  const event = upcoming.find(b => b.kind === "xd") ?? upcoming[0] ?? null;
+  const event = eventBadges(data.events, data.market)
+    .filter(b => b.days >= 0)
+    .sort((a, b) => a.days - b.days)[0] ?? null;
   const isEtf = data.assetKind === "etf" || data.assetKind === "gold-etf";
   const etfDip = isEtf ? analyzeEtfDip(data.candles) : null;
   const dip = isEtf ? (etfDip && (etfDip.kind === "good" || etfDip.kind === "watch") ? { kind: etfDip.kind as DipKind, verdict: etfDip.verdict, drawdownPercent: etfDip.drawdownPercent } : null) : analyzeDip(data);

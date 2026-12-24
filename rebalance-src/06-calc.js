@@ -486,20 +486,29 @@ function signalListJs(ws, price) {
         const r = lv.filter(l => l.k === 'r' && l.p > price).sort((a, b) => a.p - b.p)[0];
         near = s && close(s.p) ? 'support' : r && close(r.p) ? 'resistance' : null;
     }
-    // แสดงเฉพาะ: แนวโน้ม (หรือกลับตัว) + วันปันผล (Stage เป็นป้ายแยก) · สูตรเดียวกับ src/lib/row-signal.ts
-    void near;
+    // สูตรเดียวกับ src/lib/row-signal.ts · วันงบ/XD → ปฏิทินมีเลขวัน · แนวรับ/ต้าน → พื้น/เพดาน + ลูกศร
     const out = [];
+    const ev = ws.event;
+    const evDay = e => Number.isFinite(e.days) ? new Date(Date.now() + 7 * 3600000 + e.days * 86400000).getUTCDate() : '';
+    const evItem = () => ({ icon: `${ev.kind === 'xd' ? 'xd' : 'cal'}:${evDay(ev)}`, tone: 'ev', text: ev.text, title: `${ev.text}${ev.title ? ' · ' + ev.title : ''}` });
+    if (ev && ev.tone !== 'dim') out.push(evItem());
+    if (near === 'support') out.push({ icon: 'SUP', tone: 'good', text: 'ใกล้แนวรับ', title: 'ราคาใกล้แนวรับ (จุดที่มักเด้งขึ้น)' });
+    if (near === 'resistance') out.push({ icon: 'RES', tone: 'bad', text: 'ใกล้แนวต้าน', title: 'ราคาใกล้แนวต้าน (จุดที่มักติดลงมา)' });
     if (ws.rev) { const up = ws.rev.dir === 'up', ok = ws.rev.kind === 'confirmed'; out.push({ icon: up ? '↗' : '↘', tone: ok ? (up ? 'good' : 'bad') : 'mid', text: `${ok ? '' : 'เริ่ม'}กลับตัว${up ? 'ขึ้น' : 'ลง'}`, title: ws.rev.verdict || '' }); }
     if (ws.trend && !ws.rev) { const k = ws.trend; out.push({ icon: k === 'up' ? '▲' : k === 'down' ? '▼' : '↔', tone: k === 'up' ? 'good' : k === 'down' ? 'bad' : 'mid', text: ws.trendLabel || '', title: `แนวโน้ม ${ws.trendLabel || ''}` }); }
-    const ev = ws.event;
-    if (ev && ev.kind !== 'earnings') out.push({ icon: '💰', tone: 'ev', text: ev.text, title: `${ev.text}${ev.title ? ' · ' + ev.title : ''}` });
+    if (ev && ev.tone === 'dim') out.push(evItem());
     return out;
 }
 
 /* ลูกศรเป็น SVG (สำเนา SIG_SVG ใน src/lib/row-signal.ts) ให้อยู่กลางวงทุกเครื่อง */
-const SIG_SVG = { '↗': ['M7 17 17 7M9 7h8v8'], '↘': ['M7 7l10 10M17 9v8H9'], '↔': ['M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4'], '▲': ['M12 6.5 18.5 17h-13z', 1], '▼': ['M12 17.5 5.5 7h13z', 1] };
+const SIG_SVG = { SUP: ['M4 19h16M12 15.5V5M8 9l4-4 4 4'], RES: ['M4 5h16M12 8.5V19M8 15l4 4 4-4'], '↗': ['M7 17 17 7M9 7h8v8'], '↘': ['M7 7l10 10M17 9v8H9'], '↔': ['M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4'], '▲': ['M12 6.5 18.5 17h-13z', 1], '▼': ['M12 17.5 5.5 7h13z', 1] };
 /** @param {string} icon */
 function sigIconHtml(icon) {
+    const cal = /^(cal|xd):(\d*)$/.exec(icon);
+    if (cal) {
+        const xd = cal[1] === 'xd';
+        return `<svg class="sig-svg sig-cal${xd ? ' is-xd' : ''}" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="18" rx="3.5" class="cal-body"/><path d="M2.5 7A3.5 3.5 0 0 1 6 3.5h12A3.5 3.5 0 0 1 21.5 7v3h-19z" class="cal-head"/>${xd ? '<text x="12" y="9.1" text-anchor="middle" class="cal-xd">XD</text>' : ''}<text x="12" y="19" text-anchor="middle" class="cal-day">${cal[2] || '•'}</text></svg>`;
+    }
     const s = SIG_SVG[icon];
     if (!s) return icon;
     return `<svg class="sig-svg" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" fill="${s[1] ? 'currentColor' : 'none'}" stroke="${s[1] ? 'none' : 'currentColor'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${s[0]}"/></svg>`;
