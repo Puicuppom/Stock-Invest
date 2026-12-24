@@ -486,16 +486,13 @@ function signalListJs(ws, price) {
         const r = lv.filter(l => l.k === 'r' && l.p > price).sort((a, b) => a.p - b.p)[0];
         near = s && close(s.p) ? 'support' : r && close(r.p) ? 'resistance' : null;
     }
+    // แสดงเฉพาะ: แนวโน้ม (หรือกลับตัว) + วันปันผล (Stage เป็นป้ายแยก) · สูตรเดียวกับ src/lib/row-signal.ts
+    void near;
     const out = [];
-    const ev = ws.event;
-    const evItem = () => ({ icon: ev.kind === 'earnings' ? '📅' : '💰', tone: 'ev', text: ev.text, title: `${ev.text}${ev.title ? ' · ' + ev.title : ''}` });
-    if (ev && ev.tone !== 'dim') out.push(evItem());
-    if (near === 'support') out.push({ icon: '🛡️', tone: 'good', text: 'ใกล้แนวรับ', title: 'ราคาใกล้แนวรับ' });
-    if (near === 'resistance') out.push({ icon: '🧱', tone: 'bad', text: 'ใกล้แนวต้าน', title: 'ราคาใกล้แนวต้าน' });
-    if (ws.dipKind && ROW_DIP[ws.dipKind]) out.push({ icon: ROW_DIP[ws.dipKind][0], tone: ROW_DIP[ws.dipKind][1], text: ws.dipShort || ROW_DIP[ws.dipKind][2], title: ws.dipLabel || '' });
     if (ws.rev) { const up = ws.rev.dir === 'up', ok = ws.rev.kind === 'confirmed'; out.push({ icon: up ? '↗' : '↘', tone: ok ? (up ? 'good' : 'bad') : 'mid', text: `${ok ? '' : 'เริ่ม'}กลับตัว${up ? 'ขึ้น' : 'ลง'}`, title: ws.rev.verdict || '' }); }
     if (ws.trend && !ws.rev) { const k = ws.trend; out.push({ icon: k === 'up' ? '▲' : k === 'down' ? '▼' : '↔', tone: k === 'up' ? 'good' : k === 'down' ? 'bad' : 'mid', text: ws.trendLabel || '', title: `แนวโน้ม ${ws.trendLabel || ''}` }); }
-    if (ev && ev.tone === 'dim') out.push(evItem());
+    const ev = ws.event;
+    if (ev && ev.kind !== 'earnings') out.push({ icon: '💰', tone: 'ev', text: ev.text, title: `${ev.text}${ev.title ? ' · ' + ev.title : ''}` });
     return out;
 }
 

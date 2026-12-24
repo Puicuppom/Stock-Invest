@@ -8,12 +8,13 @@ describe("row signal", () => {
     expect(nearLevel(lv, 105, 1)).toBeNull();
     expect(nearLevel(lv, 109.5, 1)).toEqual({ kind: "resistance", price: 110 });
   });
-  it("priority: event > S/R > dip > reversal", () => {
-    const sig = { event: { kind: "earnings", tone: "warn", text: "งบอีก 3 วัน" }, dipKind: "weak", rev: { kind: "confirmed", dir: "up" as const, verdict: "x" } };
-    expect(rowSignal(sig, "support")?.key).toBe("ev");
-    expect(rowSignal({ ...sig, event: null }, "resistance")?.icon).toBe("🧱");
-    expect(rowSignal({ ...sig, event: null }, null)?.icon).toBe("🩹");
-    expect(rowSignal({ rev: sig.rev }, null)?.icon).toBe("↗");
-    expect(signalList({ rev: sig.rev, trend: "sideway" }, null).map(x => x.key)).toEqual(["rev"]);
+  it("shows only trend/reversal + dividend date (no S/R, dip, earnings)", () => {
+    const rev = { kind: "confirmed", dir: "up" as const, verdict: "x" };
+    const sig = { event: { kind: "earnings", tone: "warn", text: "งบอีก 3 วัน" }, dipKind: "weak", rev };
+    expect(signalList(sig, "support").map(x => x.key)).toEqual(["rev"]);
+    expect(signalList({ trend: "up", event: { kind: "dividend", tone: "warn", text: "XD อีก 2 วัน" } }, "resistance").map(x => x.icon)).toEqual(["▲", "💰"]);
+    expect(rowSignal({ rev }, null)?.icon).toBe("↗");
+    expect(signalList({ rev, trend: "sideway" }, null).map(x => x.key)).toEqual(["rev"]);
+    expect(signalList({ dipKind: "good" }, "support")).toEqual([]);
   });
 });

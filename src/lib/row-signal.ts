@@ -38,28 +38,26 @@ interface SigLike {
 
 export interface SignalItem extends RowSignal { text: string }
 
-const DIP_TEXT: Record<string, string> = { good: "ลดราคา", trap: "ระวังกับดัก", watch: "น่าจับตา", weak: "ลงลึก พื้นฐานอ่อน" };
 
 /** รายการสัญญาณเรียงตามความสำคัญ — ใช้ชุดเดียวกันทุกหน้า:
  *  หน้าหุ้นโชว์ ไอคอน+คำ 3 อันแรก · แถวรายการ (Watchlist/ปรับพอร์ต) โชว์ไอคอนของ 3 อันแรกเดียวกัน */
 export function signalList(sig: SigLike | null | undefined, near: "support" | "resistance" | null): SignalItem[] {
   if (!sig) return [];
+  // แสดงเฉพาะ: แนวโน้ม (หรือกลับตัว) + วันปันผล · Stage แสดงแยกเป็นป้าย S1–S4
+  // (เลิกใช้ ใกล้แนวรับ/ต้าน · หุ้นลดราคา · วันประกาศงบ ตามที่ผู้ใช้ขอ)
+  void near;
   const out: SignalItem[] = [];
-  const ev = sig.event;
-  if (ev && ev.tone !== "dim") out.push({ key: "ev", icon: ev.kind === "earnings" ? "📅" : "💰", tone: "ev", text: ev.text, title: `${ev.text}${ev.title ? ` · ${ev.title}` : ""}` });
-  if (near === "support") out.push({ key: "sup", icon: "🛡️", tone: "good", text: "ใกล้แนวรับ", title: "ราคาใกล้แนวรับ" });
-  if (near === "resistance") out.push({ key: "res", icon: "🧱", tone: "bad", text: "ใกล้แนวต้าน", title: "ราคาใกล้แนวต้าน" });
-  if (sig.dipKind && DIP_ICON[sig.dipKind]) out.push({ key: "dip", ...DIP_ICON[sig.dipKind], text: `${sig.dipShort ?? DIP_TEXT[sig.dipKind]}${sig.dipDrawdown != null ? ` ${sig.dipDrawdown.toFixed(0)}%` : ""}`, title: sig.dipLabel ?? "" });
   if (sig.rev) {
     const up = sig.rev.dir === "up", ok = sig.rev.kind === "confirmed";
     out.push({ key: "rev", icon: up ? "↗" : "↘", tone: ok ? (up ? "good" : "bad") : "mid", text: `${ok ? "" : "เริ่ม"}กลับตัว${up ? "ขึ้น" : "ลง"}${ok ? " ✓" : ""}`, title: sig.rev.verdict });
   }
-  // แนวโน้มไม่โชว์ซ้ำเมื่อมีสัญญาณกลับตัวแล้ว (กลับตัวขึ้นมักเกิดตอนไซด์เวย์/ทำฐาน → สองอันดูขัดกัน)
+  // แนวโน้มไม่โชว์ซ้ำเมื่อมีสัญญาณกลับตัวแล้ว
   if (sig.trend && !sig.rev) {
     const k = sig.trend;
     out.push({ key: "trend", icon: k === "up" ? "▲" : k === "down" ? "▼" : "↔", tone: k === "up" ? "good" : k === "down" ? "bad" : "mid", text: sig.trendLabel ?? "", title: `แนวโน้ม ${sig.trendLabel ?? ""}` });
   }
-  if (ev && ev.tone === "dim") out.push({ key: "ev", icon: ev.kind === "earnings" ? "📅" : "💰", tone: "ev", text: ev.text, title: `${ev.text}${ev.title ? ` · ${ev.title}` : ""}` });
+  const ev = sig.event;
+  if (ev && ev.kind !== "earnings") out.push({ key: "ev", icon: "💰", tone: "ev", text: ev.text, title: `${ev.text}${ev.title ? ` · ${ev.title}` : ""}` });
   return out;
 }
 
