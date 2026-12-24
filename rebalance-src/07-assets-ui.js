@@ -393,7 +393,7 @@ function crPriceHtml(asset) {
     const pxText = price > 0 ? fmtPx(price, asset) : (pc.error ? 'ไม่พบ' : '…');
     const dayTip = isFundAsset(asset) ? 'NAV เทียบวันก่อน' : pc.marketState === 'REGULAR' ? 'วันนี้' : 'ปิดล่าสุด';
     const pill = Number.isFinite(pct) ? `<em class="cr-ppill ${pct >= 0 ? 'gain' : 'loss'}" title="${dayTip}">${pct >= 0 ? '+' : ''}${fmt(pct, 2)}%</em>` : '';
-    const ext = e ? `<small class="cr-pchg ${e.changePercent >= 0 ? 'gain' : 'loss'}"><span>${(EXT_LABEL[e.session] || EXT_LABEL.post)[0]}</span><b class="cr-xpx">${fmtPx(e.price, asset)}</b>${e.changePercent >= 0 ? '+' : ''}${fmt(e.changePercent, 2)}%</small>` : '';
+    const ext = e ? `<small class="cr-pchg ${e.changePercent >= 0 ? 'gain' : 'loss'}"><i class="cr-xico" title="${(EXT_LABEL[e.session] || EXT_LABEL.post)[1]}">${extIco(e.session)}</i><b class="cr-xpx">${fmtPx(e.price, asset)}</b>${e.changePercent >= 0 ? '+' : ''}${fmt(e.changePercent, 2)}%</small>` : '';
     return `<span class="cr-pline"><b>${pxText}</b>${pill}</span>${ext}`;
 }
 /** @param {Asset} asset */

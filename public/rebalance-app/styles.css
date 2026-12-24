@@ -2458,3 +2458,10 @@ html body #today-card.td-card { margin-top: 8px !important; }
   .rb2 .asset-card.open .dt-pin { padding-bottom: 10px; }
 }
 @media (max-width: 639px) { .rb2 .asset-card.open .dt-pin { background: color-mix(in srgb, var(--ui-text) 3%, var(--ui-surface)); } .rb2 .asset-card.open .cr-detail { padding-top: 2px; } }
+/* คอม: signal อยู่บรรทัดเดียวกับชื่อย่อ · สัดส่วนลงบรรทัดล่าง · ราคานอกเวลาใช้ไอคอนแบบมือถือ */
+@media (min-width: 640px) {
+  .rb2 .cr-name > b { flex-basis: auto !important; order: 0; }
+  .rb2 .cr-name > .cr-acts { order: 1; }
+  .rb2 .cr-name > .cr-pct { order: 2; flex-basis: 100%; }
+  .rb2 .cr-price .cr-pchg .cr-xico { font-style: normal; display: inline-flex; align-items: center; }
+}
