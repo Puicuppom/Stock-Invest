@@ -455,12 +455,10 @@ function recalculate() {
 
         updateFvHeader(card, asset.name, asset);
 
-        const levelsEl = card.querySelector('.asset-levels');
-        if (levelsEl) levelsEl.innerHTML = renderPriceLevelsInner(asset);
-        const adviceEl = card.querySelector('.asset-advice');
-        if (adviceEl) adviceEl.innerHTML = renderAdviceInner(tradeSignal, action);
-        const actsEl = card.querySelector('.cr-acts');
-        if (actsEl) actsEl.innerHTML = rowActsHtml(asset, action, tradeSignal);
+        // เปลี่ยนเฉพาะเมื่อเนื้อหาต่างจริง (เขียนทับทุกรอบ = เอฟเฟ็คเด้ง/วงแสงเริ่มใหม่ → ดูกระพริบ)
+        setHtmlIfChanged(card.querySelector('.asset-levels'), renderPriceLevelsInner(asset));
+        setHtmlIfChanged(card.querySelector('.asset-advice'), renderAdviceInner(tradeSignal, action));
+        setHtmlIfChanged(card.querySelector('.cr-acts'), rowActsHtml(asset, action, tradeSignal));
     });
 
     if (assetSheetIndex != null) {
@@ -517,4 +515,20 @@ function flashEl(el, up) {
     el.classList.remove('fx-up', 'fx-down');
     void (/** @type {HTMLElement} */ (el)).offsetWidth;
     el.classList.add(up ? 'fx-up' : 'fx-down');
+}
+
+/** @param {Element|null} el @param {string} html */
+function setHtmlIfChanged(el, html) {
+    if (!el) return;
+    const h = /** @type {HTMLElement & { __html?: string }} */ (el);
+    if (h.__html === html) return;
+    if (h.__html === undefined) {
+        // ครั้งแรก: เทียบกับที่วาดไว้ตอนสร้างแถว (ผ่านการแปลงของเบราว์เซอร์แบบเดียวกัน)
+        const t = document.createElement('template');
+        t.innerHTML = html;
+        h.__html = html;
+        if (t.innerHTML === el.innerHTML) return;
+    }
+    h.__html = html;
+    el.innerHTML = html;
 }
