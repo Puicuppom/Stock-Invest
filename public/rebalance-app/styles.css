@@ -2478,3 +2478,4 @@ html body #today-card.td-card { margin-top: 8px !important; }
   .rb2 .dt-pin .dt-cell:nth-child(3)::before { content: '·'; color: var(--ui-muted); margin-right: 2px; margin-left: -6px; }
 }
 .rb2 .cr-price .cr-pchg .cr-xpx { color: inherit !important; }
+@media (max-width: 639px) { .rb2 .asset-card.open .cr-detail { border-top: 0 !important; background: color-mix(in srgb, var(--ui-text) 3%, var(--ui-surface)) !important; } }
